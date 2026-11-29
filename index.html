@@ -18670,10 +18670,11 @@ function majDepense(cle, montant, motif){
      dettes/<id>             dettes clients / fournisseurs / personnel
      versementsDettes/<id>   versements et retenues sur salaire
      bulletins/<cle>_<mois>  bulletins de paie valides
+     prixArticles/<cle>      prix unitaire des articles de l'onglet Stock (valeur du stock)
    ================================================================ */
 var C = {
   conso:'consommables', mvt:'stockConso', regle:'reglesConso', achat:'achatsConso',
-  four:'fournisseurs', dette:'dettes', vers:'versementsDettes', bull:'bulletins'
+  four:'fournisseurs', dette:'dettes', vers:'versementsDettes', bull:'bulletins', prix:'prixArticles'
 };
 G.C=C;
 function coll(n){ return AX.coll(n)||[]; }
@@ -18746,6 +18747,28 @@ function mouvement(o){
   return ecrire(C.mvt+'/'+id, rec).then(function(){ return rec; });
 }
 
+/* ---------- recto / recto-verso ----------
+   Une feuille de papier a 2 faces. Pour une ligne « papier » d'une regle :
+     recto       : 1 page = 1 feuille (x la regle)
+     recto-verso : 2 pages = 1 feuille  -> moitie, arrondie a la feuille superieure.
+   Une ligne qui n'est pas du papier (encre, toner…) se compte par page dans les deux cas. */
+function lignePapier(l){
+  if(l && l.papier!==undefined) return !!l.papier;
+  var c=l&&conso(l.cons); return !!c && /feuil|page/i.test(uniteB(c));
+}
+function qteLigne(l, unites, faces){
+  var b=nb(unites)*nb(l.qte);
+  if(nb(faces)===2 && lignePapier(l)) b=Math.ceil(b/2-1e-9);
+  return Math.round(b*1000)/1000;
+}
+function reglePapier(r){ return !!(r && r.lignes && r.lignes.some(lignePapier)); }
+function texteFaces(f){ return nb(f)===2 ? 'recto-verso' : 'recto'; }
+
+/* ---------- valeur du stock ---------- */
+function valeurConso(c){ return Math.max(0, stockDe(c.id))*coutUnite(c.id); }
+function cleArticle(a){ return 'A_'+cleFb(norm(a)||'article'); }
+function prixArticle(a){ var x=item(C.prix, cleArticle(a)); return x ? nb(x.prix) : 0; }
+
 /* ---------- regles de consommation des services ---------- */
 function cleService(nom){ return 'S_'+cleFb(norm(nom)||'service'); }
 function regleService(nom){
@@ -18810,7 +18833,7 @@ function retenuesProposees(u, mk, brut){
       if(reste<=0) return;
       var parMois=Math.round(nb(d.retenue.parMois));
       var m=parMois>0 ? Math.min(parMois, reste) : reste;
-      if(brut>0) m=Math.min(m, Math.max(0, brut-cumul));
+      m=Math.min(m, Math.max(0, Math.round(nb(brut))-cumul));
       if(m<=0) return;
       cumul+=m;
       out.push({ dette:d.id, motif:d.motif||'Dette', montant:m, reste:reste });
@@ -18855,7 +18878,9 @@ G._={ C:C, envelopper:envelopper, esc:esc, money:money, sep:sep, el:el, nb:nb, p
   fournisseurs:fournisseurs, fournisseur:fournisseur, dettes:dettes, dette:dette, versements:versements, verse:verse, resteDette:resteDette, etatDette:etatDette,
   nomDette:nomDette, telDette:telDette, TYPES_DETTE:TYPES_DETTE, MODES:MODES,
   cleBulletin:cleBulletin, bulletin:bulletin, salaireCalcule:salaireCalcule, payeSalaire:payeSalaire, retenuesProposees:retenuesProposees,
-  numeroWA:numeroWA, lienWA:lienWA, ouvrirLien:ouvrirLien };
+  numeroWA:numeroWA, lienWA:lienWA, ouvrirLien:ouvrirLien,
+  lignePapier:lignePapier, qteLigne:qteLigne, reglePapier:reglePapier, texteFaces:texteFaces,
+  valeurConso:valeurConso, cleArticle:cleArticle, prixArticle:prixArticle };
 })();
 
 (function(){
@@ -19040,8 +19065,12 @@ function vueConso(){
     +'<button class="ax-btn w" onclick="AX.G.achatsVue(\'regles\')">⚙️ Règles des services</button></div>';
   h+='<div class="ax-info" style="margin-bottom:12px">Le stock se calcule tout seul : <b>+</b> chaque achat, <b>−</b> chaque service qui utilise le consommable (selon sa règle), <b>−</b> chaque perte déclarée. Il s\'affiche en paquets, rames et feuilles (selon le conditionnement). L\'<b>inventaire</b> permet de corriger après un comptage réel.</div>';
   if(!cs.length) return h+'<div class="ax-empty">Aucun consommable.</div>';
-  var mk=_.moisCourant();
-  h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Consommable</th><th>Conditionnement</th><th>Stock actuel</th><th>Seuil d\'alerte</th><th>Utilisé ce mois</th><th>Pertes ce mois</th><th>Coût moyen</th><th></th></tr></thead><tbody>'
+  var mk=_.moisCourant(), V=G.valeurStock?G.valeurStock():null;
+  if(V) h+='<div class="ax-grid3" style="margin-bottom:12px">'
+    +'<div class="ax-kpi" style="background:#f0fdf4"><div class="l">💰 Valeur du stock des consommables</div><div class="v" style="color:#15803d">'+money(V.vConso)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#f8fafc"><div class="l">Autres articles (onglet Stock)</div><div class="v" style="color:#334155">'+money(V.vArticles)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#eff6ff"><div class="l">Valeur totale du stock</div><div class="v" style="color:#1d4ed8">'+money(V.total)+'</div></div></div>';
+  h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Consommable</th><th>Conditionnement</th><th>Stock actuel</th><th>Seuil d\'alerte</th><th>Utilisé ce mois</th><th>Pertes ce mois</th><th>Coût moyen</th><th>Valeur du stock</th><th></th></tr></thead><tbody>'
     +cs.map(function(c){
       var e=_.etatStock(c), m=_.mouvements(c.id).filter(function(x){ return String(x.date||'').slice(0,7)===mk; });
       var used=-m.filter(function(x){ return x.type==='service'; }).reduce(function(s,x){ return s+nb(x.qte); },0);
@@ -19052,6 +19081,7 @@ function vueConso(){
         +'<td>'+(nb(c.seuil)>0?esc(sep(c.seuil)+' '+_.pluriel(nb(c.seuil),_.uniteU(c))):'—')+'</td>'
         +'<td>'+esc(_.texteQte(c,used))+'</td><td'+(lost>0?' class="ax-rouge"':'')+'>'+esc(_.texteQte(c,lost))+'</td>'
         +'<td>'+(_.coutUnite(c.id)>0?money(Math.round(_.coutUnite(c.id)*_.parUnite(c)))+' / '+esc(_.uniteU(c))+(_.aSous(c)?'<div class="ax-note">'+esc(_.decimal(_.coutUnite(c.id)))+' GNF / '+esc(c.sousUnite)+'</div>':''):'—')+'</td>'
+        +'<td style="font-weight:900;color:#15803d">'+money(Math.round(_.valeurConso(c)))+'</td>'
         +'<td style="white-space:nowrap"><button class="ax-btn sm g" onclick="AX.G.nouvelAchat(\''+esc(c.id)+'\')">🛒 Acheter</button> '
         +(_.peutModif()?'<button class="ax-btn sm o" onclick="AX.G.inventaire(\''+esc(c.id)+'\')">🧮 Inventaire</button> <button class="ax-btn sm w" onclick="AX.G.editerConso(\''+esc(c.id)+'\')">✏️</button> ':'')
         +(_.peutSupp()?'<button class="ax-btn sm r" onclick="AX.G.supprimerConso(\''+esc(c.id)+'\')">🗑</button>':'')+'</td></tr>';
@@ -19166,14 +19196,16 @@ G.inventaire=function(id){
 function vueRegles(){
   var types=_.typesServices(), cs=_.consommables();
   var h='<div class="ax-info" style="margin-bottom:12px">Pour chaque service, indiquez les consommables utilisés <b>par unité de service</b> (par page, par photocopie…). '
-    +'Exemple : <b>Photocopie</b> → 1 feuille de « Rame papier » par photocopie. À chaque service enregistré, le stock baisse automatiquement (quantité × règle) ; '
-    +'les erreurs de travail déclarées avec le service sont comptées comme <b>pertes</b>.</div>';
+    +'Exemple : <b>Photocopie</b> → 1 feuille de « Rame papier » par page. À chaque service enregistré, le stock baisse automatiquement (quantité × règle) ; '
+    +'les erreurs de travail déclarées avec le service sont comptées comme <b>pertes</b>.<br>📄 Une feuille a <b>2 faces</b> : pour les lignes « papier », le choix <b>Recto</b> (1 page = 1 feuille) '
+    +'ou <b>Recto-verso</b> (2 pages = 1 feuille) se fait à chaque service.</div>';
   if(!cs.length) return h+'<div class="ax-empty">Créez d\'abord un consommable.</div>';
   var modif=_.peutModif();
   h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Service</th><th>Consommables utilisés par unité de service</th><th></th></tr></thead><tbody>'
     +types.map(function(t){
       var r=_.regleService(t);
-      var txt=r&&r.lignes.length ? r.lignes.map(function(l){ var c=_.conso(l.cons); return '<b>'+esc(_.texteQte(c,l.qte))+'</b> de « '+esc(c.nom)+' »'; }).join(' + ') : '<span style="color:#94a3b8">Aucune — ce service ne touche pas au stock</span>';
+      var txt=r&&r.lignes.length ? r.lignes.map(function(l){ var c=_.conso(l.cons); return '<b>'+esc(_.texteQte(c,l.qte))+'</b> de « '+esc(c.nom)+' » par page'
+        +(_.lignePapier(l)?' <span class="ax-pill bl">📄 papier : recto-verso = '+esc(_.texteQte(c, _.qteLigne(l,2,2)))+' pour 2 pages</span>':''); }).join('<br>') : '<span style="color:#94a3b8">Aucune — ce service ne touche pas au stock</span>';
       return '<tr><td style="font-weight:900">'+esc(t)+'</td><td>'+txt+'</td><td>'+(modif?'<button class="ax-btn sm b" onclick="AX.G.editerRegle(\''+esc(encodeURIComponent(t))+'\')">✏️ Régler</button>':'')+'</td></tr>';
     }).join('')+'</tbody></table></div>';
   return h;
@@ -19183,10 +19215,11 @@ G.editerRegle=function(tEnc){
   if(!_.peutModif()){ alert('Modification non autorisée par le Fondateur'); return; }
   if(!AX.peutOuvrir()) return;
   var t=decodeURIComponent(tEnc), cs=_.consommables(), r=_.regleService(t);
-  var lignes=(r&&r.lignes.length) ? r.lignes.map(function(l){ return {cons:l.cons, qte:l.qte}; }) : [{cons:cs[0].id, qte:1}];
+  var lignes=(r&&r.lignes.length) ? r.lignes.map(function(l){ return {cons:l.cons, qte:l.qte, papier:_.lignePapier(l)}; }) : [{cons:cs[0].id, qte:1, papier:_.lignePapier({cons:cs[0].id})}];
   function ligne(l, i){
     return '<div class="ax-row gxr" data-i="'+i+'" style="margin-bottom:8px"><select class="ax-inp gxr_c" style="flex:2;min-width:160px">'+opts(cs.map(function(c){ return {v:c.id,t:c.nom}; }), l.cons)+'</select>'
       +'<input type="number" min="0" step="any" class="ax-inp gxr_q" style="flex:1;min-width:90px" value="'+esc(l.qte)+'"><span class="gxr_u ax-note" style="min-width:90px"></span>'
+      +'<label class="ax-chk" title="Recto-verso : 2 pages sur une feuille"><input type="checkbox" class="gxr_p"'+(l.papier?' checked':'')+'><span>📄 papier (recto / recto-verso)</span></label>'
       +'<button class="ax-btn sm r" type="button" onclick="this.parentNode.remove()">✕</button></div>';
   }
   var M=AX.modale({ titre:'⚙️ Règle du service « '+esc(t)+' »', corps:
@@ -19196,13 +19229,15 @@ G.editerRegle=function(tEnc){
     boutons:[{txt:'Annuler',cls:'w'},{txt:'🗑 Aucun consommable',cls:'r',action:function(api){
       api.fermer(); _.effacer(_.C.regle+'/'+_.cleService(t)).then(function(){ _.toast('Règle retirée ✓'); }, function(){});
     }},{txt:'💾 Enregistrer',cls:'g',action:function(api){
-      var out=[]; M.qa('.gxr').forEach(function(d){ var c=d.querySelector('.gxr_c').value, q=nb(d.querySelector('.gxr_q').value); if(c&&q>0) out.push({cons:c, qte:q}); });
+      var out=[]; M.qa('.gxr').forEach(function(d){ var c=d.querySelector('.gxr_c').value, q=nb(d.querySelector('.gxr_q').value), p=d.querySelector('.gxr_p'); if(c&&q>0) out.push({cons:c, qte:q, papier:!!(p&&p.checked)}); });
       api.fermer();
       _.ecrire(_.C.regle+'/'+_.cleService(t), { service:t, lignes:out, majLe:Date.now(), majPar:_.nomCourant() }).then(function(){ _.toast('Règle de « '+t+' » enregistrée ✓'); }, function(){});
     }}] });
   function libs(){ M.qa('.gxr').forEach(function(d){ var c=_.conso(d.querySelector('.gxr_c').value); d.querySelector('.gxr_u').textContent=c?_.pluriel(2,_.uniteB(c))+' par unité de service':''; }); }
-  M.q('#gxr_l').addEventListener('change', libs); libs();
-  M.q('#gxr_add').onclick=function(){ var w=document.createElement('div'); w.innerHTML=ligne({cons:cs[0].id, qte:1}, Date.now()); M.q('#gxr_l').appendChild(w.firstChild); libs(); };
+  M.q('#gxr_l').addEventListener('change', function(e){
+    if(e.target && e.target.classList.contains('gxr_c')){ var p=e.target.parentNode.querySelector('.gxr_p'); if(p) p.checked=_.lignePapier({cons:e.target.value}); }
+    libs(); }); libs();
+  M.q('#gxr_add').onclick=function(){ var w=document.createElement('div'); w.innerHTML=ligne({cons:cs[0].id, qte:1, papier:_.lignePapier({cons:cs[0].id})}, Date.now()); M.q('#gxr_l').appendChild(w.firstChild); libs(); };
 };
 
 /* ---------------- PERTES (ERREURS DE TRAVAIL) ---------------- */
@@ -19254,7 +19289,7 @@ function vuePertes(){
   h+='<div class="ax-sec">📜 Pertes déclarées</div>';
   h+=J.length ? '<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Date</th><th>Service</th><th>Consommable</th><th>Quantité perdue</th><th>Gérant</th><th>Motif</th><th></th></tr></thead><tbody>'
     +J.map(function(m){ var c=_.conso(m.cons)||{nom:'?'};
-      return '<tr><td>'+esc(_.frDe(m.date))+'</td><td>'+esc(m.service||'—')+(m.pertesService?' <span class="ax-note">('+sep(m.pertesService)+' ratée'+(nb(m.pertesService)>1?'s':'')+')</span>':'')+'</td>'
+      return '<tr><td>'+esc(_.frDe(m.date))+'</td><td>'+esc(m.service||'—')+(m.pertesService?' <span class="ax-note">('+sep(m.pertesService)+' page'+(nb(m.pertesService)>1?'s':'')+' ratée'+(nb(m.pertesService)>1?'s':'')+(nb(m.faces)===2?', recto-verso':'')+')</span>':'')+'</td>'
         +'<td>'+esc(c.nom)+'</td><td class="ax-rouge">'+esc(_.texteQte(c, Math.abs(nb(m.qte))))+'</td><td>'+esc(m.par||'')+'</td><td>'+esc(m.motif||'')+'</td>'
         +'<td>'+(_.peutSupp()&&!m.serviceId?'<button class="ax-btn sm r" onclick="AX.G.supprimerMvt(\''+esc(m.id)+'\')">🗑</button>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
     : '<div class="ax-empty">Aucune perte.</div>';
@@ -19269,7 +19304,8 @@ G.declarerPerte=function(){
   var M=AX.modale({ titre:'⚠️ Déclarer une perte (erreur de travail)', corps:
     '<div class="ax-tabs" style="margin-bottom:10px"><button class="ax-tab on" type="button" id="gxp_m1">Par service (pages ratées)</button><button class="ax-tab" type="button" id="gxp_m2">Directement sur un consommable</button></div>'
     +'<div id="gxp_b1"><div class="ax-grid2"><div class="ax-f"><label class="ax-lbl">Service</label><select class="ax-inp" id="gxp_s">'+opts(types.map(function(t){ return {v:t,t:t}; }), types[0])+'</select></div>'
-    +'<div class="ax-f"><label class="ax-lbl">Unités ratées (pages, copies…)</label><input type="number" min="1" class="ax-inp" id="gxp_n" value="1"></div></div></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Pages ratées</label><input type="number" min="1" class="ax-inp" id="gxp_n" value="1"></div>'
+    +'<div class="ax-f" id="gxp_fb"><label class="ax-lbl">Impression du papier</label><select class="ax-inp" id="gxp_f"><option value="1">Recto (1 page = 1 feuille)</option><option value="2">Recto-verso (2 pages = 1 feuille)</option></select></div></div></div>'
     +'<div id="gxp_b2" style="display:none"><div class="ax-grid2"><div class="ax-f"><label class="ax-lbl">Consommable</label><select class="ax-inp" id="gxp_c">'+opts(cs.map(function(c){ return {v:c.id,t:c.nom}; }), cs[0].id)+'</select></div>'
     +'<div class="ax-f"><label class="ax-lbl" id="gxp_lq">Quantité perdue</label><input type="number" min="1" class="ax-inp" id="gxp_q" value="1"></div>'
     +'<div class="ax-f"><label class="ax-lbl">Service concerné (facultatif)</label><select class="ax-inp" id="gxp_s2">'+opts(types.map(function(t){ return {v:t,t:t}; }), '', '—')+'</select></div></div></div>'
@@ -19281,15 +19317,18 @@ G.declarerPerte=function(){
       var lignes=calc(); if(!lignes.length){ alert(mode===1?'Ce service n\'a pas de règle de consommation (onglet « Règles des services »).':'Quantité invalide'); return; }
       var uk=fond?v('gxp_g'):_.maCle(), u=_.userParCle(uk), iso=v('gxp_d')||_.isoJour(), motif=v('gxp_mo')||'Erreur de travail';
       api.fermer();
-      Promise.all(lignes.map(function(l){ return _.mouvement({ cons:l.cons, qte:-l.q, type:'perte', service:l.service||'', pertesService:l.n||0, motif:motif, date:iso, par:(u&&u.nom)||_.nomCourant(), userKey:uk }); }))
+      Promise.all(lignes.map(function(l){ return _.mouvement({ cons:l.cons, qte:-l.q, type:'perte', service:l.service||'', pertesService:l.n||0, faces:l.f||1, motif:motif, date:iso, par:(u&&u.nom)||_.nomCourant(), userKey:uk }); }))
         .then(function(){ _.toast('Perte enregistrée ✓'); }, function(){});
     }}] });
   var mode=1;
   M.q('#gxp_m1').onclick=function(){ mode=1; this.classList.add('on'); M.q('#gxp_m2').classList.remove('on'); el('gxp_b1').style.display=''; el('gxp_b2').style.display='none'; ap(); };
   M.q('#gxp_m2').onclick=function(){ mode=2; this.classList.add('on'); M.q('#gxp_m1').classList.remove('on'); el('gxp_b1').style.display='none'; el('gxp_b2').style.display=''; ap(); };
   function calc(){
-    if(mode===1){ var s=v('gxp_s'), n=Math.round(nb(v('gxp_n'))), r=_.regleService(s); if(!(n>0)||!r) return [];
-      return r.lignes.map(function(l){ return { cons:l.cons, q:n*nb(l.qte), service:s, n:n }; }); }
+    if(mode===1){ var s=v('gxp_s'), n=Math.round(nb(v('gxp_n'))), r=_.regleService(s), fb=el('gxp_fb');
+      if(fb) fb.style.display=_.reglePapier(r)?'':'none';
+      if(!(n>0)||!r) return [];
+      var f=v('gxp_f')==='2'?2:1;
+      return r.lignes.map(function(l){ var fx=_.lignePapier(l)?f:1; return { cons:l.cons, q:_.qteLigne(l, n, fx), service:s, n:n, f:fx }; }); }
     var q=Math.round(nb(v('gxp_q'))); return q>0 ? [{ cons:v('gxp_c'), q:q, service:v('gxp_s2') }] : [];
   }
   function ap(){ var cq=_.conso(v('gxp_c')), lq=el('gxp_lq'); if(lq&&cq) lq.textContent='Quantité perdue (en '+_.pluriel(2,_.uniteB(cq))+')';
@@ -19313,7 +19352,7 @@ function vueMouvements(){
     +f.slice(0,500).map(function(m){ var c=_.conso(m.cons)||{nom:'?'}, q=nb(m.qte);
       return '<tr><td>'+esc(_.frDe(m.date))+'</td><td style="font-weight:800">'+esc(c.nom)+'</td><td><span class="ax-pill '+(m.type==='achat'?'ok':m.type==='perte'?'ko':m.type==='service'?'bl':'gr')+'">'+esc(libType(m.type))+'</span></td>'
         +'<td style="font-weight:800;color:'+(q<0?'#b91c1c':'#15803d')+'">'+(q>0?'+':'')+esc(_.texteQte(c,q))+'</td>'
-        +'<td>'+esc([m.service, m.motif].filter(Boolean).join(' — '))+(m.quantiteService?' <span class="ax-note">('+sep(m.quantiteService)+' × règle)</span>':'')+'</td><td>'+esc(m.par||'')+'</td></tr>'; }).join('')
+        +'<td>'+esc([m.service, m.motif].filter(Boolean).join(' — '))+(m.quantiteService?' <span class="ax-note">('+sep(m.quantiteService)+' × règle'+(m.papier?', '+_.texteFaces(m.faces):'')+')</span>':'')+'</td><td>'+esc(m.par||'')+'</td></tr>'; }).join('')
     +'</tbody></table></div>'+(f.length>500?'<div class="ax-note">500 derniers mouvements affichés.</div>':'');
 }
 
@@ -19335,17 +19374,19 @@ var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
 var G=AX.G, _=G._;
 var esc=_.esc, money=_.money, sep=_.sep, el=_.el, nb=_.nb;
 
-/* ---------- consommation d'un service ---------- */
-function consommer(rec, pertes, typeService){
+/* ---------- consommation d'un service ----------
+   faces : 1 = recto, 2 = recto-verso (2 pages par feuille pour les lignes « papier ») */
+function consommer(rec, pertes, typeService, faces){
   var t=typeService||rec.service, r=_.regleService(t);
   if(!r||!r.lignes.length) return Promise.resolve([]);
-  var q=Math.max(1, Math.round(nb(rec.quantite))||1), p=Math.max(0, Math.round(nb(pertes)));
+  var q=Math.max(1, Math.round(nb(rec.quantite))||1), p=Math.max(0, Math.round(nb(pertes))), f=nb(faces)===2?2:1;
   var u=_.lesUsers().find(function(x){ return x && x.nom===rec.par; }), uk=u?_.cleUser(u):_.maCle();
-  var travaux=[];
+  var travaux=[], d=_.isoDeFr(rec.date)||_.isoJour();
   r.lignes.forEach(function(l){
-    var taux=nb(l.qte); if(!(taux>0)) return;
-    travaux.push(_.mouvement({ cons:l.cons, qte:-(q*taux), type:'service', service:t, serviceId:String(rec.id), quantiteService:q, par:rec.par||_.nomCourant(), userKey:uk, date:_.isoDeFr(rec.date)||_.isoJour() }));
-    if(p>0) travaux.push(_.mouvement({ cons:l.cons, qte:-(p*taux), type:'perte', service:t, serviceId:String(rec.id), pertesService:p, motif:'Erreur de travail', par:rec.par||_.nomCourant(), userKey:uk, date:_.isoDeFr(rec.date)||_.isoJour() }));
+    if(!(nb(l.qte)>0)) return;
+    var pap=_.lignePapier(l), fx=pap?f:1;
+    travaux.push(_.mouvement({ cons:l.cons, qte:-_.qteLigne(l, q, fx), type:'service', service:t, serviceId:String(rec.id), quantiteService:q, faces:fx, papier:pap, par:rec.par||_.nomCourant(), userKey:uk, date:d }));
+    if(p>0) travaux.push(_.mouvement({ cons:l.cons, qte:-_.qteLigne(l, p, fx), type:'perte', service:t, serviceId:String(rec.id), pertesService:p, faces:fx, papier:pap, motif:'Erreur de travail', par:rec.par||_.nomCourant(), userKey:uk, date:d }));
   });
   return Promise.all(travaux).then(function(l){
     var alertes=[];
@@ -19366,22 +19407,27 @@ function poserChamp(){
   var rangee=q.closest('.grid'), bloc=rangee&&rangee.parentNode; if(!bloc) return;
   var d=document.createElement('div'); d.id='gxSvcBloc';
   d.style.cssText='margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:start';
-  d.innerHTML='<div><label class="block text-xs font-bold text-slate-600 mb-1">Erreurs de travail : unités ratées (pages, copies…)</label>'
+  d.innerHTML='<div id="gxSvcFacesB"><label class="block text-xs font-bold text-slate-600 mb-1">Impression du papier</label>'
+    +'<select id="gxSvcFaces" class="inp"><option value="1">Recto (1 page = 1 feuille)</option><option value="2">Recto-verso (2 pages = 1 feuille)</option></select></div>'
+    +'<div><label class="block text-xs font-bold text-slate-600 mb-1">Erreurs de travail : pages ratées</label>'
     +'<input type="number" id="gxSvcPertes" min="0" value="0" class="inp" title="Ex : 3 pages ratées sur 30 imprimées"></div>'
     +'<div id="gxSvcConso" style="font-size:12px;line-height:1.55;background:#fff;border:1px dashed #93c5fd;border-radius:12px;padding:8px 10px;color:#1e3a8a"></div>';
   bloc.insertBefore(d, rangee);
-  ['serviceSelect','serviceQty','gxSvcPertes'].forEach(function(id){ var e=el(id); if(e){ e.addEventListener('input', apercu); e.addEventListener('change', apercu); } });
+  ['serviceSelect','serviceQty','gxSvcPertes','gxSvcFaces'].forEach(function(id){ var e=el(id); if(e){ e.addEventListener('input', apercu); e.addEventListener('change', apercu); } });
   apercu();
 }
 function apercu(){
   var z=el('gxSvcConso'); if(!z) return;
-  if(!AX.EXT.pret || !_.consommables().length){ z.innerHTML='<span style="color:#64748b">Consommables : aucun suivi (onglet « Achats de consommables »).</span>'; return; }
+  var fb=el('gxSvcFacesB');
+  if(!AX.EXT.pret || !_.consommables().length){ if(fb) fb.style.display='none'; z.innerHTML='<span style="color:#64748b">Consommables : aucun suivi (onglet « Achats de consommables »).</span>'; return; }
   var t=v('serviceSelect'), q=Math.max(1, Math.round(nb(v('serviceQty')))||1), p=Math.max(0, Math.round(nb(v('gxSvcPertes')))), r=_.regleService(t);
+  var papier=_.reglePapier(r), f=papier && v('gxSvcFaces')==='2' ? 2 : 1;
+  if(fb) fb.style.display=papier?'':'none';
   if(!r||!r.lignes.length){ z.innerHTML='<span style="color:#64748b">« '+esc(t||'—')+' » n\'utilise aucun consommable (pas de règle).</span>'; return; }
-  z.innerHTML='<b>Stock utilisé :</b> '+r.lignes.map(function(l){
-    var c=_.conso(l.cons), u=q*nb(l.qte), pe=p*nb(l.qte), st=_.stockDe(c.id), apres=st-u-pe;
+  z.innerHTML='<b>Stock utilisé'+(papier?' ('+_.texteFaces(f)+')':'')+' :</b> '+r.lignes.map(function(l){
+    var c=_.conso(l.cons), fx=_.lignePapier(l)?f:1, u=_.qteLigne(l, q, fx), pe=p>0?_.qteLigne(l, p, fx):0, st=_.stockDe(c.id), apres=st-u-pe, seuil=nb(c.seuil)*_.parUnite(c);
     return '<div>− '+esc(_.texteQte(c,u))+' de '+esc(c.nom)+(pe>0?' <span style="color:#b91c1c;font-weight:800">+ '+esc(_.texteQte(c,pe))+' perdue'+(pe>1?'s':'')+'</span>':'')
-      +' <span style="color:'+(apres<0||(nb(c.seuil)>0&&apres<=nb(c.seuil))?'#b91c1c':'#64748b')+'">→ reste '+_.texteStock(c, apres, true)+'</span></div>';
+      +' <span style="color:'+(apres<0||(seuil>0&&apres<=seuil)?'#b91c1c':'#64748b')+'">→ reste '+_.texteStock(c, apres, true)+'</span></div>';
   }).join('');
 }
 G.apercuService=apercu;
@@ -19391,15 +19437,16 @@ function brancher(){
   _.envelopper('addService', function(a){ return function(){
     var L=_.lesServices(), avant=L.length, ids={};
     L.forEach(function(s){ if(s) ids[String(s.id)]=1; });
-    var pertes=Math.max(0, Math.round(nb(v('gxSvcPertes'))));
+    var pertes=Math.max(0, Math.round(nb(v('gxSvcPertes')))), faces=v('gxSvcFaces')==='2'?2:1;
     var r=a.apply(this, arguments);
     try{
       var L2=_.lesServices();
       if(L2.length>avant){
         var rec=L2[L2.length-1];
         if(rec && !ids[String(rec.id)] && AX.EXT.pret){
-          consommer(rec, pertes);
+          consommer(rec, pertes, rec.service, faces);
           var pp=el('gxSvcPertes'); if(pp) pp.value='0';
+          var ff=el('gxSvcFaces'); if(ff) ff.value='1';
         }
       }
       apercu();
@@ -19428,8 +19475,8 @@ function brancher(){
           try{
             /* type de service change : la consommation suit le nouveau type (si le service etait suivi) */
             if(rec.service!==avant && mvtsService(rec.id).length){
-              var pertes=0; mvtsService(rec.id).forEach(function(x){ if(x.type==='perte') pertes=Math.max(pertes, nb(x.pertesService)); });
-              annulerService(rec.id).then(function(){ return consommer(rec, pertes, rec.service); }).then(function(){ _.toast('Consommation recalculée pour « '+rec.service+' » ✓'); });
+              var pertes=0, faces=1; mvtsService(rec.id).forEach(function(x){ if(x.type==='perte') pertes=Math.max(pertes, nb(x.pertesService)); if(nb(x.faces)===2) faces=2; });
+              annulerService(rec.id).then(function(){ return consommer(rec, pertes, rec.service, faces); }).then(function(){ _.toast('Consommation recalculée pour « '+rec.service+' » ✓'); });
             }
           }catch(e){}
           return res;
@@ -19443,7 +19490,42 @@ function brancher(){
 }
 G.brancherServices=brancher;
 
-/* ---------- consommables dans l'onglet Stock ---------- */
+/* ---------- valeur du stock ----------
+   consommables : stock x cout moyen d'achat (ou prix de reference du paquet)
+   autres articles de l'onglet Stock : quantite x prix unitaire saisi (garde dans l'emplacement
+   des modules ; la liste « stocks » d'origine n'est pas modifiee) */
+function articlesStock(){
+  var o={}; try{ o=stocks||{}; }catch(e){}
+  var noms={}; _.consommables().forEach(function(c){ noms[_.norm(c.nom)]=c; });
+  return Object.keys(o).sort(function(a,b){ return a.localeCompare(b,'fr'); }).map(function(a){
+    var q=nb(o[a]), px=_.prixArticle(a), c=noms[_.norm(a)];
+    return { article:a, qte:q, prix:px, valeur:Math.max(0,q)*px, conso:c||null };
+  });
+}
+function valeurStock(){
+  var cs=_.consommables().map(function(c){ return { c:c, valeur:_.valeurConso(c) }; });
+  var ar=articlesStock().filter(function(x){ return !x.conso; });
+  var vc=cs.reduce(function(s,x){ return s+x.valeur; },0), va=ar.reduce(function(s,x){ return s+x.valeur; },0);
+  return { conso:cs, articles:ar, vConso:Math.round(vc), vArticles:Math.round(va), total:Math.round(vc+va), sansPrix:ar.filter(function(x){ return x.qte>0 && !(x.prix>0); }).length };
+}
+G.valeurStock=valeurStock;
+G.prixArticle=function(aEnc){
+  if(!_.peutModif()){ alert('Modification non autorisée par le Fondateur'); return; }
+  if(!AX.peutOuvrir()) return;
+  var a=decodeURIComponent(aEnc), px=_.prixArticle(a), q=0; try{ q=nb((stocks||{})[a]); }catch(e){}
+  var M=AX.modale({ titre:'💰 Prix unitaire — '+esc(a), corps:
+    '<div class="ax-f"><label class="ax-lbl">Prix d\'une unité (GNF)</label><input type="number" min="0" class="ax-inp" id="gxpa_p" value="'+(px>0?Math.round(px):'')+'"></div>'
+    +'<div class="ax-resume" id="gxpa_ap"></div><div class="ax-note">Sert uniquement au calcul de la valeur du stock (l\'onglet Stock d\'origine ne change pas).</div>',
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'💾 Enregistrer',cls:'g',action:function(api){
+      var p=Math.round(nb(v('gxpa_p'))); if(p<0){ alert('Prix invalide'); return; }
+      api.fermer();
+      _.ecrire(_.C.prix+'/'+_.cleArticle(a), { article:a, prix:p, majLe:Date.now(), majPar:_.nomCourant() }).then(function(){ _.toast('Prix de « '+a+' » enregistré ✓'); }, function(){});
+    }}] });
+  function ap(){ el('gxpa_ap').innerHTML='<div class="ln"><span>Quantité en stock</span><b>'+sep(q)+'</b></div><div class="ln"><span>Valeur</span><b>'+money(Math.max(0,q)*Math.round(nb(v('gxpa_p'))))+'</b></div>'; }
+  M.q('#gxpa_p').oninput=ap; ap();
+};
+
+/* ---------- consommables et valeur dans l'onglet Stock ---------- */
 function rendreStock(){
   var sec=el('stock'); if(!sec) return;
   var z=el('gxStockConso');
@@ -19452,20 +19534,38 @@ function rendreStock(){
     var h2=sec.querySelector('h2'); if(h2&&h2.nextSibling) sec.insertBefore(z, h2.nextSibling); else sec.insertBefore(z, sec.firstChild);
   }
   if(!AX.EXT.pret){ z.innerHTML=''; return; }
-  var cs=_.consommables();
-  if(!cs.length){
-    z.innerHTML='<div class="ax-info">📦 Les <b>consommables</b> (papier, encre…) se suivent en paquets + unités depuis l\'onglet <b>« Achats de consommables »</b> : '
-      +'chaque achat les ajoute, chaque service les utilise. <button class="ax-btn sm b" onclick="showSection(\'axAchats\')">Ouvrir</button></div>'; return;
+  if(AX.EXT.etat==='refuse'||AX.EXT.etat==='erreur'){ z.innerHTML=''; return; }
+  var V=valeurStock(), modif=_.peutModif(), h='';
+  h+='<div class="ax-grid3" style="margin-bottom:10px">'
+    +'<div class="ax-kpi" style="background:#f0fdf4"><div class="l">💰 Valeur totale du stock</div><div class="v" style="color:#15803d">'+money(V.total)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#eff6ff"><div class="l">Consommables</div><div class="v" style="color:#1d4ed8">'+money(V.vConso)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#f8fafc"><div class="l">Autres articles'+(V.sansPrix?' ('+V.sansPrix+' sans prix)':'')+'</div><div class="v" style="color:#334155">'+money(V.vArticles)+'</div></div></div>';
+  if(V.conso.length){
+    h+='<div class="ax-card" style="border-color:#bbf7d0;margin-bottom:10px"><div class="ax-row" style="justify-content:space-between;margin-bottom:8px"><div class="ax-sec" style="margin:0">📦 Consommables — liés aux achats et aux services</div>'
+      +'<button class="ax-btn sm w" onclick="showSection(\'axAchats\')">🛒 Achats de consommables</button></div>'
+      +'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Consommable</th><th>Stock</th><th>Valeur</th><th></th></tr></thead><tbody>'
+      +V.conso.map(function(x){ var c=x.c, e=_.etatStock(c), cu=_.coutUnite(c.id);
+        return '<tr><td><b>'+esc(c.nom)+'</b><div class="ax-note">'+esc(_.texteCond(c))+'</div></td><td style="font-weight:800'+(e.alerte?';color:#dc2626':'')+'">'+_.texteStock(c, e.stock)+(e.alerte?' ⚠️ stock bas':'')+'</td>'
+          +'<td><b style="color:#15803d">'+money(Math.round(x.valeur))+'</b><div class="ax-note">'+(cu>0?'coût moyen '+money(Math.round(cu*_.baseParPaquet(c)))+' / '+esc(_.uniteP(c)):'aucun prix d\'achat')+'</div></td>'
+          +'<td style="white-space:nowrap"><button class="ax-btn sm g" onclick="AX.G.nouvelAchat(\''+esc(c.id)+'\')">🛒 Achat</button> '
+          +(modif?'<button class="ax-btn sm o" onclick="AX.G.inventaire(\''+esc(c.id)+'\')">🧮 Inventaire</button>':'')+'</td></tr>'; }).join('')
+      +'</tbody></table></div></div>';
+  } else {
+    h+='<div class="ax-info" style="margin-bottom:10px">📦 Les <b>consommables</b> (papier, encre…) se suivent en paquets + rames + feuilles depuis l\'onglet <b>« Achats de consommables »</b> : '
+      +'chaque achat les ajoute, chaque service les utilise. <button class="ax-btn sm b" onclick="showSection(\'axAchats\')">Ouvrir</button></div>';
   }
-  AX.rendreZone(z, '<div class="ax-card" style="border-color:#bbf7d0"><div class="ax-row" style="justify-content:space-between;margin-bottom:8px"><div class="ax-sec" style="margin:0">📦 Consommables — liés aux achats et aux services</div>'
-    +'<button class="ax-btn sm w" onclick="showSection(\'axAchats\')">🛒 Achats de consommables</button></div>'
-    +'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Consommable</th><th>Stock (paquets + unités)</th><th>Conditionnement</th><th></th></tr></thead><tbody>'
-    +cs.map(function(c){ var e=_.etatStock(c);
-      return '<tr><td style="font-weight:900">'+esc(c.nom)+'</td><td style="font-weight:800'+(e.alerte?';color:#dc2626':'')+'">'+_.texteStock(c, e.stock)+(e.alerte?' ⚠️ stock bas':'')+'</td>'
-        +'<td>'+esc(_.texteCond(c))+'</td>'
-        +'<td style="white-space:nowrap"><button class="ax-btn sm g" onclick="AX.G.nouvelAchat(\''+esc(c.id)+'\')">🛒 Achat</button> '
-        +(_.peutModif()?'<button class="ax-btn sm o" onclick="AX.G.inventaire(\''+esc(c.id)+'\')">🧮 Inventaire</button>':'')+'</td></tr>'; }).join('')
-    +'</tbody></table></div></div>');
+  var tous=articlesStock();
+  if(tous.length){
+    h+='<div class="ax-card" style="margin-bottom:4px"><div class="ax-sec">💰 Valeur des articles de la liste ci-dessous</div>'
+      +'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Article</th><th>Quantité</th><th>Prix unitaire</th><th>Valeur</th><th></th></tr></thead><tbody>'
+      +tous.map(function(x){
+        if(x.conso) return '<tr><td style="font-weight:800">'+esc(x.article)+'</td><td>'+sep(x.qte)+'</td><td colspan="3"><span class="ax-note">compté dans les consommables</span></td></tr>';
+        return '<tr><td style="font-weight:800">'+esc(x.article)+'</td><td>'+sep(x.qte)+'</td><td>'+(x.prix>0?money(x.prix):'<span class="ax-note">à renseigner</span>')+'</td>'
+          +'<td style="font-weight:900">'+(x.prix>0?money(x.valeur):'—')+'</td>'
+          +'<td>'+(modif?'<button class="ax-btn sm w" onclick="AX.G.prixArticle(\''+esc(encodeURIComponent(x.article))+'\')">✏️ Prix</button>':'')+'</td></tr>'; }).join('')
+      +'</tbody></table></div></div>';
+  }
+  AX.rendreZone(z, h);
 }
 G.rendreStock=rendreStock;
 G.poserChampService=poserChamp;
@@ -19496,7 +19596,7 @@ function visibles(type){
 }
 G.dettesVisibles=visibles;
 function totaux(){
-  var t={ client:0, fournisseur:0, personnel:0, retard:0 };
+  var t={ client:0, fournisseur:0, personnel:0, retard:0 };   /* « personnel » = Fondateur et gérants */
   ['client','fournisseur','personnel'].forEach(function(ty){ visibles(ty).forEach(function(d){ var e=_.etatDette(d); t[ty]+=e.reste; if(e.code==='retard') t.retard++; }); });
   return t;
 }
@@ -19533,7 +19633,7 @@ function vueListe(type){
     +'<div class="ax-row"><input class="ax-inp" style="width:200px" placeholder="🔎 Rechercher…" value="'+esc(Q)+'" oninput="AX.G.dettesQ(this.value)" id="gxd_q">'
     +'<select class="ax-inp" style="width:auto" onchange="AX.G.dettesStatut(this.value)">'+opts([{v:'ouvertes',t:'Non soldées'},{v:'retard',t:'En retard'},{v:'ok',t:'Soldées'}], STATUT, 'Toutes')+'</select></div></div>';
   if(type==='personnel') h+='<div class="ax-info" style="margin-bottom:10px">'+(fond
-    ? 'Une dette du personnel (avance, prêt, casse…) peut être <b>retenue automatiquement sur son salaire</b> : la retenue apparaît dans son <b>bulletin de paie</b> du mois, validé par vous dans l\'onglet <b>Salaires</b>.'
+    ? 'Une dette du personnel — <b>y compris la vôtre (Fondateur)</b> — (avance, prêt, casse…) peut être <b>retenue automatiquement sur le salaire</b> : la retenue apparaît dans le <b>bulletin de paie</b> du mois, validé dans l\'onglet <b>Salaires</b>.'
     : 'Vos dettes envers la prestation. Les retenues sur salaire apparaissent dans votre bulletin de paie.')+'</div>';
   if(!L.length) return h+'<div class="ax-empty">Aucune dette '+(Q||STATUT?'pour ce filtre':'enregistrée')+'.</div>';
   var modif=_.peutModif() && (type!=='personnel'||fond), supp=_.peutSupp() && (type!=='personnel'||fond);
@@ -19561,13 +19661,15 @@ G.editerDette=function(type, id){
   if(type==='personnel' && !fond){ alert('Réservé au Fondateur'); return; }
   if(d && !_.peutModif()){ alert('Modification non autorisée par le Fondateur'); return; }
   var dejaVerse=d?_.verse(d):0;
-  var fs=_.fournisseurs(), gens=_.lesUsers().filter(function(u){ return u && !u.bloque && u.role==='GERANT'; });
+  /* le Fondateur peut aussi avoir une dette (retenue sur son propre salaire) */
+  var fs=_.fournisseurs(), gens=_.lesUsers().filter(function(u){ return u && (u.role==='FONDATEUR' || (u.role==='GERANT' && !u.bloque)); })
+    .sort(function(a,b){ return (a.role==='FONDATEUR'?0:1)-(b.role==='FONDATEUR'?0:1); });
   var corps='<div class="ax-grid2">';
   if(type==='client') corps+='<div class="ax-f"><label class="ax-lbl">Nom du client *</label><input class="ax-inp" id="gxd_n" value="'+esc(d?d.nom:'')+'"></div>'
     +'<div class="ax-f"><label class="ax-lbl">Téléphone / WhatsApp</label><input class="ax-inp" id="gxd_t" value="'+esc(d?d.tel:'')+'" placeholder="Ex : 620 00 00 00"></div>';
   if(type==='fournisseur') corps+='<div class="ax-f"><label class="ax-lbl">Fournisseur *</label><select class="ax-inp" id="gxd_f">'+opts(fs.map(function(f){ return {v:f.id,t:f.nom}; }), d?d.fournisseur:'', '— Choisir —')+'<option value="__n">➕ Nouveau fournisseur…</option></select></div>'
     +'<div class="ax-f"><label class="ax-lbl">&nbsp;</label><div class="ax-note">Le téléphone se règle dans le registre des fournisseurs.</div></div>';
-  if(type==='personnel') corps+='<div class="ax-f"><label class="ax-lbl">Membre du personnel *</label><select class="ax-inp" id="gxd_u">'+opts(gens.map(function(u){ return {v:_.cleUser(u),t:u.nom}; }), d?d.userKey:'', '— Choisir —')+'</select></div>'
+  if(type==='personnel') corps+='<div class="ax-f"><label class="ax-lbl">Personne (Fondateur ou gérant) *</label><select class="ax-inp" id="gxd_u">'+opts(gens.map(function(u){ return {v:_.cleUser(u),t:u.nom+(u.role==='FONDATEUR'?' (Fondateur)':'')}; }), d?d.userKey:'', '— Choisir —')+'</select></div>'
     +'<div class="ax-f"><label class="ax-lbl">Téléphone / WhatsApp</label><input class="ax-inp" id="gxd_t" value="'+esc(d?d.tel:'')+'"></div>';
   corps+='<div class="ax-f"><label class="ax-lbl">Motif *</label><input class="ax-inp" id="gxd_m" value="'+esc(d?d.motif:'')+'" placeholder="'+({client:'Ex : Impression à crédit',fournisseur:'Ex : Achat à crédit',personnel:'Ex : Avance sur salaire'})[type]+'"></div>'
     +'<div class="ax-f"><label class="ax-lbl">Montant (GNF) *</label><input type="number" min="1" class="ax-inp" id="gxd_mt" value="'+esc(d?d.montant:'')+'"></div>'
@@ -19976,7 +20078,10 @@ var MOIS_B=_.moisCourant(), MOIS_G='';
 G.bulletinsMois=function(m){ MOIS_B=m||_.moisCourant(); poserCarte(); };
 G.bulletinsFiltreGerant=function(m){ MOIS_G=m||''; rendreGerant(); };
 function v(id){ var e=el(id); return e ? String(e.value||'').trim() : ''; }
-function gerants(){ return _.lesUsers().filter(function(u){ return u && u.role==='GERANT'; }); }
+/* le Fondateur a aussi son bulletin (en tete), puis les gerants */
+function gerants(){ return _.lesUsers().filter(function(u){ return u && (u.role==='GERANT' || u.role==='FONDATEUR'); })
+  .sort(function(a,b){ return (a.role==='FONDATEUR'?0:1)-(b.role==='FONDATEUR'?0:1); }); }
+function fonction(u, b){ var r=(u&&u.role)||(b&&b.role); return r==='FONDATEUR' ? 'Fondateur' : 'Gérant'; }
 function idxUser(u){ return _.lesUsers().indexOf(u); }
 function modeTxt(u){ return u.salaireMode==='pourcentage' ? nb(u.salairePourcentage)+' % des bénéfices' : 'Salaire fixe'; }
 function dateRetenue(mk){
@@ -20012,13 +20117,13 @@ function poserCarte(){
   var h='<div class="ax-card" style="border:2px solid #c7d2fe;background:#f8faff">'
     +'<div class="ax-row" style="justify-content:space-between;margin-bottom:8px"><div class="ax-sec" style="margin:0">🧾 Bulletins de paie — validation par le Fondateur</div>'
     +'<select class="ax-inp" style="width:auto" onchange="AX.G.bulletinsMois(this.value)">'+listeMois().map(function(m){ return '<option value="'+m+'"'+(m===mk?' selected':'')+'>'+esc(_.moisMaj(m))+'</option>'; }).join('')+'</select></div>'
-    +'<div class="ax-note" style="margin-bottom:8px">Les dettes du personnel marquées « retenue sur salaire » sont <b>déduites automatiquement</b>. Un gérant ne voit son bulletin (et ne peut l\'imprimer) qu\'<b>après votre validation</b>.</div>';
-  if(!G2.length) return void (z.innerHTML=h+'<div class="ax-empty">Aucun gérant.</div></div>');
+    +'<div class="ax-note" style="margin-bottom:8px">Les dettes marquées « retenue sur salaire » (les vôtres comme celles des gérants) sont <b>déduites automatiquement</b>. Votre bulletin se valide et s\'imprime comme les autres. Un gérant ne voit son bulletin (et ne peut l\'imprimer) qu\'<b>après votre validation</b>.</div>';
+  if(!G2.length) return void (z.innerHTML=h+'<div class="ax-empty">Aucune personne.</div></div>');
   var tot={brut:0,ret:0,net:0,paye:0};
-  h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Gérant</th><th>Rémunération</th><th>Salaire brut</th><th>Retenues (dettes)</th><th>Net à payer</th><th>Payé</th><th>Statut</th><th></th></tr></thead><tbody>'
+  h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Personne</th><th>Rémunération</th><th>Salaire brut</th><th>Retenues (dettes)</th><th>Net à payer</th><th>Payé</th><th>Statut</th><th></th></tr></thead><tbody>'
     +G2.map(function(u){ var e=etat(u, mk), uk=_.cleUser(u), a="'"+esc(uk)+"','"+mk+"'";
       tot.brut+=e.brut; tot.ret+=e.ret; tot.net+=e.net; tot.paye+=e.paye;
-      return '<tr'+(u.bloque?' style="opacity:.6"':'')+'><td style="font-weight:900">'+esc(u.nom)+(u.bloque?' <span class="ax-pill gr">bloqué</span>':'')+'</td><td>'+esc(modeTxt(u))+'</td>'
+      return '<tr'+(u.bloque?' style="opacity:.6"':(u.role==='FONDATEUR'?' style="background:#fefce8"':''))+'><td style="font-weight:900">'+esc(u.nom)+'<div class="ax-note">'+fonction(u)+'</div>'+(u.bloque?' <span class="ax-pill gr">bloqué</span>':'')+'</td><td>'+esc(modeTxt(u))+'</td>'
         +'<td>'+money(e.brut)+'</td><td'+(e.ret>0?' class="ax-rouge"':'')+'>'+(e.ret>0?'− '+money(e.ret)+'<div class="ax-note">'+e.lignes.map(function(l){ return esc(l.motif); }).join(', ')+'</div>':'—')+'</td>'
         +'<td style="font-weight:900">'+money(e.net)+'</td><td class="ax-vert">'+money(e.paye)+(e.valide&&e.reste>0?'<div class="ax-note ax-rouge">reste '+money(e.reste)+'</div>':'')+'</td>'
         +'<td>'+(e.valide?'<span class="ax-pill ok">✅ Validé</span><div class="ax-note">'+esc(_.frDe(_.isoDe(new Date(nb(e.b.valideLe)||Date.now()))))+'</div>':'<span class="ax-pill part">En attente</span>')+'</td>'
@@ -20036,7 +20141,7 @@ G.poserCarteBulletins=poserCarte;
 G.validerBulletin=function(uk, mk){
   if(!_.estFondateur()){ alert('Réservé au Fondateur'); return; }
   if(!AX.peutOuvrir()) return;
-  var u=_.userParCle(uk); if(!u){ alert('Gérant introuvable'); return; }
+  var u=_.userParCle(uk); if(!u){ alert('Personne introuvable'); return; }
   if(_.bulletin(uk, mk)){ alert('Ce bulletin est déjà validé.'); return; }
   var e=etat(u, mk);
   var toutes=_.dettes('personnel').filter(function(d){ return d.userKey===uk && _.resteDette(d)>0; });
@@ -20050,7 +20155,7 @@ G.validerBulletin=function(uk, mk){
         return '<tr><td><input type="checkbox" class="gxb_c" data-d="'+esc(d.id)+'"'+(p>0?' checked':'')+'></td><td style="font-weight:800">'+esc(d.motif||'Dette')+(aut?'':'<div class="ax-note">pas de retenue automatique</div>')+'</td>'
           +'<td>'+esc(_.frDe(d.date))+'</td><td class="ax-rouge">'+money(_.resteDette(d))+'</td><td>'+(p>0?money(p):'—')+(aut&&nb(d.retenue.parMois)>0?'<div class="ax-note">'+money(d.retenue.parMois)+'/mois</div>':'')+'</td>'
           +'<td><input type="number" min="0" class="ax-inp gxb_m" data-d="'+esc(d.id)+'" data-max="'+_.resteDette(d)+'" style="width:130px" value="'+(p||'')+'"></td></tr>'; }).join('')+'</tbody></table></div>'
-      : '<div class="ax-note" style="margin-bottom:8px">Aucune dette en cours pour ce gérant.</div>')
+      : '<div class="ax-note" style="margin-bottom:8px">Aucune dette en cours pour cette personne.</div>')
     +'<div class="ax-f" style="margin-top:8px"><label class="ax-lbl">Note sur le bulletin</label><input class="ax-inp" id="gxb_n" placeholder="Facultatif"></div>'
     +'<div class="ax-resume" id="gxb_ap"></div>'
     +(e.paye>0?'<div class="ax-info" style="margin-top:8px">Déjà payé pour ce mois : <b>'+money(e.paye)+'</b> (compté dans le bulletin).</div>':''),
@@ -20065,7 +20170,7 @@ G.validerBulletin=function(uk, mk){
           mode:'Retenue sur salaire', nature:'retenue', mois:mk, bulletin:cle, caisse:false, par:_.nomCourant(), parKey:_.maCle(), ts:Date.now() }).catch(function(){});
         return { dette:l.dette, motif:(d&&d.motif)||'Dette', montant:l.montant, versement:id, resteAvant:d?_.resteDette(d):0 };
       });
-      var b={ cle:cle, userKey:uk, nom:u.nom, mois:mk, libelle:_.libelleSalaire(mk), mode:u.salaireMode||'fixe', pourcentage:nb(u.salairePourcentage)||0, salaireBase:nb(u.salaire)||0,
+      var b={ cle:cle, userKey:uk, nom:u.nom, role:u.role||'', mois:mk, libelle:_.libelleSalaire(mk), mode:u.salaireMode||'fixe', pourcentage:nb(u.salairePourcentage)||0, salaireBase:nb(u.salaire)||0,
         brut:c.brut, retenues:lignes, totalRetenues:c.ret, net:c.brut-c.ret, note:note, valideLe:Date.now(), validePar:_.nomCourant() };
       _.ecrire(_.C.bull+'/'+cle, b).then(function(){
         _.toast('Bulletin de '+u.nom+' validé ✓ — net '+money(b.net));
@@ -20096,7 +20201,7 @@ G.retirerValidation=function(uk, mk){
   var b=_.bulletin(uk, mk); if(!b) return;
   var u=_.userParCle(uk), paye=u?_.payeSalaire(u, mk):0;
   if(!confirm('Retirer la validation du bulletin de '+(b.nom||'')+' ('+_.moisLisible(mk)+') ?\nLes retenues sur dettes de ce bulletin seront annulées (les dettes redeviennent dues).'
-    +(paye>0?'\n\nLes paiements de salaire déjà enregistrés ('+money(paye)+') restent dans l\'historique et les dépenses.':'')+'\nLe gérant ne verra plus ce bulletin.')) return;
+    +(paye>0?'\n\nLes paiements de salaire déjà enregistrés ('+money(paye)+') restent dans l\'historique et les dépenses.':'')+(u&&u.role==='GERANT'?'\nLe gérant ne verra plus ce bulletin.':''))) return;
   var t=[];
   _.versements().filter(function(x){ return x.nature==='retenue' && x.bulletin===b.cle; }).forEach(function(x){ t.push(_.effacer(_.C.vers+'/'+x.id)); });
   t.push(_.effacer(_.C.bull+'/'+_.cleBulletin(uk, mk)));
@@ -20134,7 +20239,7 @@ G.payerBulletin=function(uk, mk){
 G.envoyerBulletin=function(uk, mk){
   var u=_.userParCle(uk), b=_.bulletin(uk, mk); if(!u||!b) return;
   var P=_.centre(), paye=_.payeSalaire(u, mk);
-  var msg='🏢 *'+(P.nom||'')+' — Bulletin de paie*\n\n👤 Gérant : *'+u.nom+'*\n📅 Période : *'+_.moisMaj(mk)+'*\n📋 Rémunération : *'+modeTxt(u)+'*\n\n'
+  var msg='🏢 *'+(P.nom||'')+' — Bulletin de paie*\n\n👤 '+fonction(u)+' : *'+u.nom+'*\n📅 Période : *'+_.moisMaj(mk)+'*\n📋 Rémunération : *'+modeTxt(u)+'*\n\n'
     +'Salaire brut : '+sep(b.brut)+' GNF\n'+(nb(b.totalRetenues)>0?'Retenues (dettes) : − '+sep(b.totalRetenues)+' GNF\n':'')
     +'💵 *NET À PAYER : '+sep(b.net)+' GNF*\n'+(paye>0?'Payé : '+sep(paye)+' GNF\n':'')+'\n_Validé par le Fondateur — document confidentiel_';
   _.ouvrirLien(_.lienWA(u.tel||u.telephone||u.whatsapp||'', msg));
@@ -20172,7 +20277,7 @@ G.imprimerBulletin=function(uk, mk){
     +'<div class="hd">'+(P.logo?'<img class="lg" src="'+P.logo+'">':'<div class="lgx">'+esc(ini)+'</div>')+'<div><div class="nm">'+esc(P.nom||'')+'</div><div class="ad">'+esc(P.adresse||'')+(P.tel?' — Tél : '+esc(P.tel):'')+'</div></div>'
     +'<div class="tt"><b>BULLETIN DE PAIE</b><div>Période : '+esc(_.moisMaj(mk))+'</div></div></div>'
     +'<div class="emp">'+(u.photo?'<img class="ph" src="'+u.photo+'">':'<div class="phx">'+esc(String(b.nom||'?').charAt(0).toUpperCase())+'</div>')
-    +'<div class="g2"><div><span>Employé</span><b>'+esc(b.nom)+'</b></div><div><span>Fonction</span><b>Gérant</b></div>'
+    +'<div class="g2"><div><span>'+(fonction(u, b)==='Fondateur'?'Bénéficiaire':'Employé')+'</span><b>'+esc(b.nom)+'</b></div><div><span>Fonction</span><b>'+fonction(u, b)+'</b></div>'
     +'<div><span>Mode de rémunération</span><b>'+esc(modeL)+'</b></div><div><span>Date d\'émission</span><b>'+esc(new Date().toLocaleDateString('fr-FR'))+'</b></div></div></div>'
     +'<table><thead><tr><th>Élément</th><th style="text-align:right">Montant</th></tr></thead><tbody>'
     +'<tr><td>'+esc(modeL)+'</td><td class="r">'+money(b.brut)+'</td></tr>'
@@ -20186,7 +20291,7 @@ G.imprimerBulletin=function(uk, mk){
     +(b.note?'<div style="font-size:9pt;margin-bottom:3mm"><b>Note :</b> '+esc(b.note)+'</div>':'')
     +'<div class="vl">✅ Bulletin validé par le Fondateur ('+esc(b.validePar||'')+') le '+esc(dV)+'</div>'
     +'<div class="sg">'+(blocs.length?'<div style="flex:2">'+AX.rangeeSignaturesHtml(blocs,{h:'26mm',hz:'18mm',max:'60mm'})+'</div>':'<div class="sgv"><div>Le Fondateur</div><div class="ln"></div></div>')
-    +'<div class="sgv"><div>L\'employé(e)</div><div class="ln"></div><div style="font-weight:400;margin-top:1mm">'+esc(b.nom)+'</div></div></div>'
+    +'<div class="sgv"><div>'+(fonction(u, b)==='Fondateur'?'Le bénéficiaire':'L\'employé(e)')+'</div><div class="ln"></div><div style="font-weight:400;margin-top:1mm">'+esc(b.nom)+'</div></div></div>'
     +'<div class="ft">Document confidentiel — '+esc(P.nom||'')+' — bulletin '+esc(_.moisLisible(mk))+'</div></div>'+AX.SCRIPT_IMPRESSION+'</body></html>';
   AX.ouvrirImpression(html);
 };
@@ -20237,7 +20342,7 @@ function brancher(){
   _.envelopper('getFondsResteMois', function(o){ return function(idx, mois, montantDu){
     var r=o.apply(this, arguments);
     try{
-      var u=_.lesUsers()[idx]; if(!u || u.role!=='GERANT' || !AX.EXT.pret) return r;
+      var u=_.lesUsers()[idx]; if(!u || (u.role!=='GERANT' && u.role!=='FONDATEUR') || !AX.EXT.pret) return r;
       var uk=_.cleUser(u), b=_.coll(_.C.bull).find(function(x){ return x.userKey===uk && (x.libelle||_.libelleSalaire(x.mois))===mois; });
       if(b) return Math.max(0, nb(b.net)-_.payeSalaire(u, b.mois));
     }catch(e){}
