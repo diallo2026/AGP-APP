@@ -3199,7 +3199,7 @@ function agpDevImPayer(btn){
       </section>
       <!-- [AGP-X9] CONTRATS D'EMBAUCHE -->
       <section id="axEmbauche" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
-        <div class="ax-top"><div><h2 class="ax-h2">📑 Contrats d'embauche</h2><p class="ax-sub">CDI, CDD, essai, stage, prestation — contrat imprimable signé et cacheté par le Fondateur</p></div></div>
+        <div class="ax-top"><div><h2 class="ax-h2">📑 Contrats d'embauche</h2><p class="ax-sub">CDI, CDD, essai, stage, prestation — photo et signature thermique de l'employé(e), signature et cachet du Fondateur ; chaque gérant lit et imprime son contrat</p></div></div>
         <div id="axEmbContenu"></div>
       </section>
       <!-- [AGP-X9] AUTO-ECOLE -->
@@ -16020,8 +16020,12 @@ function ligneInfo(l, v){ return '<tr><td class="l">'+l+'</td><td>'+(v?esc(v):'<
 function imprimer(d){
   var c=d.client||{}, a=d.appareil||{}, ob=d.obtention||{}, t=d.temoin||{}, C=centre(), r=reglages(), tem=aTemoin(t);
   var blocs=[]; try{ blocs=AX.blocsSignature('decodages')||[]; }catch(e){}
+  /* [AGP-X9] signature thermique du gerant qui a recu l'engagement (signature seule, sans cachet) */
+  var ag=null; try{ ag=(AX.G&&AX.G.signatureAgent)?AX.G.signatureAgent(d.recuPar):null; }catch(e){ ag=null; }
+  if(ag && blocs.length && blocs[0].id===ag.id && blocs[0].signature) ag=null;
+  var agent = ag ? '<div class="sigbox"><div class="t">'+(blocs.length?'Reçu par':'Pour la prestation')+'</div><div class="lu">'+esc(ag.titre)+'</div><div class="zone"><img src="'+ag.signature+'" alt="Signature"></div><div class="n">'+esc(ag.nom)+'</div></div>' : '';
   var prest = blocs.length ? AX.rangeeSignaturesHtml(blocs.slice(0,1),{ h:'34mm', hz:'22mm', max:'60mm' })
-    : '<div class="sigbox"><div class="t">Pour la prestation</div><div class="zone"></div><div class="n">'+esc(d.recuPar||'')+'</div></div>';
+    : (ag ? '' : '<div class="sigbox"><div class="t">Pour la prestation</div><div class="zone"></div><div class="n">'+esc(d.recuPar||'')+'</div></div>');
   function ph(src, cls, alt){ return '<div class="ph '+cls+'">'+(src?'<img src="'+src+'" alt="'+alt+'">':'<span>'+alt+'</span>')+'</div>'; }
   var html='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Engagement '+esc(d.numero)+'</title>'
     +'<style>@page{size:A4;margin:10mm 12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;font-size:10pt;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
@@ -16063,7 +16067,7 @@ function imprimer(d){
         +'<div class="n">'+esc(majPremiere(c.prenom)+' '+String(c.nom||'').toUpperCase())+'</div><div class="p">📞 '+esc(c.tel||'')+'</div></div>'
       +(tem?'<div class="sigbox"><div class="t">Le témoin</div><div class="lu">Signature</div><div class="zone">'+(t.signature?'<img src="'+t.signature+'">':'')+'</div>'
         +'<div class="n">'+esc(majPremiere(t.prenom)+' '+String(t.nom||'').toUpperCase())+'</div><div class="p">📞 '+esc(t.tel||'')+'</div></div>':'')
-      +'<div class="sigbox" style="flex:1.1">'+prest+'</div>'
+      +agent+(prest?'<div class="sigbox" style="flex:1.1">'+prest+'</div>':'')
     +'</div>'
     +'<div class="pied">'+esc(r.note||('Document établi par '+(C.nom||'la prestation')+' — à conserver.'))+'</div>'
     +AX.SCRIPT_IMPRESSION+'</body></html>';
@@ -20557,13 +20561,13 @@ var ONGLETS={
   axVersements:{ btn:'axBtnVersements', rendre:function(){ G.rendreVersements(); }, zone:'axVerContenu' },
   axDocs:{ btn:'axBtnDocs', rendre:function(){ G.rendreDocs(); }, zone:'axDocsContenu' },
   axMensuel:{ btn:'axBtnMensuel', rendre:function(){ G.rendreMensuel(); }, zone:'axMensContenu' },
-  axEmbauche:{ btn:'axBtnEmbauche', rendre:function(){ G.rendreEmbauche(); }, zone:'axEmbContenu', reserve:true },
+  axEmbauche:{ btn:'axBtnEmbauche', rendre:function(){ G.rendreEmbauche(); }, zone:'axEmbContenu', toujours:true },
   axAutoEcole:{ btn:'axBtnAutoEcole', rendre:function(){ G.rendreAutoEcole(); }, zone:'axAEContenu', option:'autoEcole' },
   axAnglais:{ btn:'axBtnAnglais', rendre:function(){ G.rendreAnglais(); }, zone:'axENContenu', option:'anglais' }
 };
-function autorise(id){ try{ return _.connecte() && G.actif() && (!ONGLETS[id].option || G.optionActive(ONGLETS[id].option)) && AX.ongletAutorise(id)
-  /* onglet reserve (contrats d'embauche) : Fondateur, co-fondateur, ou gerant a qui il a ete accorde expressement */
-  && (!ONGLETS[id].reserve || _.estFondateur() || (G.estCofondateur && G.estCofondateur()) || (G.ongletAccorde && G.ongletAccorde(id))); }catch(e){ return false; } }   /* Fondateur : toujours vrai */
+function autorise(id){ try{ return _.connecte() && G.actif() && (!ONGLETS[id].option || G.optionActive(ONGLETS[id].option))
+  /* Contrats d'embauche : toujours ouvert, chaque gerant n'y voit que SON contrat (lecture seule) */
+  && (ONGLETS[id].toujours || AX.ongletAutorise(id)); }catch(e){ return false; } }   /* Fondateur : toujours vrai */
 function rendre(id){
   var o=ONGLETS[id]; if(!o) return;
   if(!autorise(id)){ var z=el(o.zone); if(z) z.innerHTML='<div class="ax-err">🔒 Cet onglet n\'est pas autorisé pour votre compte.</div>'; return; }
@@ -20745,16 +20749,14 @@ var ONGLETS=[
   ['rapportJournalier','📋 Rapport Journalier'],['salaires','💰 Salaires'],
   ['axBadgesP','🪪 Badges Personnel'],['axBadgesE','🎫 Badges Élèves'],['axAttestations','📜 Attestations'],['axSatisfecit','🏅 Satisfecit'],
   ['axContrats','🤝 Formations sur contrat'],['axDecodage','🔓 Décodage'],['axEvaluations','📝 Évaluations'],
-  ['axMensuel','📊 Entrées & sorties mensuelles'],['axEmbauche','📑 Contrats d\'embauche'],['axAutoEcole','🚗 Auto-école'],['axAnglais','🇬🇧 Anglais']
+  ['axMensuel','📊 Entrées & sorties mensuelles'],['axAutoEcole','🚗 Auto-école'],['axAnglais','🇬🇧 Anglais']
 ];
+/* « Contrats d'embauche » n'est pas dans cette liste : chaque gerant y lit toujours SON contrat */
 var IDS={}; ONGLETS.forEach(function(o){ IDS[o[0]]=o[1]; });
-/* onglets reserves : refuses au gerant tant que le Fondateur ne les a pas coches pour lui */
-var RESERVES={ axEmbauche:1 };
-function accordeA(a, id){ return RESERVES[id] ? a[id]===true : a[id]!==false; }
+function accordeA(a, id){ return a[id]!==false; }
 G.ONGLETS=ONGLETS;
 function accordes(uk){ var a={}; try{ a=(AX.cfg('acces').onglets||{})[uk]||{}; }catch(e){} return a; }
 function autorise(id){ if(_.role()!=='GERANT' || !IDS[id] || !G.actif()) return true; if(G.estCofondateur && G.estCofondateur()) return true;
-  if(RESERVES[id]){ var m=_.moi(); return !!m && accordeA(accordes(_.cleUser(m)), id); }
   try{ return AX.ongletAutorise(id); }catch(e){ return true; } }
 G.ongletAccorde=autorise;
 /* avant d'ouvrir un onglet : un gerant est conduit vers son premier onglet accorde */
@@ -20806,7 +20808,7 @@ G.choisirOnglets=function(uk){
   var M=AX.modale({ titre:'🗂️ Onglets de '+esc(u.nom), corps:
     '<div class="ax-row" style="margin-bottom:8px"><button class="ax-btn sm w" type="button" id="gxo_t">Tout cocher</button><button class="ax-btn sm w" type="button" id="gxo_r">Tout décocher</button></div>'
     +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px">'
-    +ONGLETS.map(function(o){ return '<label class="ax-chk" style="background:#f8fafc;border:1px solid #e2e8f0;padding:7px 10px;border-radius:10px"><input type="checkbox" class="gxo_c" data-id="'+o[0]+'"'+(accordeA(a, o[0])?' checked':'')+'><span>'+esc(o[1])+(RESERVES[o[0]]?' <span class="ax-note">(réservé)</span>':'')+'</span></label>'; }).join('')
+    +ONGLETS.map(function(o){ return '<label class="ax-chk" style="background:#f8fafc;border:1px solid #e2e8f0;padding:7px 10px;border-radius:10px"><input type="checkbox" class="gxo_c" data-id="'+o[0]+'"'+(accordeA(a, o[0])?' checked':'')+'><span>'+esc(o[1])+'</span></label>'; }).join('')
     +'</div>',
     boutons:[{txt:'Annuler',cls:'w'},{txt:'💾 Enregistrer',cls:'g',action:function(api){
       var m=Object.assign({}, AX.cfg('acces').onglets||{}), o=Object.assign({}, m[uk]||{});
@@ -22039,7 +22041,12 @@ G.imprimerMensuel=function(){
 /* AGP-X9 (15) — LOT 5 : CONTRATS D'EMBAUCHE
    CDI, CDD, stage, essai, prestation de service : identite de l'employe, poste, duree, periode
    d'essai, remuneration (en chiffres et en lettres), horaires, lieu, missions, clauses ;
-   contrat A4 imprimable (articles), signature et cachet du Fondateur pour l'employeur.
+   contrat A4 imprimable (articles) :
+   - employeur : signature et cachet du Fondateur ;
+   - employe(e) : sa PHOTO (fiche du personnel / Badges Personnel, ou photo choisie dans le contrat)
+     et UNIQUEMENT sa SIGNATURE THERMIQUE (onglet Signatures & Cachets : la meme que sur les
+     engagements de decodage), sans cachet.
+   Le Fondateur etablit les contrats ; chaque gerant lit SON contrat en lecture seule et l'imprime.
    Donnees : contratsEmbauche/<id> dans l'emplacement des modules. */
 var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
 var G=AX.G, _=G._;
@@ -22051,25 +22058,65 @@ function v(id){ var e=el(id); return e ? String(e.value||'').trim() : ''; }
 function contrats(){ return _.coll(COL).sort(function(a,b){ return String(b.debut||'').localeCompare(String(a.debut||'')) || nb(b.ts)-nb(a.ts); }); }
 function etat(c){ if(c.statut==='rompu') return ['Rompu','ko']; if(c.statut==='termine' || (c.fin && c.fin<_.isoJour())) return ['Terminé','gr']; if(c.debut && c.debut>_.isoJour()) return ['À venir','bl']; return ['En cours','ok']; }
 function numero(iso){ var an=String(iso||_.isoJour()).slice(0,4), max=0; _.coll(COL).forEach(function(c){ var m=String(c.numero||'').match(/^CE-(\d{4})-(\d+)/); if(m&&m[1]===an) max=Math.max(max,+m[2]); }); return 'CE-'+an+'-'+String(max+1).padStart(4,'0'); }
+
+/* ---------- la personne du contrat : compte du personnel, photo, signature thermique ---------- */
+function gerants(){ return _.lesUsers().filter(function(u){ return u && u.role==='GERANT'; }); }
+function personne(c){
+  if(!c) return null;
+  if(c.userKey){ var u=_.userParCle(c.userKey); if(u) return u; }
+  return gerants().find(function(u){ return _.norm(u.nom)===_.norm(c.nom); })||null;
+}
+function cleDe(c){ var u=personne(c); return u ? _.cleUser(u) : (c&&c.userKey)||''; }
+function photoFiche(k){ if(!k) return ''; try{ var p=AX.personneParId(k); if(p && p.photo) return p.photo; }catch(e){} var u=_.userParCle(k); return (u&&u.photo)||''; }
+function photoDe(c){ return (c && c.photo) || photoFiche(cleDe(c)); }
+/* uniquement la signature thermique (pas le cachet) enregistree dans Signatures & Cachets */
+function signatureDe(k){ if(!k) return ''; try{ return (AX.sigDe(k)||{}).signature||''; }catch(e){ return ''; } }
+function voitTout(){ return _.estFondateur() || (G.estCofondateur && G.estCofondateur()); }
+function estAMoi(c){
+  if(!c || _.role()!=='GERANT') return false;
+  var k=_.maCle(); if(c.userKey) return c.userKey===k;
+  return _.norm(c.nom)===_.norm(_.nomCourant());
+}
+function visibles(){ return voitTout() ? contrats() : contrats().filter(estAMoi); }
+G.contratsVisibles=function(){ return visibles().map(function(c){ return c.id; }); };
 G.embaucheQ=function(x){ Q=x; G.rendreEmbauche(); };
 
 G.rendreEmbauche=function(){
   var z=el('axEmbContenu'); if(!z) return;
   if(!AX.EXT.pret){ z.innerHTML='<div class="ax-empty">Chargement…</div>'; return; }
   if(AX.erreurLecture(z)) return;
-  var L=contrats().filter(function(c){ return !Q || _.norm((c.nom||'')+' '+(c.poste||'')+' '+(c.numero||'')).indexOf(_.norm(Q))>=0; }), fond=_.estFondateur();
-  var enc=contrats().filter(function(c){ return etat(c)[0]==='En cours'; }).length;
-  var h='<div class="ax-grid3" style="margin-bottom:12px"><div class="ax-kpi" style="background:#f0fdf4"><div class="l">Contrats en cours</div><div class="v" style="color:#15803d">'+enc+'</div></div>'
-    +'<div class="ax-kpi" style="background:#eff6ff"><div class="l">Total des contrats</div><div class="v" style="color:#1d4ed8">'+contrats().length+'</div></div>'
-    +'<div class="ax-kpi" style="background:#fff7ed"><div class="l">CDD finissant dans 30 jours</div><div class="v" style="color:#c2410c">'+contrats().filter(function(c){ var f=c.fin; return f && f>=_.isoJour() && f<=_.isoDe(new Date(Date.now()+30*864e5)) && c.statut!=='rompu'; }).length+'</div></div></div>';
-  h+='<div class="ax-row" style="justify-content:space-between;margin-bottom:10px">'+(fond?'<button class="ax-btn g" onclick="AX.G.editerContratEmb()">➕ Nouveau contrat d\'embauche</button>':'<span class="ax-note">Seul le Fondateur établit les contrats.</span>')
-    +'<input class="ax-inp" id="gxce_q" style="width:220px" placeholder="🔎 Nom, poste, numéro…" value="'+esc(Q)+'" oninput="AX.G.embaucheQ(this.value)"></div>';
-  if(!L.length) return void AX.rendreZone(z, h+'<div class="ax-empty">Aucun contrat d\'embauche.</div>');
+  var fond=_.estFondateur(), tout=voitTout();
+  var L=visibles().filter(function(c){ return !Q || _.norm((c.nom||'')+' '+(c.poste||'')+' '+(c.numero||'')).indexOf(_.norm(Q))>=0; });
+  var h='';
+  if(tout){
+    var enc=contrats().filter(function(c){ return etat(c)[0]==='En cours'; }).length;
+    h+='<div class="ax-grid3" style="margin-bottom:12px"><div class="ax-kpi" style="background:#f0fdf4"><div class="l">Contrats en cours</div><div class="v" style="color:#15803d">'+enc+'</div></div>'
+      +'<div class="ax-kpi" style="background:#eff6ff"><div class="l">Total des contrats</div><div class="v" style="color:#1d4ed8">'+contrats().length+'</div></div>'
+      +'<div class="ax-kpi" style="background:#fff7ed"><div class="l">CDD finissant dans 30 jours</div><div class="v" style="color:#c2410c">'+contrats().filter(function(c){ var f=c.fin; return f && f>=_.isoJour() && f<=_.isoDe(new Date(Date.now()+30*864e5)) && c.statut!=='rompu'; }).length+'</div></div></div>';
+    h+='<div class="ax-row" style="justify-content:space-between;margin-bottom:10px">'+(fond?'<button class="ax-btn g" onclick="AX.G.editerContratEmb()">➕ Nouveau contrat d\'embauche</button>':'<span class="ax-note">Seul le Fondateur établit les contrats.</span>')
+      +'<input class="ax-inp" id="gxce_q" style="width:220px" placeholder="🔎 Nom, poste, numéro…" value="'+esc(Q)+'" oninput="AX.G.embaucheQ(this.value)"></div>';
+  } else {
+    h+='<div class="ax-card" style="background:#eff6ff;border-color:#bfdbfe;margin-bottom:12px">🔒 <b>Lecture seule</b> — voici votre contrat d\'embauche. Vous pouvez le lire et l\'imprimer ; seul le Fondateur peut le modifier.</div>';
+  }
+  if(!L.length) return void AX.rendreZone(z, h+'<div class="ax-empty">'+(tout?'Aucun contrat d\'embauche.':'Aucun contrat d\'embauche n\'a encore été établi à votre nom.')+'</div>');
+  if(!tout){ /* gerant : cartes lisibles sur telephone */
+    h+=L.map(function(c){ var e=etat(c), ph=photoDe(c);
+      return '<div class="ax-card" style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px">'
+        +(ph?'<img src="'+ph+'" style="width:64px;height:78px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;flex-shrink:0">':'<span style="width:64px;height:78px;border-radius:10px;border:1px dashed #cbd5e1;display:inline-flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0">👤</span>')
+        +'<div style="flex:1;min-width:0"><div style="font-weight:900;color:#172554">'+esc(TYPES[c.type]||c.type)+'</div>'
+        +'<div class="ax-note"><b>'+esc(c.nom)+'</b> — N° '+esc(c.numero)+' — '+esc(c.poste||'')+'</div>'
+        +'<div style="margin:4px 0">Du <b>'+esc(_.frDe(c.debut))+'</b>'+(c.fin?' au <b>'+esc(_.frDe(c.fin))+'</b>':'')+' — <b>'+money(c.salaire)+'</b> '+esc(c.periodicite||'par mois')+' <span class="ax-pill '+e[1]+'">'+e[0]+'</span></div>'
+        +'<div class="ax-row"><button class="ax-btn sm w" title="Lire" onclick="AX.G.lireContratEmb(\''+esc(c.id)+'\')">👁 Lire</button><button class="ax-btn sm b" title="Imprimer" onclick="AX.G.imprimerContratEmb(\''+esc(c.id)+'\')">🖨️ Imprimer</button></div></div></div>'; }).join('');
+    return void AX.rendreZone(z, h);
+  }
   h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>N°</th><th>Employé(e)</th><th>Poste</th><th>Type</th><th>Début</th><th>Fin</th><th style="text-align:right">Rémunération</th><th>État</th><th></th></tr></thead><tbody>'
-    +L.map(function(c){ var e=etat(c);
-      return '<tr><td style="font-weight:900">'+esc(c.numero)+'</td><td style="font-weight:800">'+esc(c.nom)+'<div class="ax-note">'+esc(c.tel||'')+'</div></td><td>'+esc(c.poste||'')+'</td><td>'+esc(c.type)+'</td>'
+    +L.map(function(c){ var e=etat(c), ph=photoDe(c), k=cleDe(c);
+      return '<tr><td style="font-weight:900">'+esc(c.numero)+'</td><td style="min-width:190px"><div style="display:flex;align-items:center;gap:8px">'
+          +(ph?'<img src="'+ph+'" style="width:34px;height:40px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1">':'<span style="width:34px;height:40px;border-radius:6px;border:1px dashed #cbd5e1;display:inline-flex;align-items:center;justify-content:center">👤</span>')
+          +'<div><b>'+esc(c.nom)+'</b><div class="ax-note">'+esc(c.tel||'')+(k&&!signatureDe(k)&&tout?' · <span style="color:#c2410c">signature thermique absente</span>':'')+'</div></div></div></td>'
+        +'<td>'+esc(c.poste||'')+'</td><td>'+esc(c.type)+'</td>'
         +'<td>'+esc(_.frDe(c.debut))+'</td><td>'+esc(_.frDe(c.fin)||'—')+'</td><td style="text-align:right">'+money(c.salaire)+'<div class="ax-note">'+esc(c.periodicite||'par mois')+'</div></td>'
-        +'<td><span class="ax-pill '+e[1]+'">'+e[0]+'</span></td><td style="white-space:nowrap"><button class="ax-btn sm b" title="Imprimer" onclick="AX.G.imprimerContratEmb(\''+esc(c.id)+'\')">🖨</button> '
+        +'<td><span class="ax-pill '+e[1]+'">'+e[0]+'</span></td><td style="white-space:nowrap"><button class="ax-btn sm w" title="Lire" onclick="AX.G.lireContratEmb(\''+esc(c.id)+'\')">👁</button> <button class="ax-btn sm b" title="Imprimer" onclick="AX.G.imprimerContratEmb(\''+esc(c.id)+'\')">🖨</button> '
         +(fond?'<button class="ax-btn sm w" title="Modifier" onclick="AX.G.editerContratEmb(\''+esc(c.id)+'\')">✏️</button> <button class="ax-btn sm r" title="Supprimer" onclick="AX.G.supprimerContratEmb(\''+esc(c.id)+'\')">🗑</button>':'')+'</td></tr>'; }).join('')
     +'</tbody></table></div>';
   AX.rendreZone(z, h);
@@ -22078,14 +22125,18 @@ G.rendreEmbauche=function(){
 G.editerContratEmb=function(id){
   if(!_.estFondateur()){ alert('Réservé au Fondateur'); return; }
   if(!AX.peutOuvrir()) return;
-  var c=id ? _.item(COL, id) : null, gens=_.lesUsers().filter(function(u){ return u && u.role==='GERANT'; });
-  function f(lbl, id2, val, type, ph, span){ return '<div class="ax-f"'+(span?' style="grid-column:span '+span+'"':'')+'><label class="ax-lbl">'+lbl+'</label><input class="ax-inp" id="'+id2+'" type="'+(type||'text')+'" value="'+esc(val==null?'':val)+'" placeholder="'+esc(ph||'')+'"></div>'; }
+  var c=id ? _.item(COL, id) : null, gens=gerants(), k0=c?cleDe(c):'';
+  var photo=c&&c.photo||'';   /* photo choisie dans le contrat (sinon : photo de la fiche du personnel) */
+  function f(lbl, id2, val, type, ph){ return '<div class="ax-f"><label class="ax-lbl">'+lbl+'</label><input class="ax-inp" id="'+id2+'" type="'+(type||'text')+'" value="'+esc(val==null?'':val)+'" placeholder="'+esc(ph||'')+'"></div>'; }
   var M=AX.modale({ titre:c?'✏️ Contrat '+esc(c.numero):'📑 Nouveau contrat d\'embauche', taille:'xl', corps:
-    '<div class="ax-sec" style="font-size:13px">👤 Employé(e)</div><div class="ax-grid3">'
-    +'<div class="ax-f"><label class="ax-lbl">Membre du personnel</label><select class="ax-inp" id="gxe_u"><option value="">— Nouvelle personne —</option>'+gens.map(function(u){ return '<option value="'+esc(u.nom)+'"'+(c&&c.nom===u.nom?' selected':'')+'>'+esc(u.nom)+'</option>'; }).join('')+'</select></div>'
+    '<div class="ax-sec" style="font-size:13px">👤 Employé(e)</div>'
+    +'<div style="display:flex;gap:14px;align-items:flex-start"><div style="text-align:center;flex-shrink:0"><div id="gxe_ph" title="Photo de l\'employé(e)" style="width:96px;height:118px;border-radius:12px;border:2px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;background:#f8fafc"></div>'
+      +'<div class="ax-note" style="margin-top:4px">Cliquez pour<br>changer la photo</div><div id="gxe_sg" style="margin-top:6px;font-size:11px"></div></div>'
+    +'<div style="flex:1" class="ax-grid3">'
+    +'<div class="ax-f"><label class="ax-lbl">Membre du personnel</label><select class="ax-inp" id="gxe_u"><option value="">— Nouvelle personne —</option>'+gens.map(function(u){ var k=_.cleUser(u); return '<option value="'+esc(k)+'"'+(k0===k?' selected':'')+'>'+esc(u.nom)+'</option>'; }).join('')+'</select></div>'
     +f('Nom et prénom *','gxe_n',c&&c.nom)+f('Téléphone','gxe_t',c&&c.tel)
     +f('Date de naissance','gxe_dn',c&&c.naissance,'date')+f('Lieu de naissance','gxe_ln',c&&c.lieuNaissance)+f('Nationalité','gxe_na',c?c.nationalite:'Guinéenne')
-    +f('Adresse','gxe_ad',c&&c.adresse)+f('Pièce d\'identité (n°)','gxe_pi',c&&c.piece)+'</div>'
+    +f('Adresse','gxe_ad',c&&c.adresse)+f('Pièce d\'identité (n°)','gxe_pi',c&&c.piece)+'</div></div>'
     +'<div class="ax-sec" style="font-size:13px">💼 Emploi</div><div class="ax-grid3">'
     +'<div class="ax-f"><label class="ax-lbl">Type de contrat *</label><select class="ax-inp" id="gxe_ty">'+Object.keys(TYPES).map(function(k){ return '<option value="'+k+'"'+((c?c.type:'CDI')===k?' selected':'')+'>'+esc(TYPES[k])+'</option>'; }).join('')+'</select></div>'
     +f('Poste / fonction *','gxe_po',c?c.poste:'Gérant(e)')+f('Lieu de travail','gxe_li',c?c.lieu:(_.centre().adresse||''))
@@ -22102,14 +22153,25 @@ G.editerContratEmb=function(id){
       if(!(sa>0)){ alert('Rémunération obligatoire'); return; }
       if(ty!=='CDI' && !v('gxe_fn') && ty!=='PREST'){ alert('Indiquez la date de fin pour ce type de contrat'); return; }
       var cid=c?c.id:_.nouvelId('ce');
-      var rec=Object.assign({}, c||{}, { id:cid, numero:c?c.numero:numero(db), nom:nom, tel:v('gxe_t'), naissance:v('gxe_dn'), lieuNaissance:v('gxe_ln'), nationalite:v('gxe_na'), adresse:v('gxe_ad'), piece:v('gxe_pi'),
-        type:ty, poste:poste, lieu:v('gxe_li'), debut:db, fin:v('gxe_fn'), essai:v('gxe_es'), salaire:sa, periodicite:v('gxe_pe'), horaires:v('gxe_ho'), preavis:v('gxe_pr'), faitA:v('gxe_fa'), signature:v('gxe_ds'),
+      var rec=Object.assign({}, c||{}, { id:cid, numero:c?c.numero:numero(db), userKey:v('gxe_u'), nom:nom, tel:v('gxe_t'), naissance:v('gxe_dn'), lieuNaissance:v('gxe_ln'), nationalite:v('gxe_na'), adresse:v('gxe_ad'), piece:v('gxe_pi'),
+        photo:photo||'', type:ty, poste:poste, lieu:v('gxe_li'), debut:db, fin:v('gxe_fn'), essai:v('gxe_es'), salaire:sa, periodicite:v('gxe_pe'), horaires:v('gxe_ho'), preavis:v('gxe_pr'), faitA:v('gxe_fa'), signature:v('gxe_ds'),
         missions:el('gxe_mi').value, clauses:el('gxe_cl').value, statut:el('gxe_st')?v('gxe_st'):'', majLe:Date.now(), majPar:_.nomCourant() });
       if(!c){ rec.ts=Date.now(); rec.par=_.nomCourant(); }
       api.fermer();
       _.ecrire(COL+'/'+cid, rec).then(function(){ _.toast('Contrat '+rec.numero+' enregistré ✓'); if(!c && confirm('Contrat '+rec.numero+' enregistré.\nL\'imprimer maintenant ?')) G.imprimerContratEmb(cid); }, function(){});
     }}] });
-  M.q('#gxe_u').onchange=function(){ var u=_.lesUsers().find(function(x){ return x && x.nom===this.value; }.bind(this)); if(u){ el('gxe_n').value=u.nom; if(!v('gxe_t')) el('gxe_t').value=u.tel||''; if(!v('gxe_sa')&&nb(u.salaire)>0) el('gxe_sa').value=Math.round(nb(u.salaire)); } };
+  function majPhoto(){
+    var k=v('gxe_u'), src=photo||photoFiche(k), b=el('gxe_ph'), s=el('gxe_sg');
+    if(b) b.innerHTML=src?'<img src="'+src+'" style="width:100%;height:100%;object-fit:cover">':'<span style="font-size:30px">👤</span>';
+    if(s) s.innerHTML=!k?'<span class="ax-note">Personne hors personnel : signature à la main</span>'
+      :(signatureDe(k)?'<span style="color:#15803d;font-weight:800">✍️ Signature thermique trouvée</span>':'<span style="color:#c2410c;font-weight:800">✍️ Pas de signature thermique</span><div class="ax-note">À ajouter dans Signatures &amp; Cachets</div>');
+  }
+  M.q('#gxe_u').onchange=function(){ var u=_.userParCle(this.value); if(u){ el('gxe_n').value=u.nom; if(!v('gxe_t')) el('gxe_t').value=u.tel||''; if(!v('gxe_sa')&&nb(u.salaire)>0) el('gxe_sa').value=Math.round(nb(u.salaire)); } majPhoto(); };
+  M.q('#gxe_ph').onclick=function(){
+    AX.choisirFichier('image/*').then(function(fi){ if(!fi) return null; return AX.lireFichier(fi); }).then(function(d){ return d ? AX.redim(d, 360, 440, 'image/jpeg', 0.82) : null; })
+      .then(function(d){ if(!d) return; photo=d; majPhoto(); }, function(){ _.toast('Photo illisible','warn'); });
+  };
+  majPhoto();
 };
 G.supprimerContratEmb=function(id){
   if(!_.estFondateur()){ alert('Réservé au Fondateur'); return; }
@@ -22117,37 +22179,55 @@ G.supprimerContratEmb=function(id){
   if(!confirm('Supprimer le contrat '+c.numero+' de '+c.nom+' ?')) return;
   _.effacer(COL+'/'+id).then(function(){ _.toast('Contrat supprimé ✓'); }, function(){});
 };
-G.imprimerContratEmb=function(id){
-  var c=_.item(COL, id); if(!c){ alert('Contrat introuvable'); return; }
-  var P=_.centre(), F=_.fondateur(), bE=_.blocSignature(F, 'L\'employeur'), n=0;
+function peutLire(c){ return !!c && (voitTout() || estAMoi(c)); }
+
+/* ---------- document : utilise pour la lecture (ecran) et l'impression ---------- */
+function documentHtml(c, pourImprimer){
+  var P=_.centre(), F=_.fondateur(), bE=_.blocSignature(F, 'L\'employeur'), n=0, k=cleDe(c), ph=photoDe(c);
   function art(t, x){ n++; return '<div class="art"><h3>Article '+n+' — '+t+'</h3><p>'+x+'</p></div>'; }
-  var stage=c.type==='STAGE', prest=c.type==='PREST', emp=stage?'le/la stagiaire':(prest?'le prestataire':'l\'employé(e)');
-  var html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>'+esc(c.numero+' — '+c.nom)+'</title><style>@page{size:A4 portrait;margin:16mm 16mm 14mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-    +'body{font-family:Georgia,"Times New Roman",serif;color:#0f172a;font-size:11.5pt;line-height:1.5}.hd{display:flex;align-items:center;gap:12px;border-bottom:2px solid #172554;padding-bottom:8px;margin-bottom:12px}'
+  var stage=c.type==='STAGE', prest=c.type==='PREST', emp=stage?'le/la stagiaire':(prest?'le prestataire':'l\'employé(e)'), Emp=emp.charAt(0).toUpperCase()+emp.slice(1);
+  /* employe(e) : uniquement sa signature thermique, jamais de cachet */
+  var bS={ nom:c.nom, titre:Emp+' (« Lu et approuvé »)', signature:signatureDe(k), cachet:'' };
+  return '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>'+esc(c.numero+' — '+c.nom)+'</title><style>@page{size:A4 portrait;margin:16mm 16mm 14mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'body{font-family:Georgia,"Times New Roman",serif;color:#0f172a;font-size:11.5pt;line-height:1.5'+(pourImprimer?'':';padding:14px 18px;background:#fff')+'}.hd{display:flex;align-items:center;gap:12px;border-bottom:2px solid #172554;padding-bottom:8px;margin-bottom:12px}'
     +'h1{text-align:center;font-size:15pt;color:#172554;margin:10px 0 2px;letter-spacing:.04em}.no{text-align:center;font-size:10pt;color:#475569;margin-bottom:12px}.part{border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;margin-bottom:8px}'
+    +'.emp{display:flex;gap:12px;align-items:center}.emp .tx{flex:1}.photo{width:25mm;height:31mm;flex-shrink:0;border:1px solid #94a3b8;border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#f8fafc;font-family:Arial;font-size:7.5pt;color:#94a3b8}'
+    +'.photo img{width:100%;height:100%;object-fit:cover}'
     +'.art h3{font-size:11.5pt;color:#172554;margin:10px 0 2px}.art p{margin:0;text-align:justify}.ft{margin-top:12px;font-size:8pt;color:#94a3b8;text-align:center}</style></head><body>'
     +'<div class="hd">'+(P.logo?'<img src="'+P.logo+'" style="height:58px">':'')+'<div><div style="font-size:16pt;font-weight:900;color:#172554;font-family:Arial">'+esc(P.nom||'')+'</div><div style="font-size:9.5pt;color:#475569;font-family:Arial">'+esc(P.adresse||'')+(P.tel?' — Tél : '+esc(P.tel):'')+'</div></div></div>'
     +'<h1>'+TITRES[c.type]+'</h1><div class="no">N° '+esc(c.numero)+'</div>'
     +'<p><b>ENTRE LES SOUSSIGNÉS :</b></p>'
     +'<div class="part"><b>'+esc(P.nom||'')+'</b>, sis à '+esc(P.adresse||'…')+', représenté(e) par '+esc((F&&F.nom)||'le Fondateur')+', en qualité de Fondateur, ci-après dénommé(e) « l\'employeur »,</div>'
     +'<p style="margin:4px 0"><b>ET</b></p>'
-    +'<div class="part"><b>'+esc(c.nom)+'</b>'+(c.naissance?', né(e) le '+esc(_.frDe(c.naissance))+(c.lieuNaissance?' à '+esc(c.lieuNaissance):''):'')+(c.nationalite?', de nationalité '+esc(c.nationalite):'')
+    +'<div class="part emp"><div class="tx"><b>'+esc(c.nom)+'</b>'+(c.naissance?', né(e) le '+esc(_.frDe(c.naissance))+(c.lieuNaissance?' à '+esc(c.lieuNaissance):''):'')+(c.nationalite?', de nationalité '+esc(c.nationalite):'')
       +(c.adresse?', demeurant à '+esc(c.adresse):'')+(c.piece?', titulaire de la pièce d\'identité n° '+esc(c.piece):'')+(c.tel?', téléphone '+esc(c.tel):'')+', ci-après dénommé(e) « '+emp+' »,</div>'
+      +'<div class="photo">'+(ph?'<img src="'+ph+'" alt="Photo">':'Photo')+'</div></div>'
     +'<p><b>IL A ÉTÉ CONVENU CE QUI SUIT :</b></p>'
     +art('Objet et fonction', 'L\'employeur engage '+emp+' en qualité de <b>'+esc(c.poste)+'</b>, qui accepte, aux conditions du présent '+(stage?'accord':'contrat')+'.')
     +art('Durée', c.type==='CDI' ? 'Le présent contrat est conclu pour une durée indéterminée à compter du <b>'+esc(_.frDe(c.debut))+'</b>.'
       : 'Le présent '+(stage?'accord':'contrat')+' prend effet le <b>'+esc(_.frDe(c.debut))+'</b>'+(c.fin?' et prend fin le <b>'+esc(_.frDe(c.fin))+'</b>':'')+'.')
     +(c.essai&&!prest?art('Période d\'essai', 'Le présent contrat ne deviendra définitif qu\'à l\'issue d\'une période d\'essai de <b>'+esc(c.essai)+'</b>, pendant laquelle chacune des parties peut y mettre fin sans préavis ni indemnité.'):'')
-    +art(stage?'Gratification':(prest?'Honoraires':'Rémunération'), emp.charAt(0).toUpperCase()+emp.slice(1)+' percevra la somme de <b>'+money(c.salaire)+'</b> ('+esc(AX.enLettresGNF(c.salaire))+') '+esc(c.periodicite||'par mois')+'. Les éventuelles avances ou dettes envers l\'employeur sont retenues sur cette rémunération et détaillées dans le bulletin de paie.')
+    +art(stage?'Gratification':(prest?'Honoraires':'Rémunération'), Emp+' percevra la somme de <b>'+money(c.salaire)+'</b> ('+esc(AX.enLettresGNF(c.salaire))+') '+esc(c.periodicite||'par mois')+'. Les éventuelles avances ou dettes envers l\'employeur sont retenues sur cette rémunération et détaillées dans le bulletin de paie.')
     +art('Horaires et lieu de travail', esc(c.horaires||'Selon l\'organisation de l\'établissement')+'. Lieu : '+esc(c.lieu||P.adresse||'…')+'.')
     +art('Missions', esc(c.missions||'').replace(/\n/g,'<br>'))
-    +art('Obligations', emp.charAt(0).toUpperCase()+emp.slice(1)+' s\'engage à exécuter ses missions avec sérieux et loyauté, à respecter le règlement intérieur, les horaires et les consignes de l\'employeur, à préserver les biens, la caisse et le stock qui lui sont confiés et à garder strictement confidentielles les informations de l\'établissement et de ses clients.')
+    +art('Obligations', Emp+' s\'engage à exécuter ses missions avec sérieux et loyauté, à respecter le règlement intérieur, les horaires et les consignes de l\'employeur, à préserver les biens, la caisse et le stock qui lui sont confiés et à garder strictement confidentielles les informations de l\'établissement et de ses clients.')
     +art('Rupture', 'Hors période d\'essai, chacune des parties peut mettre fin au présent '+(stage?'accord':'contrat')+' en respectant un préavis de <b>'+esc(c.preavis||'1 mois')+'</b>, sauf faute grave.')
     +(c.clauses?art('Clauses particulières', esc(c.clauses).replace(/\n/g,'<br>')):'')
     +'<p style="margin-top:12px">Fait en deux exemplaires originaux, à '+esc(c.faitA||P.adresse||'…')+', le '+esc(_.frDe(c.signature||_.isoJour()))+'.</p>'
-    +'<div style="margin-top:8px">'+AX.rangeeSignaturesHtml([bE||{nom:(F&&F.nom)||'',titre:'L\'employeur',signature:'',cachet:''}, { nom:c.nom, titre:emp.charAt(0).toUpperCase()+emp.slice(1)+' (« Lu et approuvé »)', signature:'', cachet:'' }],{h:'36mm',hz:'26mm',hs:'20mm',hc:'28mm',max:'75mm',ft:'10pt',fn:'10pt'})+'</div>'
-    +'<div class="ft">'+esc(P.nom||'')+' — '+esc(c.numero)+'</div>'+AX.SCRIPT_IMPRESSION+'</body></html>';
-  AX.ouvrirImpression(html);
+    +'<div style="margin-top:8px">'+AX.rangeeSignaturesHtml([bE||{nom:(F&&F.nom)||'',titre:'L\'employeur',signature:'',cachet:''}, bS],{h:'36mm',hz:'26mm',hs:'20mm',hc:'28mm',max:'75mm',ft:'10pt',fn:'10pt'})+'</div>'
+    +'<div class="ft">'+esc(P.nom||'')+' — '+esc(c.numero)+'</div>'+(pourImprimer?AX.SCRIPT_IMPRESSION:'')+'</body></html>';
+}
+/* lecture seule a l'ecran */
+G.lireContratEmb=function(id){
+  var c=_.item(COL, id); if(!peutLire(c)){ alert('Contrat introuvable'); return; }
+  var M=AX.modale({ titre:'📑 '+esc(c.numero)+' — '+esc(c.nom)+' <span class="ax-pill gr" style="font-size:11px">🔒 lecture seule</span>', taille:'xl',
+    corps:'<iframe id="gxe_lire" title="Contrat" style="width:100%;height:68vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff"></iframe>',
+    boutons:[{txt:'Fermer',cls:'w'},{txt:'🖨️ Imprimer',cls:'b',action:function(api){ api.fermer(); G.imprimerContratEmb(id); }}] });
+  var f=M.q('#gxe_lire'); if(f) f.srcdoc=documentHtml(c, false);
+};
+G.imprimerContratEmb=function(id){
+  var c=_.item(COL, id); if(!peutLire(c)){ alert('Contrat introuvable'); return; }
+  AX.ouvrirImpression(documentHtml(c, true));
 };
 })();
 
@@ -22497,6 +22577,27 @@ G.recuProg=function(p, id){
   }
   AX.ouvrirImpression('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Reçu '+esc(x.numero||'')+'</title><style>'+AX.CSS_RECU+'</style></head><body>'
     +AX.pageDouble(copie(p==='autoEcole'?'COPIE CANDIDAT':'COPIE APPRENANT'), copie('COPIE ARCHIVES'))+AX.SCRIPT_AJUSTE+AX.SCRIPT_IMPRESSION+'</body></html>');
+};
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (17) — LOT 6 : SIGNATURE THERMIQUE DU GERANT SUR LES ENGAGEMENTS DE DECODAGE
+   Le gerant (ou le Fondateur) qui a recu l'engagement y appose sa signature thermique, prise dans
+   l'onglet « Signatures & Cachets » (la signature seule, sans le cachet). Nouvelle dimension
+   desactivee : l'engagement reste exactement comme avant. Rien n'est enregistre : la signature est
+   lue au moment de l'impression. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._;
+G.signatureAgent=function(nom){
+  if(!G.actif() || !nom) return null;
+  var L=[]; try{ L=AX.personnel()||[]; }catch(e){ return null; }
+  var n=_.norm(nom), p=L.find(function(x){ return x && x.source==='user' && x.user && _.norm(x.user.nom)===n; })
+    || L.find(function(x){ return x && x.source==='user' && _.norm(AX.nomPersonne(x))===n; });
+  if(!p) return null;
+  var s={}; try{ s=AX.sigDe(p.id)||{}; }catch(e){}
+  if(!s.signature) return null;
+  return { id:p.id, nom:s.nomAffiche||AX.nomPersonne(p)||nom, titre:s.titre||p.fonction||(p.role==='FONDATEUR'?'Le Fondateur':'Le Gérant'), signature:s.signature };
 };
 })();
 
