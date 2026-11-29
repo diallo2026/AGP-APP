@@ -2303,6 +2303,9 @@ function agpDevImPayer(btn){
       <button onclick="showSection('services')" class="menuBtn">🖨️ Services</button>
       <button onclick="showSection('depenses')" class="menuBtn">💸 Dépenses</button>
       <button onclick="showSection('stock')" class="menuBtn">📦 Stock</button>
+      <button onclick="showSection('axAchats')" id="axBtnAchats" class="menuBtn" style="display:none">🛒 Achats consommables</button>
+      <button onclick="showSection('axDettes')" id="axBtnDettes" class="menuBtn" style="display:none">💳 Dettes</button>
+      <button onclick="showSection('axVersements')" id="axBtnVersements" class="menuBtn" style="display:none">💵 Versements</button>
       <button onclick="showSection('historique')" class="menuBtn">📜 Historique</button>
       <button onclick="showSection('attente')" id="attenteBtn" class="menuBtn">⏳ Formations en attente</button>
       <button onclick="showSection('rapport')" id="rapportBtn" class="menuBtn">📈 Rapports</button>
@@ -3149,6 +3152,22 @@ function agpDevImPayer(btn){
       <section id="axSignatures" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
         <div class="ax-top"><div><h2 class="ax-h2">✍️ Signatures &amp; Cachets</h2><p class="ax-sub">Signatures en mode thermique et cachets du personnel — documents où ils s'appliquent</p></div></div>
         <div id="axSigContenu"></div>
+      </section>
+    
+      <!-- [AGP-X9] ACHATS DE CONSOMMABLES -->
+      <section id="axAchats" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
+        <div class="ax-top"><div><h2 class="ax-h2">🛒 Achats de consommables</h2><p class="ax-sub">Papier, encre… achetés par paquet, utilisés par les services — stock, pertes et gérants</p></div></div>
+        <div id="axAchContenu"></div>
+      </section>
+      <!-- [AGP-X9] DETTES -->
+      <section id="axDettes" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
+        <div class="ax-top"><div><h2 class="ax-h2">💳 Dettes</h2><p class="ax-sub">Clients, fournisseurs et personnel (retenue automatique sur le salaire)</p></div></div>
+        <div id="axDetContenu"></div>
+      </section>
+      <!-- [AGP-X9] VERSEMENTS -->
+      <section id="axVersements" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
+        <div class="ax-top"><div><h2 class="ax-h2">💵 Versements des dettes</h2><p class="ax-sub">Versements, reçus et rappels de paiement par WhatsApp</p></div></div>
+        <div id="axVerContenu"></div>
       </section>
     </main>
   </div>
@@ -10346,7 +10365,8 @@ var DOCS=[
   {k:'recus',l:'Reçus'},{k:'factures',l:'Factures'},{k:'attestations',l:'Attestations'},{k:'satisfecit',l:'Satisfecit'},
   {k:'rapportsFormation',l:'Rapports de formation'},{k:'badgesP',l:'Badges personnel'},{k:'badgesE',l:'Badges élèves'},{k:'rapports',l:'Rapports financiers'},
   {k:'decodages',l:'Engagements de décodage'},
-  {k:'evaluations',l:'Fiches d\'évaluation (programmes et résultats)'}
+  {k:'evaluations',l:'Fiches d\'évaluation (programmes et résultats)'},
+  {k:'bulletins',l:'Bulletins de paie'}
 ];
 AX.DOCS=DOCS;
 /* liste du personnel : comptes de l'application + personnel ajoute */
@@ -10948,7 +10968,7 @@ AX.sigAutoriser=function(cle, inp){
   var a=cfg('acces'), m=Object.assign({}, a.signatures||{}); if(inp.checked) m[cle]=true; else delete m[cle];
   majCfg('acces',{signatures:m}).then(function(){ toast(inp.checked?'Accès accordé ✓':'Accès retiré ✓'); });
 };
-var ONGLETS_CTRL=[['axBadgesP','🪪 Badges Personnel'],['axBadgesE','🎫 Badges Élèves'],['axAttestations','📜 Attestations'],['axSatisfecit','🏅 Satisfecit'],['axContrats','🤝 Formations sur contrat'],['axDecodage','🔓 Décodage'],['axEvaluations','📝 Évaluations']];
+var ONGLETS_CTRL=[['axBadgesP','🪪 Badges Personnel'],['axBadgesE','🎫 Badges Élèves'],['axAttestations','📜 Attestations'],['axSatisfecit','🏅 Satisfecit'],['axContrats','🤝 Formations sur contrat'],['axDecodage','🔓 Décodage'],['axEvaluations','📝 Évaluations'],['axAchats','🛒 Achats consommables'],['axDettes','💳 Dettes'],['axVersements','💵 Versements']];
 function matriceOnglets(){
   if(!estFondateur()) return '';
   var ger=lesUsers().filter(function(u){return u&&u.role==='GERANT'&&!u.bloque;});
@@ -18461,6 +18481,1865 @@ function demarrer(){
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(demarrer, 0); });
 else setTimeout(demarrer, 0);
 console.log('[AGP-X4] accès hors ligne encadré actif');
+})();
+
+</script>
+
+<!-- ================================================================
+     [AGP-X9] CONSOMMABLES, DETTES, VERSEMENTS ET BULLETINS DE PAIE
+     Nouveaux enregistrements dans l'emplacement des modules (ext) ;
+     les noeuds « data » et « info » des prestations sont inchanges.
+     ================================================================ -->
+<script>
+(function(){
+'use strict';
+/* ================================================================
+   AGP-X9 — CONSOMMABLES, DETTES, VERSEMENTS ET BULLETINS DE PAIE
+   ----------------------------------------------------------------
+   1. ACHATS DE CONSOMMABLES relies au STOCK et aux SERVICES
+      - un consommable s'achete par paquet (ex. paquet de papier) et
+        s'utilise a l'unite (ex. feuille / rame) : « 1 paquet = 500 » ;
+      - un achat ajoute aussitot (paquets x unites) au stock, qui
+        s'affiche en paquets + unites ;
+      - une REGLE par service (ex. Photocopie : 1 feuille par page)
+        fait baisser le stock automatiquement a chaque service ;
+      - les ERREURS DE TRAVAIL (pages ratees) sont declarees avec le
+        service : perte comptee par service, par gerant, classement.
+   2. DETTES clients, fournisseurs (registre des fournisseurs) et
+      personnel ; la dette du personnel est retenue automatiquement
+      sur son salaire et detaillee dans son bulletin de paie.
+   3. VERSEMENTS de dettes (recu imprimable) et RAPPELS WhatsApp.
+   4. BULLETINS DE PAIE : chaque gerant ne voit que SON salaire, une
+      fois le bulletin valide par le Fondateur, et l'imprime lui-meme.
+   STOCKAGE : comme les autres nouveaux modules, chaque enregistrement
+   a sa propre adresse dans l'emplacement des modules (ext) ; les
+   noeuds « data » et « info » de la prestation ne changent pas de
+   structure. Seuls les gestes metier habituels passent par la
+   sauvegarde de l'application : une depense pour un achat ou un
+   versement a un fournisseur, une recette pour un versement recu, un
+   paiement de salaire — exactement comme si on les saisissait a la main.
+   Fonctionne hors ligne (base locale) : tout part au retour du reseau.
+   ================================================================ */
+var AX = window.AX;
+if(!AX || !AX.coll){ console.warn('[AGP-X9] noyau AX absent : consommables / dettes inactifs'); return; }
+var G = AX.G = AX.G || {};
+G.version = '1.0';
+
+/* ---------- utilitaires ---------- */
+function esc(v){ return AX.esc(v); }
+function money(n){ return AX.money(n); }
+function sep(n){ return AX.sep(n); }
+function el(id){ return document.getElementById(id); }
+function nb(v){ try{ return (typeof agpNombre==='function') ? agpNombre(v) : (parseFloat(v)||0); }catch(e){ return parseFloat(v)||0; } }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function isoDe(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function isoJour(){ return isoDe(new Date()); }
+function moisCourant(){ return isoJour().slice(0,7); }
+function frDe(iso){ if(!iso) return ''; var p=String(iso).slice(0,10).split('-'); return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : String(iso); }
+function isoDeFr(s){
+  if(!s) return '';
+  if(/^\d{4}-\d{2}-\d{2}/.test(String(s))) return String(s).slice(0,10);
+  try{ var d=(typeof parseDateFR==='function') ? parseDateFR(s) : null; if(d) return isoDe(d); }catch(e){}
+  return '';
+}
+var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function moisLisible(mk){ var p=String(mk||'').split('-'); var m=parseInt(p[1],10); return (MOIS[m-1]||'?')+' '+(p[0]||''); }
+function moisMaj(mk){ var t=moisLisible(mk); return t.charAt(0).toUpperCase()+t.slice(1); }
+/* libelle de mois utilise par l'onglet Salaires d'origine (« novembre 2026 ») */
+function libelleSalaire(mk){
+  var p=String(mk||'').split('-');
+  try{ return new Date(+p[0], +p[1]-1, 1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); }catch(e){ return moisLisible(mk); }
+}
+function nouvelId(p){ return (p||'g')+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function norm(t){
+  var s=String(t||'').toLowerCase().trim();
+  try{ s=s.normalize('NFD').replace(/[̀-ͯ]/g,''); }catch(e){}
+  return s.replace(/[^a-z0-9]/g,'');
+}
+function cleFb(s){ return String(s||'').replace(/[.#$\[\]\/]/g,'_'); }
+function copie(v){ try{ return JSON.parse(JSON.stringify(v)); }catch(e){ return v; } }
+function pluriel(n, mot){
+  mot=String(mot||'');
+  if(Math.abs(n)<=1 || !mot) return mot;
+  if(/[sxz]$/i.test(mot)) return mot;
+  if(/au$|eu$/i.test(mot)) return mot+'x';
+  return mot.split(' ').map(function(w,i){ return i===0 ? w+'s' : w; }).join(' ');
+}
+function chiffres(t){ return String(t||'').replace(/\D/g,''); }
+
+/* ---------- l'application (lecture des variables globales, jamais mises en cache) ---------- */
+function role(){ try{ return currentRole||''; }catch(e){ return ''; } }
+function nomCourant(){ try{ return currentUser||''; }catch(e){ return ''; } }
+function estFondateur(){ return role()==='FONDATEUR'; }
+function connecte(){ return role()==='FONDATEUR'||role()==='GERANT'; }
+function lesUsers(){ try{ return Array.isArray(users)?users:[]; }catch(e){ return []; } }
+function lesServices(){ try{ return Array.isArray(servicesList)?servicesList:[]; }catch(e){ return []; } }
+function lesDepenses(){ try{ return Array.isArray(depenses)?depenses:null; }catch(e){ return null; } }
+function typesServices(){ try{ return Array.isArray(servicesTypes)?servicesTypes.slice():[]; }catch(e){ return []; } }
+function moi(){
+  var u=lesUsers();
+  if(estFondateur()) return u.find(function(x){ return x&&x.role==='FONDATEUR'; })||null;
+  var i; try{ i=currentUserIndex; }catch(e){ i=-1; }
+  return (typeof i==='number'&&u[i]) ? u[i] : null;
+}
+/* meme cle que le noyau des modules (onglets autorises, signatures) */
+function cleUser(u){
+  if(!u) return '';
+  if(u.role==='FONDATEUR') return 'U_FONDATEUR';
+  return 'U_'+cleFb(u._id ? u._id : 'NOM_'+norm(u.nom));
+}
+function userParCle(k){ return lesUsers().find(function(u){ return u && cleUser(u)===k; })||null; }
+function maCle(){ return cleUser(moi()); }
+function peutModif(){ try{ return !!peutModifier(); }catch(e){ return estFondateur(); } }
+function peutSupp(){ try{ return !!peutSupprimer(); }catch(e){ return estFondateur(); } }
+function centre(){
+  var p=window._agpCurrentPrest||{}, i={ nom:p.centreNom||'', adresse:p.adresse||p.ville||'', tel:p.tel||'', logo:p.logo||'' };
+  try{ if(typeof _getPrestInfo==='function'){ var x=_getPrestInfo(); i.nom=x.nom||i.nom; i.adresse=x.adresse||i.adresse; i.tel=x.tel||i.tel; i.logo=x.logo||i.logo; } }catch(e){}
+  if(!i.logo){ var hl=el('headerLogo'); if(hl&&hl.src) i.logo=hl.src; }
+  if(!i.nom){ var hn=el('headerNom'); if(hn) i.nom=hn.textContent||''; }
+  return i;
+}
+function toast(m,t){ AX.toast(m,t); }
+
+/* apres un geste qui touche les listes de l'application : sauvegarde + recalcul (comme les autres modules) */
+function purgeVoulue(avant, apres){
+  var besoin=(avant>0&&apres===0)||(avant>=4&&apres<Math.ceil(avant*0.5));
+  if(!besoin) return;
+  window._agpAutoriserPurge=true;
+  var t0=Date.now(), p0=window._agpLastPush||0;
+  var iv=setInterval(function(){
+    var fini=(window._agpLastPush||0)!==p0 && !window._agpEnCours && !window._agpPendingSave && !window._agpNonEnvoye;
+    if(fini||Date.now()-t0>25000){ window._agpAutoriserPurge=false; clearInterval(iv); }
+  },300);
+}
+function apresMouvement(msg){
+  try{ sauvegarder(); }catch(e){}
+  try{ agpRecalculerTout(); }catch(e){}
+  try{ if(msg) ajouterHistorique(msg); }catch(e){}
+  AX.planifierRendu();
+}
+
+/* recette (versement recu) : ajoutee comme un service, comme les versements des contrats */
+function ajouterRecette(cle, libelle, montant, isoDate, extra){
+  var L=lesServices(); var m=Math.round(nb(montant)); if(!(m>0)) return null;
+  var id='gx-'+cle;
+  if(L.some(function(s){ return s&&s._id===id; })) return id;
+  var e=Object.assign({ service:libelle, prix:m, quantite:1, montant:m, par:nomCourant(), date:frDe(isoDate||isoJour()), id:Date.now(), _id:id, origine:'agp_x9' }, extra||{});
+  L.push(e);
+  try{ revenu=nb(revenu)+m; totalServices=nb(totalServices)+1; }catch(x){}
+  return id;
+}
+function retirerRecette(cle){
+  var L=lesServices(), id='gx-'+cle, i=L.findIndex(function(s){ return s&&s._id===id; });
+  if(i<0) return false;
+  var s=L[i]; purgeVoulue(L.length, L.length-1); L.splice(i,1);
+  try{ revenu=nb(revenu)-nb(s.montant); totalServices=Math.max(0,nb(totalServices)-1); }catch(x){}
+  return true;
+}
+/* depense (achat paye, versement a un fournisseur, avance au personnel, salaire) */
+function ajouterDepense(cle, motif, categorie, montant, isoDate){
+  var L=lesDepenses(); var m=Math.round(nb(montant)); if(!L||!(m>0)) return null;
+  var id='gx-'+cle;
+  if(L.some(function(d){ return d&&d._id===id; })) return id;
+  L.push({ motif:motif, categorie:categorie||'Divers', montant:m, par:nomCourant(), date:frDe(isoDate||isoJour()), _id:id });
+  try{ totalDepenses=nb(totalDepenses)+m; }catch(x){}
+  return id;
+}
+function retirerDepense(cle){
+  var L=lesDepenses(); if(!L) return false;
+  var id='gx-'+cle, i=L.findIndex(function(d){ return d&&d._id===id; });
+  if(i<0) return false;
+  var d=L[i]; purgeVoulue(L.length, L.length-1); L.splice(i,1);
+  try{ totalDepenses=nb(totalDepenses)-nb(d.montant); }catch(x){}
+  return true;
+}
+function majDepense(cle, montant, motif){
+  var L=lesDepenses(); if(!L) return false;
+  var d=L.find(function(x){ return x&&x._id==='gx-'+cle; }); if(!d) return false;
+  var m=Math.round(nb(montant)); try{ totalDepenses=nb(totalDepenses)+m-nb(d.montant); }catch(x){}
+  d.montant=m; if(motif) d.motif=motif; return true;
+}
+
+/* ================================================================
+   DONNEES DU MODULE (emplacement des modules)
+     consommables/<id>       catalogue (paquet -> unites, seuil)
+     stockConso/<id>         mouvements (+ achat, - service, - perte, +/- inventaire)
+     reglesConso/<cle>       regle de consommation d'un type de service
+     achatsConso/<id>        achats
+     fournisseurs/<id>       registre des fournisseurs
+     dettes/<id>             dettes clients / fournisseurs / personnel
+     versementsDettes/<id>   versements et retenues sur salaire
+     bulletins/<cle>_<mois>  bulletins de paie valides
+   ================================================================ */
+var C = {
+  conso:'consommables', mvt:'stockConso', regle:'reglesConso', achat:'achatsConso',
+  four:'fournisseurs', dette:'dettes', vers:'versementsDettes', bull:'bulletins'
+};
+G.C=C;
+function coll(n){ return AX.coll(n)||[]; }
+function item(n,id){ var x=AX.item(n,id); if(x&&typeof x==='object'&&!x.id) x.id=id; return x; }
+function ecrire(sous, v){ return AX.ecrire(sous, v); }
+function effacer(sous){ return AX.effacer(sous); }
+
+/* ---------- consommables et stock ---------- */
+function consommables(tous){
+  return coll(C.conso).filter(function(c){ return tous || !c.supprime; })
+    .sort(function(a,b){ return String(a.nom||'').localeCompare(String(b.nom||''),'fr'); });
+}
+function conso(id){ return id ? item(C.conso, id) : null; }
+/* trois niveaux : unite d'achat (paquet) > unite d'utilisation (rame) > sous-unite facultative (feuille).
+   Les quantites sont comptees dans la plus petite unite (la sous-unite si elle existe). */
+function parPaquet(c){ var p=Math.round(nb(c&&c.parPaquet)); return p>0 ? p : 1; }   /* rames dans un paquet */
+function uniteU(c){ return (c&&c.unite)||'unité'; }
+function uniteP(c){ return (c&&c.uniteAchat)||'paquet'; }
+function aSous(c){ return !!(c && c.sousUnite && Math.round(nb(c.parUnite))>1); }
+function parUnite(c){ return aSous(c) ? Math.round(nb(c.parUnite)) : 1; }              /* feuilles dans une rame */
+function baseParPaquet(c){ return parPaquet(c)*parUnite(c); }
+function uniteB(c){ return aSous(c) ? String(c.sousUnite) : uniteU(c); }
+function mouvements(consId){ return coll(C.mvt).filter(function(m){ return !consId || m.cons===consId; }); }
+function stockDe(consId){ return mouvements(consId).reduce(function(s,m){ return s+nb(m.qte); },0); }
+function decomposer(c, base){
+  var pu=parUnite(c), pp=baseParPaquet(c), n=Math.round(nb(base)), neg=n<0; n=Math.abs(n);
+  var paquets=pp>1?Math.floor(n/pp):0, r=pp>1?n%pp:n;
+  return { paquets:paquets, unites:Math.floor(r/pu), sous:r%pu, reste:r, neg:neg, total:(neg?-1:1)*n };
+}
+function decimal(x){ var a=Math.abs(nb(x)), v=a<1 ? Math.round(a*1000)/1000 : Math.round(a*100)/100; try{ return v.toLocaleString('fr-FR'); }catch(e){ return String(v); } }
+function texteStock(c, base, court){
+  var d=decomposer(c, base), parts=[];
+  if(d.paquets) parts.push(sep(d.paquets)+' '+pluriel(d.paquets, uniteP(c)));
+  if(d.unites) parts.push(sep(d.unites)+' '+pluriel(d.unites, uniteU(c)));
+  if(aSous(c) && d.sous) parts.push(sep(d.sous)+' '+pluriel(d.sous, c.sousUnite));
+  if(!parts.length) parts.push('0 '+uniteU(c));
+  var s=(d.neg?'− ':'')+parts.join(' + ');
+  if(!court && (d.paquets || aSous(c))){
+    var u=Math.abs(d.total)/parUnite(c);
+    s+=' <span style="color:#64748b;font-weight:600">(= '+(d.neg?'−':'')+decimal(u)+' '+pluriel(u, uniteU(c))+(aSous(c)?' · '+sep(Math.abs(d.total))+' '+pluriel(Math.abs(d.total), c.sousUnite):'')+')</span>';
+  }
+  return s;
+}
+/* une quantite : « 0,06 rame (30 feuilles) » ou « 30 feuilles (0,06 rame) » selon la taille */
+function texteQte(c, base){
+  var n=Math.round(nb(base)*1000)/1000, a=Math.abs(n), sg=n<0?'−':'';
+  if(!aSous(c)) return sg+sep(a)+' '+pluriel(a, uniteU(c));
+  var u=a/parUnite(c);
+  if(a>=parUnite(c)) return sg+decimal(u)+' '+pluriel(u, uniteU(c))+' ('+sep(a)+' '+pluriel(a, c.sousUnite)+')';
+  return sg+sep(a)+' '+pluriel(a, c.sousUnite)+' ('+decimal(u)+' '+pluriel(u, uniteU(c))+')';
+}
+function texteCond(c){
+  return '1 '+uniteP(c)+' = '+sep(parPaquet(c))+' '+pluriel(parPaquet(c), uniteU(c))+(aSous(c)?' · 1 '+uniteU(c)+' = '+sep(parUnite(c))+' '+pluriel(parUnite(c), c.sousUnite):'');
+}
+/* cout d'une plus petite unite : moyenne ponderee des achats, sinon prix de reference du paquet */
+function coutUnite(consId){
+  var a=coll(C.achat).filter(function(x){ return x.cons===consId; }), u=0, m=0;
+  a.forEach(function(x){ u+=nb(x.unites)||nb(x.paquets)*nb(x.parPaquet||1)*nb(x.parUnite||1); m+=nb(x.montant); });
+  if(u>0) return m/u;
+  var c=conso(consId); return c&&nb(c.prixPaquet)>0 ? nb(c.prixPaquet)/baseParPaquet(c) : 0;
+}
+function etatStock(c){
+  var s=stockDe(c.id), seuil=nb(c.seuil)*parUnite(c);   /* seuil saisi en unites d'utilisation (rames) */
+  return { stock:s, alerte: s<=0 || (seuil>0 && s<=seuil), negatif: s<0 };
+}
+function mouvement(o){
+  var id=nouvelId('mv'), m=moi();
+  var rec=Object.assign({ id:id, ts:Date.now(), date:isoJour(), par:nomCourant(), userKey:cleUser(m) }, o);
+  rec.qte=Math.round(nb(rec.qte)*1000)/1000;
+  return ecrire(C.mvt+'/'+id, rec).then(function(){ return rec; });
+}
+
+/* ---------- regles de consommation des services ---------- */
+function cleService(nom){ return 'S_'+cleFb(norm(nom)||'service'); }
+function regleService(nom){
+  var r=item(C.regle, cleService(nom));
+  if(!r) return null;
+  var l=(Array.isArray(r.lignes)?r.lignes:Object.keys(r.lignes||{}).map(function(k){ return r.lignes[k]; }))
+    .filter(function(x){ return x && x.cons && nb(x.qte)>0 && conso(x.cons) && !conso(x.cons).supprime; });
+  return { service:r.service||nom, lignes:l };
+}
+
+/* ---------- fournisseurs, dettes, versements ---------- */
+function fournisseurs(){ return coll(C.four).filter(function(f){ return !f.supprime; }).sort(function(a,b){ return String(a.nom||'').localeCompare(String(b.nom||''),'fr'); }); }
+function fournisseur(id){ return id ? item(C.four, id) : null; }
+function dettes(type){ return coll(C.dette).filter(function(d){ return !d.supprime && (!type || d.type===type); }); }
+function dette(id){ return id ? item(C.dette, id) : null; }
+function versements(detteId){ return coll(C.vers).filter(function(v){ return !detteId || v.dette===detteId; }); }
+function verse(d){ return versements(d.id).reduce(function(s,v){ return s+nb(v.montant); },0); }
+function resteDette(d){ return Math.max(0, Math.round(nb(d.montant)-verse(d))); }
+function etatDette(d){
+  var r=resteDette(d), v=verse(d), auj=isoJour();
+  if(r<=0) return { code:'ok', txt:'Soldée', cls:'ok', reste:0, verse:v };
+  if(d.echeance && String(d.echeance)<auj) return { code:'retard', txt:'En retard', cls:'ko', reste:r, verse:v };
+  if(v>0) return { code:'part', txt:'Partiellement payée', cls:'part', reste:r, verse:v };
+  return { code:'cours', txt:'En cours', cls:'bl', reste:r, verse:v };
+}
+function nomDette(d){
+  if(!d) return '';
+  if(d.type==='fournisseur'){ var f=fournisseur(d.fournisseur); return (f&&f.nom)||d.nom||'Fournisseur'; }
+  if(d.type==='personnel'){ var u=userParCle(d.userKey); return (u&&u.nom)||d.nom||'Personnel'; }
+  return d.nom||'Client';
+}
+function telDette(d){
+  if(!d) return '';
+  if(d.type==='fournisseur'){ var f=fournisseur(d.fournisseur); return (f&&(f.whatsapp||f.tel))||d.tel||''; }
+  if(d.type==='personnel'){ var u=userParCle(d.userKey); return d.tel||(u&&(u.tel||u.telephone))||''; }
+  return d.tel||'';
+}
+var TYPES_DETTE={ client:'Client', fournisseur:'Fournisseur', personnel:'Personnel' };
+var MODES=['Espèces','Orange Money','Mobile Money (MTN)','Virement bancaire','Chèque','Autre'];
+
+/* ---------- bulletins de paie ---------- */
+function cleBulletin(uk, mk){ return cleFb(uk)+'_'+mk; }
+function bulletin(uk, mk){ return item(C.bull, cleBulletin(uk, mk)); }
+/* salaire du mois : meme calcul que l'onglet Salaires d'origine */
+function salaireCalcule(u){
+  if(!u) return 0;
+  try{ if(u.salaireMode==='pourcentage') return Math.round(nb(getBenefices())*nb(u.salairePourcentage)/100); }catch(e){}
+  return Math.round(nb(u.salaire));
+}
+function payeSalaire(u, mk){
+  var lib=libelleSalaire(mk), sm=(u&&u.salaireMois)||{};
+  return Object.keys(sm).filter(function(k){ return k===lib || k.indexOf(lib+' -')===0; }).reduce(function(s,k){ return s+nb(sm[k]); },0);
+}
+/* dettes du personnel a retenir sur le bulletin du mois */
+function retenuesProposees(u, mk, brut){
+  var uk=cleUser(u), out=[], cumul=0;
+  dettes('personnel').filter(function(d){ return d.userKey===uk && d.retenue && d.retenue.actif!==false && String(d.date||'').slice(0,7)<=mk; })
+    .sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); })
+    .forEach(function(d){
+      var deja=versements(d.id).filter(function(v){ return v.nature==='retenue' && v.mois===mk; }).reduce(function(s,v){ return s+nb(v.montant); },0);
+      var reste=resteDette(d)+deja;
+      if(reste<=0) return;
+      var parMois=Math.round(nb(d.retenue.parMois));
+      var m=parMois>0 ? Math.min(parMois, reste) : reste;
+      if(brut>0) m=Math.min(m, Math.max(0, brut-cumul));
+      if(m<=0) return;
+      cumul+=m;
+      out.push({ dette:d.id, motif:d.motif||'Dette', montant:m, reste:reste });
+    });
+  return out;
+}
+
+/* ---------- WhatsApp ---------- */
+function numeroWA(tel){
+  var d=chiffres(tel);
+  if(!d) return '';
+  if(d.indexOf('00')===0) d=d.slice(2);
+  if(d.length===9 && /^6/.test(d)) d='224'+d;
+  return d;
+}
+function lienWA(tel, msg){ var n=numeroWA(tel); return n ? 'https://wa.me/'+n+'?text='+encodeURIComponent(msg) : 'https://wa.me/?text='+encodeURIComponent(msg); }
+function ouvrirLien(url){
+  var w=null; try{ w=window.open(url,'_blank'); }catch(e){}
+  if(!w){ try{ location.href=url; }catch(e){} }
+}
+
+/* branchement sur une fonction de l'application : UNE SEULE FOIS par fonction.
+   (le noyau des modules enveloppe aussi certaines fonctions ; re-envelopper a chaque
+   passage provoquerait un empilement et des doubles traitements) */
+var BRANCHES={};
+function envelopper(nom, fabrique){
+  if(BRANCHES[nom]) return true;
+  var f=window[nom]; if(typeof f!=='function') return false;
+  var w=fabrique(f); w.__gx=true; w.__gxOrig=f; window[nom]=w; BRANCHES[nom]=true; return true;
+}
+
+/* exports internes pour les autres parties */
+G._={ C:C, envelopper:envelopper, esc:esc, money:money, sep:sep, el:el, nb:nb, pad2:pad2, isoDe:isoDe, isoJour:isoJour, moisCourant:moisCourant, frDe:frDe, isoDeFr:isoDeFr,
+  moisLisible:moisLisible, moisMaj:moisMaj, libelleSalaire:libelleSalaire, nouvelId:nouvelId, norm:norm, cleFb:cleFb, copie:copie, pluriel:pluriel,
+  role:role, nomCourant:nomCourant, estFondateur:estFondateur, connecte:connecte, lesUsers:lesUsers, lesServices:lesServices, lesDepenses:lesDepenses,
+  typesServices:typesServices, moi:moi, cleUser:cleUser, userParCle:userParCle, maCle:maCle, peutModif:peutModif, peutSupp:peutSupp, centre:centre, toast:toast,
+  apresMouvement:apresMouvement, ajouterRecette:ajouterRecette, retirerRecette:retirerRecette, ajouterDepense:ajouterDepense, retirerDepense:retirerDepense, majDepense:majDepense,
+  coll:coll, item:item, ecrire:ecrire, effacer:effacer,
+  consommables:consommables, conso:conso, parPaquet:parPaquet, uniteU:uniteU, uniteP:uniteP, mouvements:mouvements, stockDe:stockDe, decomposer:decomposer,
+  aSous:aSous, parUnite:parUnite, baseParPaquet:baseParPaquet, uniteB:uniteB, decimal:decimal, texteCond:texteCond,
+  texteStock:texteStock, texteQte:texteQte, coutUnite:coutUnite, etatStock:etatStock, mouvement:mouvement, cleService:cleService, regleService:regleService,
+  fournisseurs:fournisseurs, fournisseur:fournisseur, dettes:dettes, dette:dette, versements:versements, verse:verse, resteDette:resteDette, etatDette:etatDette,
+  nomDette:nomDette, telDette:telDette, TYPES_DETTE:TYPES_DETTE, MODES:MODES,
+  cleBulletin:cleBulletin, bulletin:bulletin, salaireCalcule:salaireCalcule, payeSalaire:payeSalaire, retenuesProposees:retenuesProposees,
+  numeroWA:numeroWA, lienWA:lienWA, ouvrirLien:ouvrirLien };
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (2) — ONGLET « ACHATS DE CONSOMMABLES » : achats, consommables (stock en
+   paquets + unites), regles des services, pertes (erreurs de travail) et mouvements. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._;
+var esc=_.esc, money=_.money, sep=_.sep, el=_.el, nb=_.nb;
+
+var VUE='achats', FILTRE={ mois:'', cons:'', type:'' }, PERIODE_PERTES='';
+G.achatsVue=function(v){ VUE=v; G.rendreAchats(); };
+G.achatsFiltre=function(k,v){ FILTRE[k]=v; G.rendreAchats(); };
+G.pertesPeriode=function(v){ PERIODE_PERTES=v; G.rendreAchats(); };
+
+function v(id){ var e=el(id); return e ? String(e.value||'').trim() : ''; }
+function opts(list, val, vide){
+  return (vide!==undefined?'<option value="">'+esc(vide)+'</option>':'')+list.map(function(o){
+    return '<option value="'+esc(o.v)+'"'+(String(o.v)===String(val)?' selected':'')+'>'+esc(o.t)+'</option>'; }).join('');
+}
+function moisListe(dates){
+  var s={}; dates.forEach(function(d){ if(d) s[String(d).slice(0,7)]=1; }); s[_.moisCourant()]=1;
+  return Object.keys(s).sort().reverse();
+}
+function libType(t){ return { achat:'Achat', service:'Service', perte:'Perte (erreur)', inventaire:'Inventaire', initial:'Stock initial', correction:'Correction' }[t]||t; }
+
+/* ================================================================
+   RENDU DE L'ONGLET
+   ================================================================ */
+G.rendreAchats=function(){
+  var z=el('axAchContenu'); if(!z) return;
+  if(!AX.EXT.pret){ z.innerHTML='<div class="ax-empty">Chargement…</div>'; return; }
+  if(AX.erreurLecture(z)) return;
+  var onglets=[['achats','🛒 Achats'],['conso','📦 Consommables & stock'],['regles','⚙️ Règles des services'],['pertes','⚠️ Pertes (erreurs de travail)'],['mvts','📜 Mouvements']];
+  var h='<div class="ax-tabs">'+onglets.map(function(o){ return '<button class="ax-tab'+(VUE===o[0]?' on':'')+'" onclick="AX.G.achatsVue(\''+o[0]+'\')">'+o[1]+'</button>'; }).join('')+'</div>';
+  if(VUE==='achats') h+=vueAchats();
+  else if(VUE==='conso') h+=vueConso();
+  else if(VUE==='regles') h+=vueRegles();
+  else if(VUE==='pertes') h+=vuePertes();
+  else h+=vueMouvements();
+  AX.rendreZone(z, h);
+};
+
+/* ---------------- ACHATS ---------------- */
+function vueAchats(){
+  var L=_.coll(_.C.achat), cs=_.consommables();
+  var mois=moisListe(L.map(function(a){ return a.date; }));
+  var f=L.filter(function(a){ return (!FILTRE.mois || String(a.date||'').slice(0,7)===FILTRE.mois) && (!FILTRE.cons || a.cons===FILTRE.cons); })
+    .sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')) || nb(b.ts)-nb(a.ts); });
+  var tot=f.reduce(function(s,a){ return s+nb(a.montant); },0), paye=f.reduce(function(s,a){ return s+nb(a.paye); },0);
+  var h='<div class="ax-row" style="justify-content:space-between;margin-bottom:12px">'
+    +'<div class="ax-row"><button class="ax-btn g" onclick="AX.G.nouvelAchat()">➕ Nouvel achat</button>'
+    +'<button class="ax-btn w" onclick="AX.G.editerConso()">📦 Nouveau consommable</button></div>'
+    +'<div class="ax-row"><select class="ax-inp" style="width:auto" onchange="AX.G.achatsFiltre(\'mois\',this.value)">'+opts(mois.map(function(m){ return {v:m,t:_.moisMaj(m)}; }), FILTRE.mois, 'Tous les mois')+'</select>'
+    +'<select class="ax-inp" style="width:auto" onchange="AX.G.achatsFiltre(\'cons\',this.value)">'+opts(cs.map(function(c){ return {v:c.id,t:c.nom}; }), FILTRE.cons, 'Tous les consommables')+'</select></div></div>';
+  if(!cs.length) h+='<div class="ax-info" style="margin-bottom:12px">Commencez par créer un <b>consommable</b> (ex. « Rame papier » : 1 paquet = 500 feuilles). Ensuite, chaque achat augmente automatiquement son stock, et les services qui l\'utilisent le diminuent.</div>';
+  h+='<div class="ax-grid3" style="margin-bottom:12px">'
+    +'<div class="ax-kpi" style="background:#eff6ff"><div class="l">Achats</div><div class="v" style="color:#1d4ed8">'+money(tot)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#f0fdf4"><div class="l">Payé</div><div class="v" style="color:#15803d">'+money(paye)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#fef2f2"><div class="l">Reste dû aux fournisseurs</div><div class="v" style="color:#b91c1c">'+money(Math.max(0,tot-paye))+'</div></div></div>';
+  if(!f.length) return h+'<div class="ax-empty">Aucun achat '+(FILTRE.mois||FILTRE.cons?'pour ce filtre':'enregistré')+'.</div>';
+  h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Date</th><th>Consommable</th><th>Quantité achetée</th><th>Prix / paquet</th><th>Total</th><th>Payé</th><th>Reste</th><th>Fournisseur</th><th>Par</th><th></th></tr></thead><tbody>'
+    +f.map(function(a){
+      var c=_.conso(a.cons)||{nom:a.consNom||'?', unite:a.unite, uniteAchat:a.uniteAchat, parPaquet:a.parPaquet, sousUnite:a.sousUnite, parUnite:a.parUnite};
+      var base=nb(a.unites)||nb(a.paquets)*nb(a.parPaquet)*nb(a.parUnite||1);
+      var fo=_.fournisseur(a.fournisseur), reste=Math.max(0, nb(a.montant)-nb(a.paye));
+      return '<tr><td>'+esc(_.frDe(a.date))+'</td><td style="font-weight:800">'+esc(c.nom)+'</td>'
+        +'<td>'+sep(a.paquets)+' '+esc(_.pluriel(nb(a.paquets), a.uniteAchat||_.uniteP(c)))+' × '+sep(a.parPaquet)+' '+esc(_.pluriel(nb(a.parPaquet), a.unite||_.uniteU(c)))+' = <b>'+esc(_.texteQte(c, base))+'</b></td>'
+        +'<td>'+money(a.prixPaquet)+'</td><td style="font-weight:800">'+money(a.montant)+'</td><td class="ax-vert">'+money(a.paye)+'</td>'
+        +'<td>'+(reste>0?'<span class="ax-rouge">'+money(reste)+'</span>':'<span class="ax-pill ok">Soldé</span>')+'</td>'
+        +'<td>'+esc((fo&&fo.nom)||a.fournisseurNom||'—')+'</td><td>'+esc(a.par||'')+'</td>'
+        +'<td style="white-space:nowrap">'+(_.peutSupp()?'<button class="ax-btn sm r" title="Supprimer" onclick="AX.G.supprimerAchat(\''+esc(a.id)+'\')">🗑</button>':'')+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  return h;
+}
+
+G.nouvelAchat=function(consId){
+  if(!AX.peutOuvrir()) return;
+  var cs=_.consommables();
+  if(!cs.length){ G.editerConso(null, function(id){ G.nouvelAchat(id); }); return; }
+  var fs=_.fournisseurs(), c0=_.conso(consId)||cs[0];
+  var M=AX.modale({ titre:'🛒 Nouvel achat de consommable', corps:
+    '<div class="ax-grid2">'
+    +'<div class="ax-f"><label class="ax-lbl">Consommable *</label><select class="ax-inp" id="gxa_c">'+opts(cs.map(function(c){ return {v:c.id,t:c.nom}; }), c0.id)+'<option value="__n">➕ Nouveau consommable…</option></select></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Fournisseur</label><select class="ax-inp" id="gxa_f">'+opts(fs.map(function(f){ return {v:f.id,t:f.nom}; }), '', '— Aucun / non précisé —')+'<option value="__n">➕ Nouveau fournisseur…</option></select></div>'
+    +'<div class="ax-f"><label class="ax-lbl" id="gxa_lp">Nombre de paquets *</label><input type="number" min="1" class="ax-inp" id="gxa_p" value="1"></div>'
+    +'<div class="ax-f"><label class="ax-lbl" id="gxa_lu">Combien de rames dans un paquet *</label><input type="number" min="1" class="ax-inp" id="gxa_u"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Prix d\'un paquet (GNF)</label><input type="number" min="0" class="ax-inp" id="gxa_px"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Date de l\'achat</label><input type="date" class="ax-inp" id="gxa_d" value="'+_.isoJour()+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Montant payé (GNF)</label><input type="number" min="0" class="ax-inp" id="gxa_py"></div>'
+    +'<div class="ax-f" id="gxa_ech_b" style="display:none"><label class="ax-lbl">Échéance du reste (dette fournisseur)</label><input type="date" class="ax-inp" id="gxa_e"></div>'
+    +'</div>'
+    +'<div class="ax-f"><label class="ax-chk"><input type="checkbox" id="gxa_dep" checked><span>Enregistrer le montant payé dans les <b>Dépenses</b> (catégorie « Achats consommables »)</span></label></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Note</label><input class="ax-inp" id="gxa_n" placeholder="Facultatif"></div>'
+    +'<div class="ax-resume" id="gxa_ap"></div>',
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'💾 Enregistrer l\'achat',cls:'g',action:function(api){ enregistrerAchat(api); }}] });
+  function c(){ return _.conso(v('gxa_c')); }
+  function appliquerConso(){
+    var x=c(); if(!x) return;
+    el('gxa_u').value=_.parPaquet(x);
+    if(nb(x.prixPaquet)>0 && !v('gxa_px')) el('gxa_px').value=Math.round(nb(x.prixPaquet));
+    el('gxa_lp').textContent='Nombre de '+_.pluriel(2,_.uniteP(x))+' *';
+    el('gxa_lu').textContent='Combien de '+_.pluriel(2,_.uniteU(x))+' dans un '+_.uniteP(x)+' *';
+    apercu();
+  }
+  function apercu(){
+    var x=c(); if(!x) return;
+    var p=Math.round(nb(v('gxa_p'))), u=Math.round(nb(v('gxa_u')))||1, pu=_.parUnite(x), px=nb(v('gxa_px')), tot=p*px;
+    var py=v('gxa_py')==='' ? tot : nb(v('gxa_py')), reste=Math.max(0, tot-py), st=_.stockDe(x.id);
+    el('gxa_ech_b').style.display=reste>0?'':'none';
+    el('gxa_ap').innerHTML='<div class="ln"><span>Entrée en stock</span><b>+ '+sep(p)+' '+esc(_.pluriel(p,_.uniteP(x)))+' = '+esc(_.texteQte(x, p*u*pu))+'</b></div>'
+      +'<div class="ln"><span>Stock après l\'achat</span><b>'+_.texteStock(Object.assign({},x,{parPaquet:u}), st+p*u*pu)+'</b></div>'
+      +'<div class="ln"><span>Total de l\'achat</span><b>'+money(tot)+'</b></div>'
+      +'<div class="ln"><span>Payé</span><b class="ax-vert">'+money(Math.min(py,tot))+'</b></div>'
+      +(reste>0?'<div class="ln"><span>Reste → dette fournisseur</span><b class="ax-rouge">'+money(reste)+'</b></div>':'');
+  }
+  M.q('#gxa_c').onchange=function(){
+    if(this.value==='__n'){ var self=this; G.editerConso(null, function(id){ M.fermer(); G.nouvelAchat(id); }); self.value=c0.id; return; }
+    el('gxa_px').value=''; appliquerConso();
+  };
+  M.q('#gxa_f').onchange=function(){
+    if(this.value==='__n'){ var self=this; self.value=''; G.editerFournisseur(null, function(id){
+      var s=el('gxa_f'); if(!s) return; var f=_.fournisseur(id); var o=document.createElement('option'); o.value=id; o.textContent=(f&&f.nom)||'Fournisseur'; s.insertBefore(o, s.lastChild); s.value=id; }); }
+  };
+  ['gxa_p','gxa_u','gxa_px','gxa_py'].forEach(function(id){ M.q('#'+id).oninput=apercu; });
+  appliquerConso();
+  function enregistrerAchat(api){
+    var x=c(); if(!x){ alert('Choisissez un consommable'); return; }
+    var p=Math.round(nb(v('gxa_p'))), u=Math.round(nb(v('gxa_u'))), pu=_.parUnite(x), px=Math.round(nb(v('gxa_px'))), iso=v('gxa_d')||_.isoJour();
+    if(!(p>0)){ alert('Nombre de '+_.pluriel(2,_.uniteP(x))+' invalide'); return; }
+    if(!(u>0)){ alert('Indiquez combien de '+_.pluriel(2,_.uniteU(x))+' contient un '+_.uniteP(x)); return; }
+    var tot=p*px, py=v('gxa_py')==='' ? tot : Math.round(nb(v('gxa_py')));
+    if(py>tot && tot>0){ alert('Le montant payé dépasse le total de l\'achat'); return; }
+    var fid=v('gxa_f'); if(fid==='__n') fid='';
+    var fo=_.fournisseur(fid), reste=Math.max(0, tot-py);
+    if(reste>0 && !fid && !confirm('Le reste ('+money(reste)+') deviendra une dette fournisseur sans nom de fournisseur. Continuer ?')) return;
+    var id=_.nouvelId('ach');
+    var rec={ id:id, date:iso, ts:Date.now(), cons:x.id, consNom:x.nom, unite:_.uniteU(x), uniteAchat:_.uniteP(x), paquets:p, parPaquet:u, sousUnite:_.aSous(x)?x.sousUnite:'', parUnite:pu, unites:p*u*pu,
+      prixPaquet:px, montant:tot, paye:Math.min(py,tot), fournisseur:fid||'', fournisseurNom:(fo&&fo.nom)||'', par:_.nomCourant(), userKey:_.maCle(), note:v('gxa_n') };
+    var depense=el('gxa_dep').checked && rec.paye>0;
+    rec.depense=depense;
+    var did=reste>0 ? _.nouvelId('dt') : '', echeance=v('gxa_e');
+    if(did) rec.dette=did;
+    api.fermer();
+    var travaux=[_.ecrire(_.C.achat+'/'+id, rec), _.mouvement({ cons:x.id, qte:p*u*pu, type:'achat', achatId:id, motif:'Achat de '+p+' '+_.pluriel(p,_.uniteP(x))+(rec.fournisseurNom?' — '+rec.fournisseurNom:'') })];
+    /* le catalogue retient le dernier conditionnement et le dernier prix */
+    if(_.parPaquet(x)!==u || (px>0 && Math.round(nb(x.prixPaquet))!==px)){
+      var c2=_.copie(x); c2.parPaquet=u; if(px>0) c2.prixPaquet=px; delete c2.id; travaux.push(_.ecrire(_.C.conso+'/'+x.id, Object.assign(c2,{ id:x.id })));
+    }
+    if(did){
+      travaux.push(_.ecrire(_.C.dette+'/'+did, { id:did, type:'fournisseur', fournisseur:fid||'', nom:rec.fournisseurNom||'Fournisseur', motif:'Achat '+x.nom+' ('+p+' '+_.pluriel(p,_.uniteP(x))+')',
+        montant:reste, date:iso, echeance:echeance||'', origine:'achat:'+id, par:_.nomCourant(), ts:Date.now() }));
+    }
+    if(depense){
+      _.ajouterDepense('ach-'+id, 'Achat '+x.nom+' ('+p+' '+_.pluriel(p,_.uniteP(x))+')'+(rec.fournisseurNom?' — '+rec.fournisseurNom:''), 'Achats consommables', rec.paye, iso);
+      _.apresMouvement('Achat consommable: '+x.nom+' '+p+' '+_.pluriel(p,_.uniteP(x))+'  '+money(rec.paye));
+    }
+    Promise.all(travaux).then(function(){
+      _.toast('Achat enregistré ✓ — stock : '+_.texteStock(_.conso(x.id)||x, _.stockDe(x.id), true).replace(/<[^>]+>/g,''));
+    }, function(){});
+  }
+};
+
+G.supprimerAchat=function(id){
+  if(!_.peutSupp()){ alert('Suppression non autorisée par le Fondateur'); return; }
+  var a=_.item(_.C.achat, id); if(!a) return;
+  var d=a.dette ? _.dette(a.dette) : _.dettes('fournisseur').find(function(x){ return x.origine==='achat:'+id; });
+  if(d && _.versements(d.id).length){ alert('Des versements ont déjà été faits sur la dette de cet achat : supprimez-les d\'abord (onglet Versements).'); return; }
+  var c=_.conso(a.cons)||{nom:a.consNom};
+  if(!confirm('Supprimer l\'achat de '+(a.paquets||0)+' '+(a.uniteAchat||'paquet(s)')+' de « '+c.nom+' » ?\nLe stock, la dépense et la dette liés seront retirés.')) return;
+  var t=[_.effacer(_.C.achat+'/'+id)];
+  _.mouvements(a.cons).filter(function(m){ return m.achatId===id; }).forEach(function(m){ t.push(_.effacer(_.C.mvt+'/'+m.id)); });
+  if(d) t.push(_.effacer(_.C.dette+'/'+d.id));
+  if(_.retirerDepense('ach-'+id)) _.apresMouvement('Suppression achat consommable: '+c.nom);
+  Promise.all(t).then(function(){ _.toast('Achat supprimé ✓'); }, function(){});
+};
+
+/* ---------------- CONSOMMABLES & STOCK ---------------- */
+function vueConso(){
+  var cs=_.consommables();
+  var h='<div class="ax-row" style="margin-bottom:12px"><button class="ax-btn g" onclick="AX.G.editerConso()">➕ Nouveau consommable</button>'
+    +'<button class="ax-btn w" onclick="AX.G.achatsVue(\'regles\')">⚙️ Règles des services</button></div>';
+  h+='<div class="ax-info" style="margin-bottom:12px">Le stock se calcule tout seul : <b>+</b> chaque achat, <b>−</b> chaque service qui utilise le consommable (selon sa règle), <b>−</b> chaque perte déclarée. Il s\'affiche en paquets, rames et feuilles (selon le conditionnement). L\'<b>inventaire</b> permet de corriger après un comptage réel.</div>';
+  if(!cs.length) return h+'<div class="ax-empty">Aucun consommable.</div>';
+  var mk=_.moisCourant();
+  h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Consommable</th><th>Conditionnement</th><th>Stock actuel</th><th>Seuil d\'alerte</th><th>Utilisé ce mois</th><th>Pertes ce mois</th><th>Coût moyen</th><th></th></tr></thead><tbody>'
+    +cs.map(function(c){
+      var e=_.etatStock(c), m=_.mouvements(c.id).filter(function(x){ return String(x.date||'').slice(0,7)===mk; });
+      var used=-m.filter(function(x){ return x.type==='service'; }).reduce(function(s,x){ return s+nb(x.qte); },0);
+      var lost=-m.filter(function(x){ return x.type==='perte'; }).reduce(function(s,x){ return s+nb(x.qte); },0);
+      return '<tr><td style="font-weight:900">'+esc(c.nom)+'</td>'
+        +'<td>'+esc(_.texteCond(c))+'</td>'
+        +'<td style="font-weight:800'+(e.alerte?';color:#dc2626':'')+'">'+_.texteStock(c, e.stock)+(e.alerte?' ⚠️':'')+'</td>'
+        +'<td>'+(nb(c.seuil)>0?esc(sep(c.seuil)+' '+_.pluriel(nb(c.seuil),_.uniteU(c))):'—')+'</td>'
+        +'<td>'+esc(_.texteQte(c,used))+'</td><td'+(lost>0?' class="ax-rouge"':'')+'>'+esc(_.texteQte(c,lost))+'</td>'
+        +'<td>'+(_.coutUnite(c.id)>0?money(Math.round(_.coutUnite(c.id)*_.parUnite(c)))+' / '+esc(_.uniteU(c))+(_.aSous(c)?'<div class="ax-note">'+esc(_.decimal(_.coutUnite(c.id)))+' GNF / '+esc(c.sousUnite)+'</div>':''):'—')+'</td>'
+        +'<td style="white-space:nowrap"><button class="ax-btn sm g" onclick="AX.G.nouvelAchat(\''+esc(c.id)+'\')">🛒 Acheter</button> '
+        +(_.peutModif()?'<button class="ax-btn sm o" onclick="AX.G.inventaire(\''+esc(c.id)+'\')">🧮 Inventaire</button> <button class="ax-btn sm w" onclick="AX.G.editerConso(\''+esc(c.id)+'\')">✏️</button> ':'')
+        +(_.peutSupp()?'<button class="ax-btn sm r" onclick="AX.G.supprimerConso(\''+esc(c.id)+'\')">🗑</button>':'')+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  return h;
+}
+
+G.editerConso=function(id, apres){
+  if(!AX.peutOuvrir()) return;
+  var c=id ? _.conso(id) : null;
+  if(id && !_.peutModif()){ alert('Modification non autorisée par le Fondateur'); return; }
+  var anciens=[]; try{ anciens=Object.keys(stocks||{}); }catch(e){}
+  var sousDef = c ? (c.sousUnite||'') : 'feuille', puDef = c ? (_.aSous(c)?_.parUnite(c):'') : 500;
+  var M=AX.modale({ titre:c?'✏️ Modifier le consommable':'📦 Nouveau consommable', taille:'lg', corps:
+    '<div class="ax-grid2">'
+    +'<div class="ax-f"><label class="ax-lbl">Nom *</label><input class="ax-inp" id="gxc_n" list="gxc_l" value="'+esc(c?c.nom:'')+'" placeholder="Ex : Papier rame A4"><datalist id="gxc_l">'+anciens.map(function(a){ return '<option value="'+esc(a)+'">'; }).join('')+'</datalist></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Prix d\'un paquet (référence, GNF)</label><input type="number" min="0" class="ax-inp" id="gxc_px" value="'+esc(c&&nb(c.prixPaquet)>0?Math.round(nb(c.prixPaquet)):'')+'"></div>'
+    +'</div>'
+    +'<div class="ax-card" style="background:#f8fafc;margin-bottom:10px"><div class="ax-sec" style="font-size:13px">📦 Conditionnement</div><div class="ax-grid3">'
+    +'<div class="ax-f"><label class="ax-lbl">Unité d\'achat *</label><input class="ax-inp" id="gxc_ua" value="'+esc(c?_.uniteP(c):'paquet')+'" placeholder="Ex : paquet, carton"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Unité de stock *</label><input class="ax-inp" id="gxc_u" value="'+esc(c?_.uniteU(c):'rame')+'" placeholder="Ex : rame, cartouche, flacon"></div>'
+    +'<div class="ax-f"><label class="ax-lbl" id="gxc_lpp">Combien de rames dans un paquet *</label><input type="number" min="1" class="ax-inp" id="gxc_pp" value="'+esc(c?_.parPaquet(c):5)+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Sous-unité utilisée par les services (facultatif)</label><input class="ax-inp" id="gxc_su" value="'+esc(sousDef)+'" placeholder="Ex : feuille (vide = aucune)"></div>'
+    +'<div class="ax-f"><label class="ax-lbl" id="gxc_lpu">Combien de feuilles dans une rame</label><input type="number" min="1" class="ax-inp" id="gxc_pu" value="'+esc(puDef)+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl" id="gxc_ls">Seuil d\'alerte (en rames)</label><input type="number" min="0" class="ax-inp" id="gxc_s" value="'+esc(c&&nb(c.seuil)>0?nb(c.seuil):'')+'" placeholder="Ex : 2"></div>'
+    +'</div><div class="ax-note" id="gxc_ex"></div></div>'
+    +(c?'':'<div class="ax-card" style="background:#f8fafc"><div class="ax-sec" style="font-size:13px">Stock déjà présent (avant le premier achat)</div>'
+      +'<div class="ax-grid3"><div class="ax-f"><label class="ax-lbl" id="gxc_lip">Paquets</label><input type="number" min="0" class="ax-inp" id="gxc_ip" value="0"></div>'
+      +'<div class="ax-f"><label class="ax-lbl" id="gxc_liu">Rames en plus</label><input type="number" min="0" class="ax-inp" id="gxc_iu" value="0"></div>'
+      +'<div class="ax-f" id="gxc_bis"><label class="ax-lbl" id="gxc_lis">Feuilles en plus</label><input type="number" min="0" class="ax-inp" id="gxc_is" value="0"></div></div>'
+      +'<div class="ax-note" id="gxc_hint"></div></div>'),
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'💾 Enregistrer',cls:'g',action:function(api){
+      var nom=v('gxc_n'), u=v('gxc_u')||'unité', ua=v('gxc_ua')||'paquet', pp=Math.round(nb(v('gxc_pp'))), px=Math.round(nb(v('gxc_px'))), s=nb(v('gxc_s'));
+      var su=v('gxc_su'), pu=Math.round(nb(v('gxc_pu')));
+      if(!nom){ alert('Nom obligatoire'); return; }
+      if(!(pp>0)){ alert('Indiquez combien de '+_.pluriel(2,u)+' contient un '+ua); return; }
+      if(su && !(pu>1)){ alert('Indiquez combien de '+_.pluriel(2,su)+' contient une '+u+' (ou videz la sous-unité)'); return; }
+      if(c && _.mouvements(c.id).length && ((c.sousUnite||'')!==su || (su && _.parUnite(c)!==pu))){
+        alert('La sous-unité ne peut plus changer : des mouvements de stock existent déjà pour ce consommable.'); return; }
+      var dup=_.consommables().find(function(x){ return _.norm(x.nom)===_.norm(nom) && (!c || x.id!==c.id); });
+      if(dup){ alert('Un consommable porte déjà ce nom'); return; }
+      var cid=c?c.id:_.nouvelId('cs');
+      var rec=Object.assign({}, c||{}, { id:cid, nom:nom, unite:u, uniteAchat:ua, parPaquet:pp, sousUnite:su||'', parUnite:su?pu:1, prixPaquet:px||0, seuil:s||0, majLe:Date.now(), majPar:_.nomCourant() });
+      if(!c){ rec.cree=Date.now(); rec.par=_.nomCourant(); }
+      var k=su?pu:1, ini=c?0:((Math.round(nb(v('gxc_ip')))*pp+Math.round(nb(v('gxc_iu'))))*k+(su?Math.round(nb(v('gxc_is'))):0));
+      api.fermer();
+      var t=[_.ecrire(_.C.conso+'/'+cid, rec)];
+      if(ini>0) t.push(_.mouvement({ cons:cid, qte:ini, type:'initial', motif:'Stock déjà présent' }));
+      Promise.all(t).then(function(){ _.toast(c?'Consommable modifié ✓':'Consommable créé ✓'); if(apres) apres(cid); }, function(){});
+    }}] });
+  function hint(){
+    var h=el('gxc_hint'); if(!h) return; var n=v('gxc_n'), q=null;
+    try{ Object.keys(stocks||{}).forEach(function(a){ if(_.norm(a)===_.norm(n)) q={a:a, n:nb(stocks[a])}; }); }catch(e){}
+    var u=v('gxc_u')||'rame', ua=v('gxc_ua')||'paquet';
+    h.innerHTML=q ? 'Dans l\'onglet <b>Stock</b>, « '+esc(q.a)+' » indique <b>'+sep(q.n)+'</b>. Reprendre ce nombre comme : '
+      +'<button class="ax-btn sm w" type="button" onclick="document.getElementById(\'gxc_ip\').value='+q.n+';document.getElementById(\'gxc_iu\').value=0;document.getElementById(\'gxc_is\').value=0">'+sep(q.n)+' '+esc(_.pluriel(q.n,ua))+'</button> '
+      +'<button class="ax-btn sm w" type="button" onclick="document.getElementById(\'gxc_ip\').value=0;document.getElementById(\'gxc_iu\').value='+q.n+';document.getElementById(\'gxc_is\').value=0">'+sep(q.n)+' '+esc(_.pluriel(q.n,u))+'</button>'
+      +'<div style="margin-top:4px">(l\'onglet Stock d\'origine reste inchangé)</div>'
+      : 'Laissez 0 si le stock commence avec le premier achat.';
+  }
+  function lib(){
+    var u=v('gxc_u')||'unité', ua=v('gxc_ua')||'paquet', su=v('gxc_su'), pp=Math.round(nb(v('gxc_pp')))||0, pu=Math.round(nb(v('gxc_pu')))||0;
+    function t(id, x){ var e=el(id); if(e) e.textContent=x; }
+    t('gxc_lpp','Combien de '+_.pluriel(2,u)+' dans un '+ua+' *');
+    t('gxc_lpu', su ? 'Combien de '+_.pluriel(2,su)+' dans une '+u+' *' : '(pas de sous-unité)');
+    t('gxc_ls','Seuil d\'alerte (en '+_.pluriel(2,u)+')');
+    t('gxc_lip',_.pluriel(2,ua).replace(/^./,function(x){ return x.toUpperCase(); })); t('gxc_liu',_.pluriel(2,u).replace(/^./,function(x){ return x.toUpperCase(); })+' en plus');
+    t('gxc_lis',(su?_.pluriel(2,su):'').replace(/^./,function(x){ return x.toUpperCase(); })+' en plus');
+    var pe=el('gxc_pu'); if(pe) pe.disabled=!su; var bs=el('gxc_bis'); if(bs) bs.style.display=su?'':'none';
+    var ex=el('gxc_ex'); if(ex) ex.innerHTML='Exemple : 1 '+esc(ua)+' = <b>'+sep(pp)+' '+esc(_.pluriel(pp,u))+'</b>'+(su&&pu>1?' et 1 '+esc(u)+' = <b>'+sep(pu)+' '+esc(_.pluriel(pu,su))+'</b> → 1 '+esc(ua)+' = '+sep(pp*pu)+' '+esc(_.pluriel(pp*pu,su)):'')
+      +'. Le stock s\'affichera en '+esc(_.pluriel(2,ua))+' + '+esc(_.pluriel(2,u))+(su?' + '+esc(_.pluriel(2,su)):'')+'.';
+    hint();
+  }
+  M.qa('#gxc_n,#gxc_u,#gxc_ua,#gxc_su,#gxc_pp,#gxc_pu').forEach(function(e){ e.addEventListener('input', lib); });
+  lib();
+};
+
+G.supprimerConso=function(id){
+  if(!_.peutSupp()){ alert('Suppression non autorisée par le Fondateur'); return; }
+  var c=_.conso(id); if(!c) return;
+  if(!confirm('Retirer « '+c.nom+' » de la liste des consommables ?\nSon historique (achats, mouvements) est conservé.')) return;
+  var r=_.copie(c); r.supprime=true; r.supprimeLe=Date.now(); r.supprimePar=_.nomCourant();
+  _.ecrire(_.C.conso+'/'+id, r).then(function(){ _.toast('Consommable retiré ✓'); }, function(){});
+};
+
+G.inventaire=function(id){
+  if(!_.peutModif()){ alert('Modification non autorisée par le Fondateur'); return; }
+  if(!AX.peutOuvrir()) return;
+  var c=_.conso(id); if(!c) return;
+  var st=_.stockDe(id), d=_.decomposer(c, Math.max(0,st)), so=_.aSous(c);
+  function cap(t){ return String(t).replace(/^./,function(x){ return x.toUpperCase(); }); }
+  var M=AX.modale({ titre:'🧮 Inventaire — '+esc(c.nom), corps:
+    '<div class="ax-resume" style="margin-bottom:10px"><div class="ln"><span>Stock calculé</span><b>'+_.texteStock(c, st)+'</b></div></div>'
+    +'<div class="ax-note" style="margin-bottom:8px">Saisissez ce que vous avez compté réellement.</div>'
+    +'<div class="'+(so?'ax-grid3':'ax-grid2')+'"><div class="ax-f"><label class="ax-lbl">'+esc(cap(_.pluriel(2,_.uniteP(c))))+' pleins</label><input type="number" min="0" class="ax-inp" id="gxi_p" value="'+d.paquets+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">'+esc(cap(_.pluriel(2,_.uniteU(c))))+' en plus</label><input type="number" min="0" class="ax-inp" id="gxi_u" value="'+d.unites+'"></div>'
+    +(so?'<div class="ax-f"><label class="ax-lbl">'+esc(cap(_.pluriel(2,c.sousUnite)))+' en plus</label><input type="number" min="0" class="ax-inp" id="gxi_s" value="'+d.sous+'"></div>':'')+'</div>'
+    +'<div class="ax-f"><label class="ax-lbl">Motif</label><input class="ax-inp" id="gxi_m" value="Inventaire du '+_.frDe(_.isoJour())+'"></div><div class="ax-resume" id="gxi_ap"></div>',
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'💾 Corriger le stock',cls:'o',action:function(api){
+      var reel=compte(), delta=reel-Math.round(st), motif=v('gxi_m')||'Inventaire';
+      if(!delta){ api.fermer(); _.toast('Stock déjà juste ✓'); return; }
+      api.fermer();
+      _.mouvement({ cons:id, qte:delta, type:'inventaire', motif:motif }).then(function(){ _.toast('Stock corrigé ✓ ('+(delta>0?'+':'')+_.texteQte(c,delta)+')'); }, function(){});
+    }}] });
+  function compte(){ return (Math.round(nb(v('gxi_p')))*_.parPaquet(c)+Math.round(nb(v('gxi_u'))))*_.parUnite(c)+(so?Math.round(nb(v('gxi_s'))):0); }
+  function ap(){ var dl=compte()-Math.round(st);
+    el('gxi_ap').innerHTML='<div class="ln"><span>Stock compté</span><b>'+_.texteStock(c, compte(), true)+'</b></div><div class="ln"><span>Écart</span><b class="'+(dl<0?'ax-rouge':'ax-vert')+'">'+(dl>0?'+':'')+esc(_.texteQte(c,dl))+'</b></div>'; }
+  M.qa('input[type=number]').forEach(function(e){ e.oninput=ap; }); ap();
+};
+
+/* ---------------- REGLES DES SERVICES ---------------- */
+function vueRegles(){
+  var types=_.typesServices(), cs=_.consommables();
+  var h='<div class="ax-info" style="margin-bottom:12px">Pour chaque service, indiquez les consommables utilisés <b>par unité de service</b> (par page, par photocopie…). '
+    +'Exemple : <b>Photocopie</b> → 1 feuille de « Rame papier » par photocopie. À chaque service enregistré, le stock baisse automatiquement (quantité × règle) ; '
+    +'les erreurs de travail déclarées avec le service sont comptées comme <b>pertes</b>.</div>';
+  if(!cs.length) return h+'<div class="ax-empty">Créez d\'abord un consommable.</div>';
+  var modif=_.peutModif();
+  h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Service</th><th>Consommables utilisés par unité de service</th><th></th></tr></thead><tbody>'
+    +types.map(function(t){
+      var r=_.regleService(t);
+      var txt=r&&r.lignes.length ? r.lignes.map(function(l){ var c=_.conso(l.cons); return '<b>'+esc(_.texteQte(c,l.qte))+'</b> de « '+esc(c.nom)+' »'; }).join(' + ') : '<span style="color:#94a3b8">Aucune — ce service ne touche pas au stock</span>';
+      return '<tr><td style="font-weight:900">'+esc(t)+'</td><td>'+txt+'</td><td>'+(modif?'<button class="ax-btn sm b" onclick="AX.G.editerRegle(\''+esc(encodeURIComponent(t))+'\')">✏️ Régler</button>':'')+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  return h;
+}
+
+G.editerRegle=function(tEnc){
+  if(!_.peutModif()){ alert('Modification non autorisée par le Fondateur'); return; }
+  if(!AX.peutOuvrir()) return;
+  var t=decodeURIComponent(tEnc), cs=_.consommables(), r=_.regleService(t);
+  var lignes=(r&&r.lignes.length) ? r.lignes.map(function(l){ return {cons:l.cons, qte:l.qte}; }) : [{cons:cs[0].id, qte:1}];
+  function ligne(l, i){
+    return '<div class="ax-row gxr" data-i="'+i+'" style="margin-bottom:8px"><select class="ax-inp gxr_c" style="flex:2;min-width:160px">'+opts(cs.map(function(c){ return {v:c.id,t:c.nom}; }), l.cons)+'</select>'
+      +'<input type="number" min="0" step="any" class="ax-inp gxr_q" style="flex:1;min-width:90px" value="'+esc(l.qte)+'"><span class="gxr_u ax-note" style="min-width:90px"></span>'
+      +'<button class="ax-btn sm r" type="button" onclick="this.parentNode.remove()">✕</button></div>';
+  }
+  var M=AX.modale({ titre:'⚙️ Règle du service « '+esc(t)+' »', corps:
+    '<div class="ax-note" style="margin-bottom:10px">Quantité utilisée pour <b>une</b> unité de ce service (1 page, 1 photocopie…). Ex. : Photocopie → <b>1 feuille</b> de « Papier rame » par page.</div>'
+    +'<div id="gxr_l">'+lignes.map(ligne).join('')+'</div>'
+    +'<button class="ax-btn sm w" type="button" id="gxr_add">➕ Ajouter un consommable</button>',
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'🗑 Aucun consommable',cls:'r',action:function(api){
+      api.fermer(); _.effacer(_.C.regle+'/'+_.cleService(t)).then(function(){ _.toast('Règle retirée ✓'); }, function(){});
+    }},{txt:'💾 Enregistrer',cls:'g',action:function(api){
+      var out=[]; M.qa('.gxr').forEach(function(d){ var c=d.querySelector('.gxr_c').value, q=nb(d.querySelector('.gxr_q').value); if(c&&q>0) out.push({cons:c, qte:q}); });
+      api.fermer();
+      _.ecrire(_.C.regle+'/'+_.cleService(t), { service:t, lignes:out, majLe:Date.now(), majPar:_.nomCourant() }).then(function(){ _.toast('Règle de « '+t+' » enregistrée ✓'); }, function(){});
+    }}] });
+  function libs(){ M.qa('.gxr').forEach(function(d){ var c=_.conso(d.querySelector('.gxr_c').value); d.querySelector('.gxr_u').textContent=c?_.pluriel(2,_.uniteB(c))+' par unité de service':''; }); }
+  M.q('#gxr_l').addEventListener('change', libs); libs();
+  M.q('#gxr_add').onclick=function(){ var w=document.createElement('div'); w.innerHTML=ligne({cons:cs[0].id, qte:1}, Date.now()); M.q('#gxr_l').appendChild(w.firstChild); libs(); };
+};
+
+/* ---------------- PERTES (ERREURS DE TRAVAIL) ---------------- */
+function pertesFiltrees(){
+  return _.mouvements().filter(function(m){ return m.type==='perte' && (!PERIODE_PERTES || String(m.date||'').slice(0,7)===PERIODE_PERTES); });
+}
+/* taux de perte = perdu / (utilise + perdu) */
+function taux(q, u){ if(!(u+q>0)) return '—'; var t=Math.round(q*1000/(u+q))/10; try{ return t.toLocaleString('fr-FR')+' %'; }catch(e){ return t+' %'; } }
+function valeur(m){ return Math.abs(nb(m.qte))*_.coutUnite(m.cons); }
+function detailCons(liste){
+  var p={}; liste.forEach(function(m){ p[m.cons]=(p[m.cons]||0)+Math.abs(nb(m.qte)); });
+  return Object.keys(p).map(function(k){ var c=_.conso(k)||{nom:'?'}; return esc(_.texteQte(c,p[k]))+' de '+esc(c.nom); }).join(' · ')||'—';
+}
+function vuePertes(){
+  var P=pertesFiltrees(), tous=_.mouvements().filter(function(m){ return !PERIODE_PERTES || String(m.date||'').slice(0,7)===PERIODE_PERTES; });
+  var mois=moisListe(_.mouvements().map(function(m){ return m.date; }));
+  var h='<div class="ax-row" style="justify-content:space-between;margin-bottom:12px"><button class="ax-btn o" onclick="AX.G.declarerPerte()">⚠️ Déclarer une perte</button>'
+    +'<select class="ax-inp" style="width:auto" onchange="AX.G.pertesPeriode(this.value)">'+opts(mois.map(function(m){ return {v:m,t:_.moisMaj(m)}; }), PERIODE_PERTES, 'Toute la période')+'</select></div>';
+  var totV=P.reduce(function(s,m){ return s+valeur(m); },0);
+  h+='<div class="ax-grid3" style="margin-bottom:12px"><div class="ax-kpi" style="background:#fef2f2"><div class="l">Pertes déclarées</div><div class="v" style="color:#b91c1c">'+P.length+'</div></div>'
+    +'<div class="ax-kpi" style="background:#fff7ed"><div class="l">Valeur perdue</div><div class="v" style="color:#c2410c">'+money(totV)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#f8fafc"><div class="l">Détail</div><div class="v" style="font-size:12.5px;color:#334155">'+detailCons(P)+'</div></div></div>';
+  /* par service */
+  var parS={}; P.forEach(function(m){ var k=m.service||'(hors service)'; (parS[k]=parS[k]||[]).push(m); });
+  var useS={}; tous.filter(function(m){ return m.type==='service'; }).forEach(function(m){ var k=m.service||'(hors service)'; useS[k]=(useS[k]||0)+Math.abs(nb(m.qte)); });
+  h+='<div class="ax-sec">📊 Pertes par service</div>';
+  var ks=Object.keys(parS).sort(function(a,b){ return parS[b].reduce(function(s,m){ return s+valeur(m); },0)-parS[a].reduce(function(s,m){ return s+valeur(m); },0); });
+  h+=ks.length ? '<div class="ax-scroll" style="margin-bottom:14px"><table class="ax-table"><thead><tr><th>Service</th><th>Pertes</th><th>Incidents</th><th>Valeur</th><th>Taux de perte</th></tr></thead><tbody>'
+    +ks.map(function(k){ var l=parS[k], q=l.reduce(function(s,m){ return s+Math.abs(nb(m.qte)); },0), u=useS[k]||0;
+      return '<tr><td style="font-weight:900">'+esc(k)+'</td><td>'+detailCons(l)+'</td><td>'+l.length+'</td><td class="ax-rouge">'+money(l.reduce(function(s,m){ return s+valeur(m); },0))+'</td>'
+        +'<td>'+taux(q,u)+'</td></tr>'; }).join('')+'</tbody></table></div>'
+    : '<div class="ax-empty" style="margin-bottom:14px">Aucune perte sur cette période.</div>';
+  /* par gerant */
+  var fond=_.estFondateur(), mk=_.maCle();
+  var parG={}; P.forEach(function(m){ var k=m.userKey||('N_'+_.norm(m.par)); (parG[k]=parG[k]||{nom:m.par||'?', l:[]}).l.push(m); });
+  var useG={}; tous.filter(function(m){ return m.type==='service'; }).forEach(function(m){ var k=m.userKey||('N_'+_.norm(m.par)); useG[k]=(useG[k]||0)+Math.abs(nb(m.qte)); });
+  var kg=Object.keys(parG).filter(function(k){ return fond || k===mk; }).sort(function(a,b){
+    return parG[b].l.reduce(function(s,m){ return s+valeur(m); },0)-parG[a].l.reduce(function(s,m){ return s+valeur(m); },0) || parG[b].l.length-parG[a].l.length; });
+  h+='<div class="ax-sec">👤 '+(fond?'Pertes par gérant — classement':'Mes pertes')+'</div>';
+  h+=kg.length ? '<div class="ax-scroll" style="margin-bottom:14px"><table class="ax-table"><thead><tr>'+(fond?'<th>Rang</th>':'')+'<th>Gérant</th><th>Pertes</th><th>Incidents</th><th>Valeur</th><th>Taux de perte</th></tr></thead><tbody>'
+    +kg.map(function(k,i){ var g=parG[k], q=g.l.reduce(function(s,m){ return s+Math.abs(nb(m.qte)); },0), u=useG[k]||0, u2=_.userParCle(k);
+      return '<tr'+(fond&&i===0&&kg.length>1?' style="background:#fef2f2"':'')+'>'+(fond?'<td style="font-weight:900">'+(i+1)+(i===0&&kg.length>1?' 🔴':'')+'</td>':'')
+        +'<td style="font-weight:900">'+esc((u2&&u2.nom)||g.nom)+(fond&&i===0&&kg.length>1?' <span class="ax-pill ko">le plus de pertes</span>':'')+'</td>'
+        +'<td>'+detailCons(g.l)+'</td><td>'+g.l.length+'</td><td class="ax-rouge">'+money(g.l.reduce(function(s,m){ return s+valeur(m); },0))+'</td>'
+        +'<td>'+taux(q,u)+'</td></tr>'; }).join('')+'</tbody></table></div>'
+    : '<div class="ax-empty" style="margin-bottom:14px">Aucune perte.</div>';
+  /* journal */
+  var J=P.filter(function(m){ return fond || (m.userKey||'')===mk; }).sort(function(a,b){ return nb(b.ts)-nb(a.ts); }).slice(0,200);
+  h+='<div class="ax-sec">📜 Pertes déclarées</div>';
+  h+=J.length ? '<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Date</th><th>Service</th><th>Consommable</th><th>Quantité perdue</th><th>Gérant</th><th>Motif</th><th></th></tr></thead><tbody>'
+    +J.map(function(m){ var c=_.conso(m.cons)||{nom:'?'};
+      return '<tr><td>'+esc(_.frDe(m.date))+'</td><td>'+esc(m.service||'—')+(m.pertesService?' <span class="ax-note">('+sep(m.pertesService)+' ratée'+(nb(m.pertesService)>1?'s':'')+')</span>':'')+'</td>'
+        +'<td>'+esc(c.nom)+'</td><td class="ax-rouge">'+esc(_.texteQte(c, Math.abs(nb(m.qte))))+'</td><td>'+esc(m.par||'')+'</td><td>'+esc(m.motif||'')+'</td>'
+        +'<td>'+(_.peutSupp()&&!m.serviceId?'<button class="ax-btn sm r" onclick="AX.G.supprimerMvt(\''+esc(m.id)+'\')">🗑</button>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+    : '<div class="ax-empty">Aucune perte.</div>';
+  return h;
+}
+
+G.declarerPerte=function(){
+  if(!AX.peutOuvrir()) return;
+  var cs=_.consommables(); if(!cs.length){ alert('Créez d\'abord un consommable.'); return; }
+  var types=_.typesServices(), fond=_.estFondateur();
+  var gens=_.lesUsers().filter(function(u){ return u && !u.bloque; });
+  var M=AX.modale({ titre:'⚠️ Déclarer une perte (erreur de travail)', corps:
+    '<div class="ax-tabs" style="margin-bottom:10px"><button class="ax-tab on" type="button" id="gxp_m1">Par service (pages ratées)</button><button class="ax-tab" type="button" id="gxp_m2">Directement sur un consommable</button></div>'
+    +'<div id="gxp_b1"><div class="ax-grid2"><div class="ax-f"><label class="ax-lbl">Service</label><select class="ax-inp" id="gxp_s">'+opts(types.map(function(t){ return {v:t,t:t}; }), types[0])+'</select></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Unités ratées (pages, copies…)</label><input type="number" min="1" class="ax-inp" id="gxp_n" value="1"></div></div></div>'
+    +'<div id="gxp_b2" style="display:none"><div class="ax-grid2"><div class="ax-f"><label class="ax-lbl">Consommable</label><select class="ax-inp" id="gxp_c">'+opts(cs.map(function(c){ return {v:c.id,t:c.nom}; }), cs[0].id)+'</select></div>'
+    +'<div class="ax-f"><label class="ax-lbl" id="gxp_lq">Quantité perdue</label><input type="number" min="1" class="ax-inp" id="gxp_q" value="1"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Service concerné (facultatif)</label><select class="ax-inp" id="gxp_s2">'+opts(types.map(function(t){ return {v:t,t:t}; }), '', '—')+'</select></div></div></div>'
+    +'<div class="ax-grid2"><div class="ax-f"><label class="ax-lbl">Gérant responsable</label>'
+    +(fond?'<select class="ax-inp" id="gxp_g">'+opts(gens.map(function(u){ return {v:_.cleUser(u), t:u.nom}; }), _.maCle())+'</select>':'<input class="ax-inp" value="'+esc(_.nomCourant())+'" disabled>')+'</div>'
+    +'<div class="ax-f"><label class="ax-lbl">Date</label><input type="date" class="ax-inp" id="gxp_d" value="'+_.isoJour()+'"></div></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Motif</label><input class="ax-inp" id="gxp_mo" value="Erreur de travail"></div><div class="ax-resume" id="gxp_ap"></div>',
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'⚠️ Enregistrer la perte',cls:'o',action:function(api){
+      var lignes=calc(); if(!lignes.length){ alert(mode===1?'Ce service n\'a pas de règle de consommation (onglet « Règles des services »).':'Quantité invalide'); return; }
+      var uk=fond?v('gxp_g'):_.maCle(), u=_.userParCle(uk), iso=v('gxp_d')||_.isoJour(), motif=v('gxp_mo')||'Erreur de travail';
+      api.fermer();
+      Promise.all(lignes.map(function(l){ return _.mouvement({ cons:l.cons, qte:-l.q, type:'perte', service:l.service||'', pertesService:l.n||0, motif:motif, date:iso, par:(u&&u.nom)||_.nomCourant(), userKey:uk }); }))
+        .then(function(){ _.toast('Perte enregistrée ✓'); }, function(){});
+    }}] });
+  var mode=1;
+  M.q('#gxp_m1').onclick=function(){ mode=1; this.classList.add('on'); M.q('#gxp_m2').classList.remove('on'); el('gxp_b1').style.display=''; el('gxp_b2').style.display='none'; ap(); };
+  M.q('#gxp_m2').onclick=function(){ mode=2; this.classList.add('on'); M.q('#gxp_m1').classList.remove('on'); el('gxp_b1').style.display='none'; el('gxp_b2').style.display=''; ap(); };
+  function calc(){
+    if(mode===1){ var s=v('gxp_s'), n=Math.round(nb(v('gxp_n'))), r=_.regleService(s); if(!(n>0)||!r) return [];
+      return r.lignes.map(function(l){ return { cons:l.cons, q:n*nb(l.qte), service:s, n:n }; }); }
+    var q=Math.round(nb(v('gxp_q'))); return q>0 ? [{ cons:v('gxp_c'), q:q, service:v('gxp_s2') }] : [];
+  }
+  function ap(){ var cq=_.conso(v('gxp_c')), lq=el('gxp_lq'); if(lq&&cq) lq.textContent='Quantité perdue (en '+_.pluriel(2,_.uniteB(cq))+')';
+    var l=calc(); el('gxp_ap').innerHTML=l.length ? l.map(function(x){ var c=_.conso(x.cons); return '<div class="ln"><span>'+esc(c.nom)+'</span><b class="ax-rouge">− '+esc(_.texteQte(c,x.q))+'</b></div>'; }).join('')
+    : '<div class="ln"><span>'+(mode===1?'Pas de règle pour ce service':'—')+'</span></div>'; }
+  M.qa('input,select').forEach(function(e){ e.addEventListener('input', ap); e.addEventListener('change', ap); }); ap();
+};
+
+/* ---------------- MOUVEMENTS ---------------- */
+function vueMouvements(){
+  var cs=_.consommables(true), L=_.mouvements();
+  var mois=moisListe(L.map(function(m){ return m.date; }));
+  var f=L.filter(function(m){ return (!FILTRE.mois || String(m.date||'').slice(0,7)===FILTRE.mois) && (!FILTRE.cons || m.cons===FILTRE.cons) && (!FILTRE.type || m.type===FILTRE.type); })
+    .sort(function(a,b){ return nb(b.ts)-nb(a.ts); });
+  var h='<div class="ax-row" style="margin-bottom:12px">'
+    +'<select class="ax-inp" style="width:auto" onchange="AX.G.achatsFiltre(\'mois\',this.value)">'+opts(mois.map(function(m){ return {v:m,t:_.moisMaj(m)}; }), FILTRE.mois, 'Tous les mois')+'</select>'
+    +'<select class="ax-inp" style="width:auto" onchange="AX.G.achatsFiltre(\'cons\',this.value)">'+opts(cs.map(function(c){ return {v:c.id,t:c.nom}; }), FILTRE.cons, 'Tous les consommables')+'</select>'
+    +'<select class="ax-inp" style="width:auto" onchange="AX.G.achatsFiltre(\'type\',this.value)">'+opts(['achat','service','perte','inventaire','initial'].map(function(t){ return {v:t,t:libType(t)}; }), FILTRE.type, 'Tous les mouvements')+'</select></div>';
+  if(!f.length) return h+'<div class="ax-empty">Aucun mouvement.</div>';
+  return h+'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Date</th><th>Consommable</th><th>Mouvement</th><th>Quantité</th><th>Service / motif</th><th>Par</th></tr></thead><tbody>'
+    +f.slice(0,500).map(function(m){ var c=_.conso(m.cons)||{nom:'?'}, q=nb(m.qte);
+      return '<tr><td>'+esc(_.frDe(m.date))+'</td><td style="font-weight:800">'+esc(c.nom)+'</td><td><span class="ax-pill '+(m.type==='achat'?'ok':m.type==='perte'?'ko':m.type==='service'?'bl':'gr')+'">'+esc(libType(m.type))+'</span></td>'
+        +'<td style="font-weight:800;color:'+(q<0?'#b91c1c':'#15803d')+'">'+(q>0?'+':'')+esc(_.texteQte(c,q))+'</td>'
+        +'<td>'+esc([m.service, m.motif].filter(Boolean).join(' — '))+(m.quantiteService?' <span class="ax-note">('+sep(m.quantiteService)+' × règle)</span>':'')+'</td><td>'+esc(m.par||'')+'</td></tr>'; }).join('')
+    +'</tbody></table></div>'+(f.length>500?'<div class="ax-note">500 derniers mouvements affichés.</div>':'');
+}
+
+G.supprimerMvt=function(id){
+  if(!_.peutSupp()){ alert('Suppression non autorisée par le Fondateur'); return; }
+  var m=_.item(_.C.mvt, id); if(!m) return;
+  if(m.serviceId || m.achatId){ alert('Ce mouvement dépend d\'un service ou d\'un achat : supprimez le service ou l\'achat.'); return; }
+  if(!confirm('Supprimer ce mouvement de stock ?')) return;
+  _.effacer(_.C.mvt+'/'+id).then(function(){ _.toast('Mouvement supprimé ✓'); }, function(){});
+};
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (3) — LIEN SERVICES -> STOCK : chaque service enregistre consomme les consommables de
+   sa regle ; les erreurs de travail (unites ratees) saisies avec le service sont des pertes,
+   attribuees au gerant qui enregistre. Le Stock affiche les consommables en paquets + unites. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._;
+var esc=_.esc, money=_.money, sep=_.sep, el=_.el, nb=_.nb;
+
+/* ---------- consommation d'un service ---------- */
+function consommer(rec, pertes, typeService){
+  var t=typeService||rec.service, r=_.regleService(t);
+  if(!r||!r.lignes.length) return Promise.resolve([]);
+  var q=Math.max(1, Math.round(nb(rec.quantite))||1), p=Math.max(0, Math.round(nb(pertes)));
+  var u=_.lesUsers().find(function(x){ return x && x.nom===rec.par; }), uk=u?_.cleUser(u):_.maCle();
+  var travaux=[];
+  r.lignes.forEach(function(l){
+    var taux=nb(l.qte); if(!(taux>0)) return;
+    travaux.push(_.mouvement({ cons:l.cons, qte:-(q*taux), type:'service', service:t, serviceId:String(rec.id), quantiteService:q, par:rec.par||_.nomCourant(), userKey:uk, date:_.isoDeFr(rec.date)||_.isoJour() }));
+    if(p>0) travaux.push(_.mouvement({ cons:l.cons, qte:-(p*taux), type:'perte', service:t, serviceId:String(rec.id), pertesService:p, motif:'Erreur de travail', par:rec.par||_.nomCourant(), userKey:uk, date:_.isoDeFr(rec.date)||_.isoJour() }));
+  });
+  return Promise.all(travaux).then(function(l){
+    var alertes=[];
+    r.lignes.forEach(function(x){ var c=_.conso(x.cons); if(c){ var e=_.etatStock(c); if(e.alerte) alertes.push(c.nom+' : '+_.texteStock(c, e.stock, true)); } });
+    if(alertes.length) _.toast('⚠️ Stock bas — '+alertes.join(' · '), 'warn');
+    return l;
+  });
+}
+G.consommerService=consommer;
+function mvtsService(id){ return _.mouvements().filter(function(m){ return m.serviceId===String(id); }); }
+function annulerService(id){ return Promise.all(mvtsService(id).map(function(m){ return _.effacer(_.C.mvt+'/'+m.id); })); }
+
+/* ---------- apercu dans le formulaire des services ---------- */
+function v(id){ var e=el(id); return e ? String(e.value||'').trim() : ''; }
+function poserChamp(){
+  var q=el('serviceQty'); if(!q) return;
+  if(el('gxSvcBloc')) return;
+  var rangee=q.closest('.grid'), bloc=rangee&&rangee.parentNode; if(!bloc) return;
+  var d=document.createElement('div'); d.id='gxSvcBloc';
+  d.style.cssText='margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:start';
+  d.innerHTML='<div><label class="block text-xs font-bold text-slate-600 mb-1">Erreurs de travail : unités ratées (pages, copies…)</label>'
+    +'<input type="number" id="gxSvcPertes" min="0" value="0" class="inp" title="Ex : 3 pages ratées sur 30 imprimées"></div>'
+    +'<div id="gxSvcConso" style="font-size:12px;line-height:1.55;background:#fff;border:1px dashed #93c5fd;border-radius:12px;padding:8px 10px;color:#1e3a8a"></div>';
+  bloc.insertBefore(d, rangee);
+  ['serviceSelect','serviceQty','gxSvcPertes'].forEach(function(id){ var e=el(id); if(e){ e.addEventListener('input', apercu); e.addEventListener('change', apercu); } });
+  apercu();
+}
+function apercu(){
+  var z=el('gxSvcConso'); if(!z) return;
+  if(!AX.EXT.pret || !_.consommables().length){ z.innerHTML='<span style="color:#64748b">Consommables : aucun suivi (onglet « Achats de consommables »).</span>'; return; }
+  var t=v('serviceSelect'), q=Math.max(1, Math.round(nb(v('serviceQty')))||1), p=Math.max(0, Math.round(nb(v('gxSvcPertes')))), r=_.regleService(t);
+  if(!r||!r.lignes.length){ z.innerHTML='<span style="color:#64748b">« '+esc(t||'—')+' » n\'utilise aucun consommable (pas de règle).</span>'; return; }
+  z.innerHTML='<b>Stock utilisé :</b> '+r.lignes.map(function(l){
+    var c=_.conso(l.cons), u=q*nb(l.qte), pe=p*nb(l.qte), st=_.stockDe(c.id), apres=st-u-pe;
+    return '<div>− '+esc(_.texteQte(c,u))+' de '+esc(c.nom)+(pe>0?' <span style="color:#b91c1c;font-weight:800">+ '+esc(_.texteQte(c,pe))+' perdue'+(pe>1?'s':'')+'</span>':'')
+      +' <span style="color:'+(apres<0||(nb(c.seuil)>0&&apres<=nb(c.seuil))?'#b91c1c':'#64748b')+'">→ reste '+_.texteStock(c, apres, true)+'</span></div>';
+  }).join('');
+}
+G.apercuService=apercu;
+
+/* ---------- branchements sur les fonctions des services ---------- */
+function brancher(){
+  _.envelopper('addService', function(a){ return function(){
+    var L=_.lesServices(), avant=L.length, ids={};
+    L.forEach(function(s){ if(s) ids[String(s.id)]=1; });
+    var pertes=Math.max(0, Math.round(nb(v('gxSvcPertes'))));
+    var r=a.apply(this, arguments);
+    try{
+      var L2=_.lesServices();
+      if(L2.length>avant){
+        var rec=L2[L2.length-1];
+        if(rec && !ids[String(rec.id)] && AX.EXT.pret){
+          consommer(rec, pertes);
+          var pp=el('gxSvcPertes'); if(pp) pp.value='0';
+        }
+      }
+      apercu();
+    }catch(e){ console.warn('[AGP-X9] service', e); }
+    return r;
+  }; });
+  _.envelopper('supprimerService', function(s){ return function(idx){
+    var rec=_.lesServices()[idx], id=rec&&rec.id;
+    var r=s.apply(this, arguments);
+    try{
+      if(id!==undefined && !_.lesServices().some(function(x){ return x && String(x.id)===String(id); }) && mvtsService(id).length)
+        annulerService(id).then(function(){ _.toast('Stock rétabli (service supprimé) ✓'); apercu(); });
+    }catch(e){}
+    return r;
+  }; });
+  _.envelopper('modifierService', function(m){ return function(idx){
+    var rec=_.lesServices()[idx], avant=rec&&rec.service, ctxAvant=null;
+    try{ ctxAvant=modifCtx; }catch(e){}
+    var r=m.apply(this, arguments);
+    try{
+      var cb=modifCtx;
+      /* seulement si la fenetre « Modifier service » vient d'etre ouverte pour CE service */
+      if(rec && typeof cb==='function' && cb!==ctxAvant && !cb.__gx){
+        var w4=function(){
+          var res=cb.apply(this, arguments);
+          try{
+            /* type de service change : la consommation suit le nouveau type (si le service etait suivi) */
+            if(rec.service!==avant && mvtsService(rec.id).length){
+              var pertes=0; mvtsService(rec.id).forEach(function(x){ if(x.type==='perte') pertes=Math.max(pertes, nb(x.pertesService)); });
+              annulerService(rec.id).then(function(){ return consommer(rec, pertes, rec.service); }).then(function(){ _.toast('Consommation recalculée pour « '+rec.service+' » ✓'); });
+            }
+          }catch(e){}
+          return res;
+        };
+        w4.__gx=true; modifCtx=w4;
+      }
+    }catch(e){}
+    return r;
+  }; });
+  _.envelopper('renderStock', function(rs){ return function(){ var r=rs.apply(this, arguments); try{ rendreStock(); }catch(e){} return r; }; });
+}
+G.brancherServices=brancher;
+
+/* ---------- consommables dans l'onglet Stock ---------- */
+function rendreStock(){
+  var sec=el('stock'); if(!sec) return;
+  var z=el('gxStockConso');
+  if(!z){
+    z=document.createElement('div'); z.id='gxStockConso'; z.style.marginBottom='16px';
+    var h2=sec.querySelector('h2'); if(h2&&h2.nextSibling) sec.insertBefore(z, h2.nextSibling); else sec.insertBefore(z, sec.firstChild);
+  }
+  if(!AX.EXT.pret){ z.innerHTML=''; return; }
+  var cs=_.consommables();
+  if(!cs.length){
+    z.innerHTML='<div class="ax-info">📦 Les <b>consommables</b> (papier, encre…) se suivent en paquets + unités depuis l\'onglet <b>« Achats de consommables »</b> : '
+      +'chaque achat les ajoute, chaque service les utilise. <button class="ax-btn sm b" onclick="showSection(\'axAchats\')">Ouvrir</button></div>'; return;
+  }
+  AX.rendreZone(z, '<div class="ax-card" style="border-color:#bbf7d0"><div class="ax-row" style="justify-content:space-between;margin-bottom:8px"><div class="ax-sec" style="margin:0">📦 Consommables — liés aux achats et aux services</div>'
+    +'<button class="ax-btn sm w" onclick="showSection(\'axAchats\')">🛒 Achats de consommables</button></div>'
+    +'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Consommable</th><th>Stock (paquets + unités)</th><th>Conditionnement</th><th></th></tr></thead><tbody>'
+    +cs.map(function(c){ var e=_.etatStock(c);
+      return '<tr><td style="font-weight:900">'+esc(c.nom)+'</td><td style="font-weight:800'+(e.alerte?';color:#dc2626':'')+'">'+_.texteStock(c, e.stock)+(e.alerte?' ⚠️ stock bas':'')+'</td>'
+        +'<td>'+esc(_.texteCond(c))+'</td>'
+        +'<td style="white-space:nowrap"><button class="ax-btn sm g" onclick="AX.G.nouvelAchat(\''+esc(c.id)+'\')">🛒 Achat</button> '
+        +(_.peutModif()?'<button class="ax-btn sm o" onclick="AX.G.inventaire(\''+esc(c.id)+'\')">🧮 Inventaire</button>':'')+'</td></tr>'; }).join('')
+    +'</tbody></table></div></div>');
+}
+G.rendreStock=rendreStock;
+G.poserChampService=poserChamp;
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (4) — ONGLET « DETTES » : clients, fournisseurs (+ registre des fournisseurs), personnel.
+   La dette du personnel peut etre retenue automatiquement sur son salaire (bulletin de paie). */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._;
+var esc=_.esc, money=_.money, sep=_.sep, el=_.el, nb=_.nb;
+
+var VUE='client', Q='', STATUT='';
+G.dettesVue=function(v){ VUE=v; G.rendreDettes(); };
+G.dettesQ=function(v){ Q=String(v||''); G.rendreDettes(); };
+G.dettesStatut=function(v){ STATUT=v; G.rendreDettes(); };
+function v(id){ var e=el(id); return e ? String(e.value||'').trim() : ''; }
+function opts(list, val, vide){
+  return (vide!==undefined?'<option value="">'+esc(vide)+'</option>':'')+list.map(function(o){
+    return '<option value="'+esc(o.v)+'"'+(String(o.v)===String(val)?' selected':'')+'>'+esc(o.t)+'</option>'; }).join('');
+}
+/* qui voit quoi : le personnel ne voit que SES propres dettes de personnel */
+function visibles(type){
+  var l=_.dettes(type);
+  if(type==='personnel' && !_.estFondateur()){ var k=_.maCle(); l=l.filter(function(d){ return d.userKey===k; }); }
+  return l;
+}
+G.dettesVisibles=visibles;
+function totaux(){
+  var t={ client:0, fournisseur:0, personnel:0, retard:0 };
+  ['client','fournisseur','personnel'].forEach(function(ty){ visibles(ty).forEach(function(d){ var e=_.etatDette(d); t[ty]+=e.reste; if(e.code==='retard') t.retard++; }); });
+  return t;
+}
+G.totauxDettes=totaux;
+
+G.rendreDettes=function(){
+  var z=el('axDetContenu'); if(!z) return;
+  if(!AX.EXT.pret){ z.innerHTML='<div class="ax-empty">Chargement…</div>'; return; }
+  if(AX.erreurLecture(z)) return;
+  var t=totaux();
+  var onglets=[['client','👥 Clients'],['fournisseur','🚚 Fournisseurs'],['personnel','🧑‍💼 Personnel'],['registre','📇 Registre des fournisseurs']];
+  var h='<div class="ax-grid4" style="margin-bottom:12px">'
+    +'<div class="ax-kpi" style="background:#eff6ff"><div class="l">Les clients nous doivent</div><div class="v" style="color:#1d4ed8">'+money(t.client)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#fef2f2"><div class="l">Nous devons aux fournisseurs</div><div class="v" style="color:#b91c1c">'+money(t.fournisseur)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#f5f3ff"><div class="l">'+(_.estFondateur()?'Le personnel nous doit':'Ma dette envers la prestation')+'</div><div class="v" style="color:#6d28d9">'+money(t.personnel)+'</div></div>'
+    +'<div class="ax-kpi" style="background:'+(t.retard?'#fff7ed':'#f0fdf4')+'"><div class="l">Dettes en retard</div><div class="v" style="color:'+(t.retard?'#c2410c':'#15803d')+'">'+t.retard+'</div></div></div>';
+  h+='<div class="ax-tabs">'+onglets.map(function(o){ return '<button class="ax-tab'+(VUE===o[0]?' on':'')+'" onclick="AX.G.dettesVue(\''+o[0]+'\')">'+o[1]+'</button>'; }).join('')+'</div>';
+  h+= VUE==='registre' ? vueRegistre() : vueListe(VUE);
+  AX.rendreZone(z, h);
+};
+
+function vueListe(type){
+  var fond=_.estFondateur(), peutCreer = type!=='personnel' || fond;
+  var L=visibles(type).filter(function(d){
+    if(Q){ var q=_.norm(Q); if(_.norm(_.nomDette(d)+' '+(d.motif||'')+' '+(d.tel||'')).indexOf(q)<0) return false; }
+    if(STATUT){ var e=_.etatDette(d); if(STATUT==='ouvertes' && e.code==='ok') return false; if(STATUT!=='ouvertes' && e.code!==STATUT) return false; }
+    return true;
+  }).sort(function(a,b){ var ea=_.etatDette(a), eb=_.etatDette(b);
+    var oa=ea.code==='retard'?0:ea.code==='ok'?2:1, ob=eb.code==='retard'?0:eb.code==='ok'?2:1;
+    return oa-ob || String(a.echeance||'9').localeCompare(String(b.echeance||'9')) || String(b.date||'').localeCompare(String(a.date||'')); });
+  var h='<div class="ax-row" style="justify-content:space-between;margin-bottom:12px"><div class="ax-row">'
+    +(peutCreer?'<button class="ax-btn g" onclick="AX.G.editerDette(\''+type+'\')">➕ Nouvelle dette '+({client:'client',fournisseur:'fournisseur',personnel:'du personnel'})[type]+'</button>':'')
+    +'<button class="ax-btn w" onclick="showSection(\'axVersements\')">💵 Versements</button></div>'
+    +'<div class="ax-row"><input class="ax-inp" style="width:200px" placeholder="🔎 Rechercher…" value="'+esc(Q)+'" oninput="AX.G.dettesQ(this.value)" id="gxd_q">'
+    +'<select class="ax-inp" style="width:auto" onchange="AX.G.dettesStatut(this.value)">'+opts([{v:'ouvertes',t:'Non soldées'},{v:'retard',t:'En retard'},{v:'ok',t:'Soldées'}], STATUT, 'Toutes')+'</select></div></div>';
+  if(type==='personnel') h+='<div class="ax-info" style="margin-bottom:10px">'+(fond
+    ? 'Une dette du personnel (avance, prêt, casse…) peut être <b>retenue automatiquement sur son salaire</b> : la retenue apparaît dans son <b>bulletin de paie</b> du mois, validé par vous dans l\'onglet <b>Salaires</b>.'
+    : 'Vos dettes envers la prestation. Les retenues sur salaire apparaissent dans votre bulletin de paie.')+'</div>';
+  if(!L.length) return h+'<div class="ax-empty">Aucune dette '+(Q||STATUT?'pour ce filtre':'enregistrée')+'.</div>';
+  var modif=_.peutModif() && (type!=='personnel'||fond), supp=_.peutSupp() && (type!=='personnel'||fond);
+  h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>'+({client:'Client',fournisseur:'Fournisseur',personnel:'Personnel'})[type]+'</th><th>Motif</th><th>Date</th><th>Échéance</th><th>Montant</th><th>Versé</th><th>Reste</th><th>Statut</th><th></th></tr></thead><tbody>'
+    +L.map(function(d){ var e=_.etatDette(d), tel=_.telDette(d);
+      return '<tr><td style="font-weight:900">'+esc(_.nomDette(d))+(tel?'<div class="ax-note">'+esc(tel)+'</div>':'')+'</td>'
+        +'<td>'+esc(d.motif||'')+(type==='personnel'&&d.retenue&&d.retenue.actif!==false?'<div class="ax-note">🔁 retenue sur salaire'+(nb(d.retenue.parMois)>0?' : '+money(d.retenue.parMois)+'/mois':'')+'</div>':'')+'</td>'
+        +'<td>'+esc(_.frDe(d.date))+'</td><td'+(e.code==='retard'?' class="ax-rouge"':'')+'>'+esc(_.frDe(d.echeance)||'—')+'</td>'
+        +'<td>'+money(d.montant)+'</td><td class="ax-vert">'+money(e.verse)+'</td><td style="font-weight:900'+(e.reste>0?';color:#b91c1c':'')+'">'+money(e.reste)+'</td>'
+        +'<td><span class="ax-pill '+e.cls+'">'+e.txt+'</span></td>'
+        +'<td style="white-space:nowrap">'
+          +(e.reste>0&&(type!=='personnel'||fond)?'<button class="ax-btn sm g" title="Versement" onclick="AX.G.nouveauVersement(\''+esc(d.id)+'\')">💵</button> ':'')
+          +(e.reste>0&&type!=='fournisseur'?'<button class="ax-btn sm c" title="Rappel WhatsApp" onclick="AX.G.rappel(\''+esc(d.id)+'\')">📲</button> ':'')
+          +'<button class="ax-btn sm w" title="Historique" onclick="AX.G.historiqueDette(\''+esc(d.id)+'\')">📜</button> '
+          +(modif?'<button class="ax-btn sm w" title="Modifier" onclick="AX.G.editerDette(\''+type+'\',\''+esc(d.id)+'\')">✏️</button> ':'')
+          +(supp?'<button class="ax-btn sm r" title="Supprimer" onclick="AX.G.supprimerDette(\''+esc(d.id)+'\')">🗑</button>':'')
+        +'</td></tr>'; }).join('')+'</tbody></table></div>';
+  return h;
+}
+
+/* ---------------- creation / modification ---------------- */
+G.editerDette=function(type, id){
+  if(!AX.peutOuvrir()) return;
+  var d=id ? _.dette(id) : null, fond=_.estFondateur();
+  if(type==='personnel' && !fond){ alert('Réservé au Fondateur'); return; }
+  if(d && !_.peutModif()){ alert('Modification non autorisée par le Fondateur'); return; }
+  var dejaVerse=d?_.verse(d):0;
+  var fs=_.fournisseurs(), gens=_.lesUsers().filter(function(u){ return u && !u.bloque && u.role==='GERANT'; });
+  var corps='<div class="ax-grid2">';
+  if(type==='client') corps+='<div class="ax-f"><label class="ax-lbl">Nom du client *</label><input class="ax-inp" id="gxd_n" value="'+esc(d?d.nom:'')+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Téléphone / WhatsApp</label><input class="ax-inp" id="gxd_t" value="'+esc(d?d.tel:'')+'" placeholder="Ex : 620 00 00 00"></div>';
+  if(type==='fournisseur') corps+='<div class="ax-f"><label class="ax-lbl">Fournisseur *</label><select class="ax-inp" id="gxd_f">'+opts(fs.map(function(f){ return {v:f.id,t:f.nom}; }), d?d.fournisseur:'', '— Choisir —')+'<option value="__n">➕ Nouveau fournisseur…</option></select></div>'
+    +'<div class="ax-f"><label class="ax-lbl">&nbsp;</label><div class="ax-note">Le téléphone se règle dans le registre des fournisseurs.</div></div>';
+  if(type==='personnel') corps+='<div class="ax-f"><label class="ax-lbl">Membre du personnel *</label><select class="ax-inp" id="gxd_u">'+opts(gens.map(function(u){ return {v:_.cleUser(u),t:u.nom}; }), d?d.userKey:'', '— Choisir —')+'</select></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Téléphone / WhatsApp</label><input class="ax-inp" id="gxd_t" value="'+esc(d?d.tel:'')+'"></div>';
+  corps+='<div class="ax-f"><label class="ax-lbl">Motif *</label><input class="ax-inp" id="gxd_m" value="'+esc(d?d.motif:'')+'" placeholder="'+({client:'Ex : Impression à crédit',fournisseur:'Ex : Achat à crédit',personnel:'Ex : Avance sur salaire'})[type]+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Montant (GNF) *</label><input type="number" min="1" class="ax-inp" id="gxd_mt" value="'+esc(d?d.montant:'')+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Date</label><input type="date" class="ax-inp" id="gxd_d" value="'+esc(d?d.date:_.isoJour())+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Échéance (date de remboursement)</label><input type="date" class="ax-inp" id="gxd_e" value="'+esc(d?d.echeance||'':'')+'"></div></div>';
+  if(type==='personnel') corps+='<div class="ax-card" style="background:#f5f3ff;border-color:#ddd6fe;margin-bottom:10px">'
+    +'<label class="ax-chk"><input type="checkbox" id="gxd_r"'+(!d||(d.retenue&&d.retenue.actif!==false)?' checked':'')+'><span><b>Retenir automatiquement sur son salaire</b> (bulletin de paie)</span></label>'
+    +'<div class="ax-f" style="margin-top:8px"><label class="ax-lbl">Montant retenu par mois (vide = tout sur le prochain bulletin)</label><input type="number" min="0" class="ax-inp" id="gxd_rm" value="'+esc(d&&d.retenue&&nb(d.retenue.parMois)>0?d.retenue.parMois:'')+'"></div></div>';
+  if(!d) corps+='<div class="ax-f"><label class="ax-chk"><input type="checkbox" id="gxd_c"'+(type==='personnel'?' checked':'')+'><span>L\'argent est <b>sorti de la caisse</b> (enregistrer le montant dans les Dépenses)</span></label>'
+    +'<div class="ax-note">'+({client:'Cochez seulement si vous avez prêté de l\'argent au client. Pour un service fait à crédit, laissez décoché.',fournisseur:'En général décoché : la dette fournisseur est un achat à crédit, rien n\'est sorti de la caisse.',personnel:'Une avance ou un prêt au personnel sort de la caisse.'})[type]+'</div></div>';
+  if(d&&dejaVerse>0) corps+='<div class="ax-warn">Déjà versé : <b>'+money(dejaVerse)+'</b>. Le montant ne peut pas être inférieur.</div>';
+  var M=AX.modale({ titre:(d?'✏️ Modifier la dette':'➕ Nouvelle dette')+' — '+_.TYPES_DETTE[type], corps:corps,
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'💾 Enregistrer',cls:'g',action:function(api){
+      var mt=Math.round(nb(v('gxd_mt'))), motif=v('gxd_m'), iso=v('gxd_d')||_.isoJour(), ech=v('gxd_e');
+      var rec=Object.assign({}, d||{}, { type:type, motif:motif, montant:mt, date:iso, echeance:ech, majLe:Date.now(), majPar:_.nomCourant() });
+      if(type==='client'){ rec.nom=v('gxd_n'); rec.tel=v('gxd_t'); if(!rec.nom){ alert('Nom du client obligatoire'); return; } }
+      if(type==='fournisseur'){ rec.fournisseur=v('gxd_f'); var f=_.fournisseur(rec.fournisseur); if(!f){ alert('Choisissez un fournisseur'); return; } rec.nom=f.nom; }
+      if(type==='personnel'){ rec.userKey=v('gxd_u'); var u=_.userParCle(rec.userKey); if(!u){ alert('Choisissez la personne'); return; } rec.nom=u.nom; rec.tel=v('gxd_t');
+        rec.retenue={ actif:!!el('gxd_r').checked, parMois:Math.round(nb(v('gxd_rm'))) }; }
+      if(!motif){ alert('Motif obligatoire'); return; }
+      if(!(mt>0)){ alert('Montant invalide'); return; }
+      if(mt<dejaVerse){ alert('Le montant ne peut pas être inférieur à ce qui a déjà été versé ('+money(dejaVerse)+').'); return; }
+      var caisse=!d && el('gxd_c') && el('gxd_c').checked;
+      var did=d?d.id:_.nouvelId('dt');
+      rec.id=did; if(!d){ rec.par=_.nomCourant(); rec.ts=Date.now(); rec.sortieCaisse=!!caisse; rec.origine='manuel'; }
+      api.fermer();
+      _.ecrire(_.C.dette+'/'+did, rec).then(function(){ _.toast(d?'Dette modifiée ✓':'Dette enregistrée ✓'); }, function(){});
+      if(caisse){
+        _.ajouterDepense('dette-'+did, ({client:'Prêt au client ',fournisseur:'Paiement fournisseur ',personnel:'Avance / prêt au personnel — '})[type]+rec.nom+' ('+motif+')', type==='personnel'?'Avances personnel':'Prêts', mt, iso);
+        _.apresMouvement('Dette '+type+' : '+rec.nom+'  '+money(mt));
+      } else if(d && d.sortieCaisse){
+        if(_.majDepense('dette-'+did, mt)) _.apresMouvement('Modif dette '+type+' : '+rec.nom);
+      }
+    }}] });
+  var sf=M.q('#gxd_f');
+  if(sf) sf.onchange=function(){ if(this.value==='__n'){ this.value=''; G.editerFournisseur(null, function(fid){ var s=el('gxd_f'); if(!s) return; var f=_.fournisseur(fid); var o=document.createElement('option'); o.value=fid; o.textContent=(f&&f.nom)||'Fournisseur'; s.insertBefore(o, s.lastChild); s.value=fid; }); } };
+  var su=M.q('#gxd_u');
+  if(su) su.onchange=function(){ var u=_.userParCle(this.value), t=el('gxd_t'); if(u&&t&&!t.value) t.value=u.tel||u.telephone||''; };
+};
+
+G.supprimerDette=function(id){
+  if(!_.peutSupp()){ alert('Suppression non autorisée par le Fondateur'); return; }
+  var d=_.dette(id); if(!d) return;
+  if(d.type==='personnel' && !_.estFondateur()){ alert('Réservé au Fondateur'); return; }
+  if(_.versements(id).length){ alert('Cette dette a déjà des versements : supprimez-les d\'abord (onglet Versements).'); return; }
+  if(String(d.origine||'').indexOf('achat:')===0){ alert('Cette dette vient d\'un achat de consommables : supprimez l\'achat (onglet Achats de consommables).'); return; }
+  if(!confirm('Supprimer la dette de '+_.nomDette(d)+' ('+money(d.montant)+') ?')) return;
+  _.effacer(_.C.dette+'/'+id).then(function(){ _.toast('Dette supprimée ✓'); }, function(){});
+  if(d.sortieCaisse && _.retirerDepense('dette-'+id)) _.apresMouvement('Suppression dette '+d.type+' : '+_.nomDette(d));
+};
+
+G.historiqueDette=function(id){
+  var d=_.dette(id); if(!d) return;
+  var e=_.etatDette(d), L=_.versements(id).sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')) || _.nb(a.ts)-_.nb(b.ts); });
+  AX.modale({ titre:'📜 '+esc(_.nomDette(d))+' — '+esc(d.motif||''), corps:
+    '<div class="ax-resume" style="margin-bottom:12px"><div class="ln"><span>Montant</span><b>'+money(d.montant)+'</b></div><div class="ln"><span>Versé</span><b class="ax-vert">'+money(e.verse)+'</b></div>'
+    +'<div class="ln"><span>Reste</span><b class="'+(e.reste>0?'ax-rouge':'ax-vert')+'">'+money(e.reste)+'</b></div>'
+    +'<div class="ln"><span>Date / échéance</span><b>'+esc(_.frDe(d.date))+' / '+esc(_.frDe(d.echeance)||'—')+'</b></div>'
+    +(d.rappels?'<div class="ln"><span>Rappels envoyés</span><b>'+Object.keys(d.rappels).length+'</b></div>':'')+'</div>'
+    +(L.length?'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Date</th><th>Montant</th><th>Nature</th><th>Mode</th><th>Par</th><th></th></tr></thead><tbody>'
+      +L.map(function(x){ return '<tr><td>'+esc(_.frDe(x.date))+'</td><td style="font-weight:800">'+money(x.montant)+'</td><td>'+(x.nature==='retenue'?'Retenue sur salaire ('+esc(_.moisLisible(x.mois))+')':'Versement')+'</td>'
+        +'<td>'+esc(x.mode||'')+'</td><td>'+esc(x.par||'')+'</td><td><button class="ax-btn sm w" onclick="AX.G.recuVersement(\''+esc(x.id)+'\')">🧾 Reçu</button></td></tr>'; }).join('')+'</tbody></table></div>'
+      : '<div class="ax-empty">Aucun versement.</div>'),
+    boutons:[{txt:'Fermer',cls:'w'}] });
+};
+
+/* ---------------- registre des fournisseurs ---------------- */
+function vueRegistre(){
+  var fs=_.fournisseurs();
+  var h='<div class="ax-row" style="margin-bottom:12px"><button class="ax-btn g" onclick="AX.G.editerFournisseur()">➕ Nouveau fournisseur</button></div>';
+  if(!fs.length) return h+'<div class="ax-empty">Aucun fournisseur enregistré.</div>';
+  var achats=_.coll(_.C.achat);
+  return h+'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Fournisseur</th><th>Téléphone</th><th>Adresse</th><th>Produits fournis</th><th>Achats</th><th>Nous lui devons</th><th></th></tr></thead><tbody>'
+    +fs.map(function(f){
+      var du=_.dettes('fournisseur').filter(function(d){ return d.fournisseur===f.id; }).reduce(function(s,d){ return s+_.resteDette(d); },0);
+      var ach=achats.filter(function(a){ return a.fournisseur===f.id; }).reduce(function(s,a){ return s+nb(a.montant); },0);
+      return '<tr><td style="font-weight:900">'+esc(f.nom)+(f.contact?'<div class="ax-note">'+esc(f.contact)+'</div>':'')+'</td><td>'+esc(f.tel||'')+(f.whatsapp&&f.whatsapp!==f.tel?'<div class="ax-note">WhatsApp : '+esc(f.whatsapp)+'</div>':'')+'</td>'
+        +'<td>'+esc(f.adresse||'')+'</td><td>'+esc(f.produits||'')+'</td><td>'+money(ach)+'</td><td style="font-weight:900'+(du>0?';color:#b91c1c':'')+'">'+money(du)+'</td>'
+        +'<td style="white-space:nowrap">'+((f.whatsapp||f.tel)?'<button class="ax-btn sm c" title="WhatsApp" onclick="AX.G.messageFournisseur(\''+esc(f.id)+'\')">📲</button> ':'')
+        +(_.peutModif()?'<button class="ax-btn sm w" onclick="AX.G.editerFournisseur(\''+esc(f.id)+'\')">✏️</button> ':'')
+        +(_.peutSupp()?'<button class="ax-btn sm r" onclick="AX.G.supprimerFournisseur(\''+esc(f.id)+'\')">🗑</button>':'')+'</td></tr>'; }).join('')
+    +'</tbody></table></div>';
+}
+G.editerFournisseur=function(id, apres){
+  if(!AX.peutOuvrir()) return;
+  var f=id ? _.fournisseur(id) : null;
+  if(f && !_.peutModif()){ alert('Modification non autorisée par le Fondateur'); return; }
+  AX.modale({ titre:f?'✏️ Modifier le fournisseur':'📇 Nouveau fournisseur', corps:
+    '<div class="ax-grid2"><div class="ax-f"><label class="ax-lbl">Nom / entreprise *</label><input class="ax-inp" id="gxf_n" value="'+esc(f?f.nom:'')+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Personne à contacter</label><input class="ax-inp" id="gxf_c" value="'+esc(f?f.contact||'':'')+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Téléphone</label><input class="ax-inp" id="gxf_t" value="'+esc(f?f.tel||'':'')+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">WhatsApp</label><input class="ax-inp" id="gxf_w" value="'+esc(f?f.whatsapp||'':'')+'" placeholder="Si différent du téléphone"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Adresse</label><input class="ax-inp" id="gxf_a" value="'+esc(f?f.adresse||'':'')+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Produits fournis</label><input class="ax-inp" id="gxf_p" value="'+esc(f?f.produits||'':'')+'" placeholder="Ex : papier, encre, reliures"></div></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Note</label><input class="ax-inp" id="gxf_no" value="'+esc(f?f.note||'':'')+'"></div>',
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'💾 Enregistrer',cls:'g',action:function(api){
+      var nom=v('gxf_n'); if(!nom){ alert('Nom obligatoire'); return; }
+      var dup=_.fournisseurs().find(function(x){ return _.norm(x.nom)===_.norm(nom) && (!f||x.id!==f.id); });
+      if(dup && !confirm('Un fournisseur porte déjà ce nom. Enregistrer quand même ?')) return;
+      var fid=f?f.id:_.nouvelId('fo');
+      var rec=Object.assign({}, f||{}, { id:fid, nom:nom, contact:v('gxf_c'), tel:v('gxf_t'), whatsapp:v('gxf_w'), adresse:v('gxf_a'), produits:v('gxf_p'), note:v('gxf_no'), majLe:Date.now(), majPar:_.nomCourant() });
+      if(!f){ rec.cree=Date.now(); rec.par=_.nomCourant(); }
+      api.fermer();
+      _.ecrire(_.C.four+'/'+fid, rec).then(function(){ _.toast(f?'Fournisseur modifié ✓':'Fournisseur enregistré ✓'); if(apres) apres(fid); }, function(){});
+    }}] });
+};
+G.supprimerFournisseur=function(id){
+  if(!_.peutSupp()){ alert('Suppression non autorisée par le Fondateur'); return; }
+  var f=_.fournisseur(id); if(!f) return;
+  var ouvertes=_.dettes('fournisseur').filter(function(d){ return d.fournisseur===id && _.resteDette(d)>0; });
+  if(ouvertes.length){ alert('Ce fournisseur a encore '+ouvertes.length+' dette(s) non soldée(s).'); return; }
+  if(!confirm('Retirer « '+f.nom+' » du registre ? (son historique est conservé)')) return;
+  var r=_.copie(f); r.supprime=true; r.supprimeLe=Date.now();
+  _.ecrire(_.C.four+'/'+id, r).then(function(){ _.toast('Fournisseur retiré ✓'); }, function(){});
+};
+G.messageFournisseur=function(id){
+  var f=_.fournisseur(id); if(!f) return;
+  var du=_.dettes('fournisseur').filter(function(d){ return d.fournisseur===id; }).reduce(function(s,d){ return s+_.resteDette(d); },0);
+  var c=_.centre();
+  _.ouvrirLien(_.lienWA(f.whatsapp||f.tel, 'Bonjour '+f.nom+', ici '+(c.nom||'')+'.'+(du>0?' Notre solde envers vous est de '+sep(du)+' GNF.':'')+' '));
+};
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (5) — ONGLET « VERSEMENTS » : versements des dettes (clients, fournisseurs, personnel),
+   recu imprimable, historique, et RAPPELS DE PAIEMENT par WhatsApp. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._;
+var esc=_.esc, money=_.money, sep=_.sep, el=_.el, nb=_.nb;
+
+var VUE='liste', F={ mois:'', type:'', q:'' };
+G.versVue=function(v){ VUE=v; G.rendreVersements(); };
+G.versFiltre=function(k,v){ F[k]=v; G.rendreVersements(); };
+function v(id){ var e=el(id); return e ? String(e.value||'').trim() : ''; }
+function opts(list, val, vide){
+  return (vide!==undefined?'<option value="">'+esc(vide)+'</option>':'')+list.map(function(o){
+    return '<option value="'+esc(o.v)+'"'+(String(o.v)===String(val)?' selected':'')+'>'+esc(o.t)+'</option>'; }).join('');
+}
+var LIB_RECETTE={ client:'Versement dette client', personnel:'Remboursement dette personnel' };
+function numeroLocal(iso, id){ return 'VD-'+String(iso||_.isoJour()).replace(/-/g,'').slice(2)+'-'+String(id).slice(-4).toUpperCase(); }
+/* ce que l'utilisateur courant a le droit de voir */
+function versVisibles(){
+  var fond=_.estFondateur(), k=_.maCle();
+  return _.versements().filter(function(x){ var d=_.dette(x.dette); var t=x.type||(d&&d.type);
+    if(t==='personnel' && !fond) return (x.userKey||(d&&d.userKey))===k;
+    return true; });
+}
+G.versVisibles=versVisibles;
+/* dettes en retard visibles (badge du menu) */
+function enRetard(){
+  var out=[];
+  ['client','fournisseur','personnel'].forEach(function(t){ (G.dettesVisibles?G.dettesVisibles(t):_.dettes(t)).forEach(function(d){ if(_.etatDette(d).code==='retard') out.push(d); }); });
+  return out;
+}
+G.dettesEnRetard=enRetard;
+
+/* ================================================================
+   RENDU
+   ================================================================ */
+G.rendreVersements=function(){
+  var z=el('axVerContenu'); if(!z) return;
+  if(!AX.EXT.pret){ z.innerHTML='<div class="ax-empty">Chargement…</div>'; return; }
+  if(AX.erreurLecture(z)) return;
+  var fond=_.estFondateur(), mk=_.moisCourant(), L=versVisibles(), mois=L.filter(function(x){ return String(x.date||'').slice(0,7)===mk; });
+  var recu=mois.filter(function(x){ return x.type!=='fournisseur' && x.nature!=='retenue'; }).reduce(function(s,x){ return s+nb(x.montant); },0);
+  var paye=mois.filter(function(x){ return x.type==='fournisseur'; }).reduce(function(s,x){ return s+nb(x.montant); },0);
+  var ret=mois.filter(function(x){ return x.nature==='retenue'; }).reduce(function(s,x){ return s+nb(x.montant); },0);
+  var r=enRetard();
+  var onglets=[['liste','💵 Versements'],['rappels','📲 Rappels de paiement'+(r.length?' <span class="ax-pill ko" style="margin-left:4px">'+r.length+'</span>':'')]];
+  if(fond) onglets.push(['modeles','✉️ Messages de rappel']);
+  var h='<div class="ax-grid4" style="margin-bottom:12px">'
+    +'<div class="ax-kpi" style="background:#f0fdf4"><div class="l">Reçu ce mois (clients'+(fond?' + personnel':'')+')</div><div class="v" style="color:#15803d">'+money(recu)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#fef2f2"><div class="l">Payé aux fournisseurs ce mois</div><div class="v" style="color:#b91c1c">'+money(paye)+'</div></div>'
+    +'<div class="ax-kpi" style="background:#f5f3ff"><div class="l">Retenues sur salaire ce mois</div><div class="v" style="color:#6d28d9">'+money(ret)+'</div></div>'
+    +'<div class="ax-kpi" style="background:'+(r.length?'#fff7ed':'#f8fafc')+'"><div class="l">Dettes en retard</div><div class="v" style="color:'+(r.length?'#c2410c':'#334155')+'">'+r.length+'</div></div></div>';
+  h+='<div class="ax-tabs">'+onglets.map(function(o){ return '<button class="ax-tab'+(VUE===o[0]?' on':'')+'" onclick="AX.G.versVue(\''+o[0]+'\')">'+o[1]+'</button>'; }).join('')+'</div>';
+  if(VUE==='rappels') h+=vueRappels();
+  else if(VUE==='modeles' && fond) h+=vueModeles();
+  else h+=vueListe(L);
+  AX.rendreZone(z, h);
+};
+
+function vueListe(L){
+  var mois={}; L.forEach(function(x){ if(x.date) mois[String(x.date).slice(0,7)]=1; }); mois[_.moisCourant()]=1;
+  var f=L.filter(function(x){
+    if(F.mois && String(x.date||'').slice(0,7)!==F.mois) return false;
+    if(F.type && (x.type||'')!==F.type) return false;
+    if(F.q){ var d=_.dette(x.dette); if(_.norm((x.nom||'')+' '+(d?_.nomDette(d)+' '+(d.motif||''):'')+' '+(x.numero||'')).indexOf(_.norm(F.q))<0) return false; }
+    return true; }).sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')) || nb(b.ts)-nb(a.ts); });
+  var h='<div class="ax-row" style="justify-content:space-between;margin-bottom:12px"><div class="ax-row">'
+    +'<button class="ax-btn g" onclick="AX.G.nouveauVersement()">➕ Nouveau versement</button>'
+    +'<button class="ax-btn w" onclick="showSection(\'axDettes\')">💳 Dettes</button></div>'
+    +'<div class="ax-row"><input class="ax-inp" id="gxv_q" style="width:180px" placeholder="🔎 Rechercher…" value="'+esc(F.q)+'" oninput="AX.G.versFiltre(\'q\',this.value)">'
+    +'<select class="ax-inp" style="width:auto" onchange="AX.G.versFiltre(\'mois\',this.value)">'+opts(Object.keys(mois).sort().reverse().map(function(m){ return {v:m,t:_.moisMaj(m)}; }), F.mois, 'Tous les mois')+'</select>'
+    +'<select class="ax-inp" style="width:auto" onchange="AX.G.versFiltre(\'type\',this.value)">'+opts([{v:'client',t:'Clients'},{v:'fournisseur',t:'Fournisseurs'},{v:'personnel',t:'Personnel'}], F.type, 'Tous')+'</select></div></div>';
+  if(!f.length) return h+'<div class="ax-empty">Aucun versement'+(F.mois||F.type||F.q?' pour ce filtre':'')+'.</div>';
+  var tot=f.reduce(function(s,x){ return s+nb(x.montant); },0);
+  return h+'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Date</th><th>N°</th><th>Type</th><th>De / à</th><th>Dette</th><th>Montant</th><th>Mode</th><th>Reste après</th><th>Par</th><th></th></tr></thead><tbody>'
+    +f.map(function(x){ var d=_.dette(x.dette), t=x.type||(d&&d.type)||'';
+      return '<tr><td>'+esc(_.frDe(x.date))+'</td><td style="font-weight:800">'+esc(x.numero||'')+'</td>'
+        +'<td><span class="ax-pill '+(t==='fournisseur'?'ko':t==='personnel'?'part':'bl')+'">'+esc(_.TYPES_DETTE[t]||t)+'</span>'+(x.nature==='retenue'?'<div class="ax-note">retenue sur salaire</div>':'')+'</td>'
+        +'<td style="font-weight:900">'+esc(d?_.nomDette(d):(x.nom||'?'))+'</td><td>'+esc(d?d.motif||'':(x.motif||'(dette supprimée)'))+'</td>'
+        +'<td style="font-weight:900;color:'+(t==='fournisseur'?'#b91c1c':'#15803d')+'">'+money(x.montant)+'</td><td>'+esc(x.nature==='retenue'?'Bulletin '+_.moisLisible(x.mois):(x.mode||''))+'</td>'
+        +'<td>'+(d?(_.resteDette(d)>0?'<span class="ax-rouge">'+money(_.resteDette(d))+'</span>':'<span class="ax-pill ok">Soldée</span>'):'—')+'</td><td>'+esc(x.par||'')+'</td>'
+        +'<td style="white-space:nowrap"><button class="ax-btn sm w" title="Reçu" onclick="AX.G.recuVersement(\''+esc(x.id)+'\')">🧾</button> '
+        +(_.peutSupp()&&x.nature!=='retenue'&&(t!=='personnel'||_.estFondateur())?'<button class="ax-btn sm r" title="Supprimer" onclick="AX.G.supprimerVersement(\''+esc(x.id)+'\')">🗑</button>':'')+'</td></tr>'; }).join('')
+    +'</tbody><tfoot><tr><td colspan="5" style="font-weight:900">TOTAL ('+f.length+')</td><td style="font-weight:900">'+money(tot)+'</td><td colspan="4"></td></tr></tfoot></table></div>';
+}
+
+/* ---------------- nouveau versement ---------------- */
+G.nouveauVersement=function(detteId){
+  if(!AX.peutOuvrir()) return;
+  var fond=_.estFondateur();
+  var ouvertes=['client','fournisseur','personnel'].reduce(function(a,t){
+    if(t==='personnel' && !fond) return a;
+    return a.concat(_.dettes(t).filter(function(d){ return _.resteDette(d)>0; })); },[])
+    .sort(function(a,b){ return String(a.type).localeCompare(String(b.type)) || _.nomDette(a).localeCompare(_.nomDette(b),'fr'); });
+  var d0=detteId ? _.dette(detteId) : null;
+  if(d0 && d0.type==='personnel' && !fond){ alert('Réservé au Fondateur'); return; }
+  if(!ouvertes.length && !d0){ alert('Aucune dette à régler.'); return; }
+  if(!d0) d0=ouvertes[0];
+  var M=AX.modale({ titre:'💵 Nouveau versement', corps:
+    '<div class="ax-f"><label class="ax-lbl">Dette *</label><select class="ax-inp" id="gxv_d">'
+      +ouvertes.map(function(d){ return '<option value="'+esc(d.id)+'"'+(d.id===d0.id?' selected':'')+'>'+esc(_.TYPES_DETTE[d.type]+' — '+_.nomDette(d)+' — '+(d.motif||'')+' — reste '+sep(_.resteDette(d))+' GNF')+'</option>'; }).join('')
+    +'</select></div><div class="ax-resume" id="gxv_ap" style="margin-bottom:10px"></div>'
+    +'<div class="ax-grid2"><div class="ax-f"><label class="ax-lbl">Montant versé (GNF) *</label><input type="number" min="1" class="ax-inp" id="gxv_m"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Date</label><input type="date" class="ax-inp" id="gxv_dt" value="'+_.isoJour()+'"></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Mode de paiement</label><select class="ax-inp" id="gxv_mo">'+opts(_.MODES.map(function(m){ return {v:m,t:m}; }), _.MODES[0])+'</select></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Référence (n° de transaction…)</label><input class="ax-inp" id="gxv_r"></div></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Note</label><input class="ax-inp" id="gxv_n"></div>'
+    +'<div class="ax-f"><label class="ax-chk"><input type="checkbox" id="gxv_c" checked><span id="gxv_cl"></span></label></div>',
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'💾 Enregistrer le versement',cls:'g',action:function(api){
+      var d=_.dette(v('gxv_d')); if(!d){ alert('Choisissez la dette'); return; }
+      var m=Math.round(nb(v('gxv_m'))), reste=_.resteDette(d), iso=v('gxv_dt')||_.isoJour();
+      if(!(m>0)){ alert('Montant invalide'); return; }
+      if(m>reste){ alert('Le montant dépasse le reste à payer ('+money(reste)+').'); return; }
+      var caisse=!!el('gxv_c').checked, id=_.nouvelId('vd');
+      var rec={ id:id, numero:numeroLocal(iso,id), dette:d.id, type:d.type, nom:_.nomDette(d), motif:d.motif||'', userKey:d.userKey||'', montant:m, date:iso, mode:v('gxv_mo'), reference:v('gxv_r'), note:v('gxv_n'),
+        nature:'versement', caisse:caisse, par:_.nomCourant(), parKey:_.maCle(), ts:Date.now(), resteApres:reste-m };
+      api.fermer();
+      _.ecrire(_.C.vers+'/'+id, rec).then(function(){
+        _.toast('Versement de '+money(m)+' enregistré ✓'+(reste-m<=0?' — dette soldée':''));
+        if(confirm('Imprimer le reçu de ce versement (2 exemplaires) ?')) G.recuVersement(id);
+      }, function(){});
+      if(caisse){
+        if(d.type==='fournisseur') _.ajouterDepense('vers-'+id, 'Versement fournisseur '+rec.nom+' ('+rec.motif+')', 'Dettes fournisseurs', m, iso);
+        else _.ajouterRecette('vers-'+id, LIB_RECETTE[d.type]+' — '+rec.nom, m, iso, { detteId:d.id, versementDette:id, modePaiement:rec.mode });
+        _.apresMouvement('Versement dette '+d.type+' : '+rec.nom+'  '+money(m));
+      }
+    }}] });
+  function ap(){
+    var d=_.dette(v('gxv_d')); if(!d) return; var e=_.etatDette(d), reste=e.reste;
+    el('gxv_ap').innerHTML='<div class="ln"><span>Montant de la dette</span><b>'+money(d.montant)+'</b></div><div class="ln"><span>Déjà versé</span><b class="ax-vert">'+money(e.verse)+'</b></div>'
+      +'<div class="ln"><span>Reste à payer</span><b class="ax-rouge">'+money(reste)+'</b></div>'+(d.echeance?'<div class="ln"><span>Échéance</span><b>'+esc(_.frDe(d.echeance))+'</b></div>':'');
+    var mi=el('gxv_m'); if(mi && (!mi.value || nb(mi.value)>reste)) mi.value=reste;
+    el('gxv_cl').innerHTML = d.type==='fournisseur' ? 'Enregistrer ce paiement dans les <b>Dépenses</b> (catégorie « Dettes fournisseurs »)'
+      : 'Enregistrer ce montant dans les <b>recettes</b> (encaissé dans la caisse)';
+  }
+  M.q('#gxv_d').onchange=function(){ el('gxv_m').value=''; ap(); }; ap();
+};
+
+G.supprimerVersement=function(id){
+  if(!_.peutSupp()){ alert('Suppression non autorisée par le Fondateur'); return; }
+  var x=_.item(_.C.vers, id); if(!x) return;
+  if(x.nature==='retenue'){ alert('Cette retenue vient d\'un bulletin de paie : retirez la validation du bulletin (onglet Salaires).'); return; }
+  if(x.type==='personnel' && !_.estFondateur()){ alert('Réservé au Fondateur'); return; }
+  if(!confirm('Supprimer le versement '+(x.numero||'')+' de '+money(x.montant)+' ?'+(x.caisse?'\nLe même montant sera retiré '+(x.type==='fournisseur'?'des dépenses.':'des recettes.'):''))) return;
+  _.effacer(_.C.vers+'/'+id).then(function(){ _.toast('Versement supprimé ✓'); }, function(){});
+  var fait = x.type==='fournisseur' ? _.retirerDepense('vers-'+id) : _.retirerRecette('vers-'+id);
+  if(fait) _.apresMouvement('Suppression versement dette '+(x.numero||'')+' : '+money(x.montant));
+};
+
+/* ---------------- recu imprimable (2 exemplaires) ---------------- */
+G.recuVersement=function(id){
+  var x=_.item(_.C.vers, id); if(!x){ alert('Versement introuvable'); return; }
+  var d=_.dette(x.dette)||{ montant:x.montant, motif:x.motif, type:x.type };
+  var P=_.centre(), t=x.type||d.type, reste, verseTot;
+  /* situation au moment du versement (un recu reimprime plus tard ne change pas) */
+  if(x.resteApres!==undefined && x.resteApres!==null){ reste=Math.max(0, nb(x.resteApres)); verseTot=Math.max(0, nb(d.montant)-reste); }
+  else { verseTot=d.id?_.verse(d):nb(x.montant); reste=d.id?_.resteDette(d):0; }
+  var blocs=[]; try{ blocs=AX.blocsSignature('recus')||[]; }catch(e){}
+  var titre = t==='fournisseur' ? 'REÇU — PAIEMENT FOURNISSEUR' : x.nature==='retenue' ? 'REÇU — RETENUE SUR SALAIRE' : (t==='personnel' ? 'REÇU — REMBOURSEMENT DU PERSONNEL' : 'REÇU DE VERSEMENT — DETTE CLIENT');
+  var de = t==='fournisseur' ? 'Payé à' : 'Reçu de';
+  function ini(n){ return (String(n||'AGP').trim().split(/\s+/).slice(0,3).map(function(w){ return w[0]; }).join('')||'AGP').toUpperCase(); }
+  function copie(lib){
+    return '<div class="in"><div class="hd">'+(P.logo?'<img class="lg" src="'+P.logo+'">':'<div class="lg lgx">'+esc(ini(P.nom))+'</div>')
+      +'<div class="id"><div class="nm">'+esc(P.nom)+'</div><div class="ad">'+esc(P.adresse||'')+(P.tel?' — Tél : '+esc(P.tel):'')+'</div><div class="tt">'+titre+'</div></div>'
+      +'<div class="rt"><div class="ex">'+esc(lib)+'</div><div class="no">'+esc(x.numero||'')+'</div><div class="dt">Imprimé le '+esc(new Date().toLocaleDateString('fr-FR'))+'</div></div></div>'
+      +'<div class="g3"><div><span>'+de+'</span><b>'+esc(_.nomDette(d.id?d:{type:t,nom:x.nom})||x.nom||'')+'</b></div><div><span>Date</span><b>'+esc(_.frDe(x.date))+'</b></div>'
+      +'<div><span>Mode</span><b>'+esc(x.nature==='retenue'?'Bulletin '+_.moisLisible(x.mois):(x.mode||'—'))+'</b></div>'
+      +'<div style="grid-column:1/-1"><span>Objet</span><b>'+esc(d.motif||x.motif||'Dette')+'</b></div>'+(x.reference?'<div style="grid-column:1/-1"><span>Référence</span><b>'+esc(x.reference)+'</b></div>':'')+'</div>'
+      +'<div style="border:.5mm solid #15803d;border-radius:2mm;padding:3mm;text-align:center;margin:2mm 0"><div style="font-size:8pt;color:#64748b;text-transform:uppercase;font-weight:800">Montant '+(t==='fournisseur'?'payé':'reçu')+'</div>'
+      +'<div style="font-size:20pt;font-weight:900;color:#15803d">'+money(x.montant)+'</div><div style="font-size:8.5pt;font-style:italic;color:#334155">('+esc(AX.enLettresGNF(x.montant))+')</div></div>'
+      +'<div class="bas"><table class="fi"><tbody><tr><td>Montant de la dette</td><td style="text-align:right">'+money(d.montant)+'</td></tr>'
+      +'<tr><td>Total versé à ce jour</td><td style="text-align:right;color:#15803d;font-weight:800">'+money(verseTot)+'</td></tr>'
+      +'<tr class="rs"><td>RESTE À PAYER</td><td style="text-align:right;'+(reste>0?'color:#dc2626':'color:#15803d')+'">'+(reste>0?money(reste):'SOLDÉ ✅')+'</td></tr></tbody></table>'
+      +'<div class="vs"><div class="vt">'+(t==='fournisseur'?'Payé par':'Reçu par')+' : '+esc(x.par||'')+'</div><div class="sg">'+(blocs.length?AX.rangeeSignaturesHtml(blocs,{h:'20mm',hz:'15mm',hs:'13mm',hc:'19mm',ft:'7.5pt',fn:'7.5pt',max:'44mm'}):'<div class="sgv"><div>'+(t==='fournisseur'?'Le fournisseur':'Le caissier / La Direction')+'</div><div class="ln"></div></div>')+'</div></div></div>'
+      +'<div class="ft">Document officiel — '+esc(P.nom)+'</div></div>';
+  }
+  AX.ouvrirImpression('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Reçu '+esc(x.numero||'')+'</title><style>'+AX.CSS_RECU+'</style></head><body>'
+    +AX.pageDouble(copie(t==='fournisseur'?'COPIE FOURNISSEUR':'COPIE CLIENT'), copie('COPIE ARCHIVES'))+AX.SCRIPT_AJUSTE+AX.SCRIPT_IMPRESSION+'</body></html>');
+};
+
+/* ================================================================
+   RAPPELS DE PAIEMENT PAR WHATSAPP
+   ================================================================ */
+var MODELES_DEF={
+  client:'Bonjour {nom},\nici {prestation}. Petit rappel : il reste {reste} à payer pour « {motif} »{echeance}.\nMerci de passer régler ou de payer par Orange Money / MTN Money.\nMerci de votre confiance 🙏',
+  personnel:'Bonjour {nom},\nrappel de {prestation} : il reste {reste} à rembourser pour « {motif} »{echeance}.{retenue}\nMerci.',
+  fournisseur:'Bonjour {nom},\nici {prestation}. Nous vous confirmons notre solde de {reste} pour « {motif} »{echeance}. Le paiement est prévu.\nMerci.'
+};
+function modeles(){ var c={}; try{ c=AX.cfg('rappelsDettes')||{}; }catch(e){} return { client:c.client||MODELES_DEF.client, personnel:c.personnel||MODELES_DEF.personnel, fournisseur:c.fournisseur||MODELES_DEF.fournisseur }; }
+function message(d){
+  var e=_.etatDette(d), P=_.centre(), t=modeles()[d.type]||MODELES_DEF.client;
+  var r=d.type==='personnel'&&d.retenue&&d.retenue.actif!==false ? ' Ce montant sera retenu sur votre salaire'+(nb(d.retenue.parMois)>0?' ('+sep(d.retenue.parMois)+' GNF par mois)':'')+'.' : '';
+  var map={ nom:_.nomDette(d), prestation:P.nom||'la prestation', montant:sep(d.montant)+' GNF', reste:sep(e.reste)+' GNF', verse:sep(e.verse)+' GNF', motif:d.motif||'',
+    echeance:d.echeance?(e.code==='retard'?' (échéance dépassée depuis le '+_.frDe(d.echeance)+')':' (avant le '+_.frDe(d.echeance)+')'):'', date:_.frDe(d.date), tel:P.tel||'', retenue:r };
+  return String(t).replace(/\{(\w+)\}/g, function(m,k){ return map[k]!==undefined ? map[k] : m; });
+}
+G.messageRappel=message;
+function joursRetard(d){ if(!d.echeance) return 0; var a=new Date(d.echeance+'T00:00:00'), b=new Date(_.isoJour()+'T00:00:00'); return Math.max(0, Math.round((b-a)/86400000)); }
+function dernierRappel(d){ var r=d.rappels||{}; var k=Object.keys(r).sort().pop(); return k ? r[k] : null; }
+
+function vueRappels(){
+  var fond=_.estFondateur(), auj=_.isoJour();
+  var cli=_.dettes('client').concat(fond?_.dettes('personnel'):(G.dettesVisibles?G.dettesVisibles('personnel'):[])).filter(function(d){ return _.resteDette(d)>0; });
+  var fo=_.dettes('fournisseur').filter(function(d){ return _.resteDette(d)>0; });
+  function tri(a,b){ var ea=_.etatDette(a), eb=_.etatDette(b); var oa=ea.code==='retard'?0:1, ob=eb.code==='retard'?0:1;
+    return oa-ob || String(a.echeance||'9999').localeCompare(String(b.echeance||'9999')) || eb.reste-ea.reste; }
+  cli.sort(tri); fo.sort(tri);
+  var h='<div class="ax-info" style="margin-bottom:12px">Le bouton <b>📲 WhatsApp</b> ouvre WhatsApp avec le message de rappel déjà écrit (modifiable) au numéro du débiteur. Chaque rappel envoyé est noté (date et auteur). '
+    +'Les dettes <b>en retard</b> (échéance dépassée) sont en tête.</div>';
+  h+='<div class="ax-sec">👥 Ce qu\'on nous doit — clients'+(fond?' et personnel':'')+'</div>';
+  h+=cli.length ? tableRappels(cli, true) : '<div class="ax-empty" style="margin-bottom:14px">Aucune dette à rappeler.</div>';
+  h+='<div class="ax-sec" style="margin-top:14px">🚚 Ce que nous devons — échéances fournisseurs</div>';
+  h+=fo.length ? tableRappels(fo, false) : '<div class="ax-empty">Aucune dette fournisseur en cours.</div>';
+  return h;
+  function tableRappels(L, recevoir){
+    return '<div class="ax-scroll" style="margin-bottom:8px"><table class="ax-table"><thead><tr><th>'+(recevoir?'Débiteur':'Fournisseur')+'</th><th>Motif</th><th>Reste</th><th>Échéance</th><th>Téléphone</th><th>Dernier rappel</th><th></th></tr></thead><tbody>'
+      +L.map(function(d){ var e=_.etatDette(d), j=joursRetard(d), r=dernierRappel(d), tel=_.telDette(d);
+        return '<tr'+(e.code==='retard'?' style="background:#fff7ed"':'')+'><td style="font-weight:900">'+esc(_.nomDette(d))+'<div class="ax-note">'+esc(_.TYPES_DETTE[d.type])+'</div></td><td>'+esc(d.motif||'')+'</td>'
+          +'<td style="font-weight:900;color:#b91c1c">'+money(e.reste)+'</td>'
+          +'<td>'+(d.echeance?esc(_.frDe(d.echeance))+(e.code==='retard'?'<div class="ax-pill ko">'+j+' j de retard</div>':(d.echeance===auj?'<div class="ax-pill part">aujourd\'hui</div>':'')):'—')+'</td>'
+          +'<td>'+(tel?esc(tel):'<span class="ax-note">non renseigné</span>')+'</td>'
+          +'<td>'+(r?esc(_.frDe(r.date))+'<div class="ax-note">'+esc(r.par||'')+' · '+Object.keys(d.rappels||{}).length+' rappel(s)</div>':'<span class="ax-note">jamais</span>')+'</td>'
+          +'<td style="white-space:nowrap"><button class="ax-btn sm c" onclick="AX.G.rappel(\''+esc(d.id)+'\')">📲 WhatsApp</button> '
+          +((d.type!=='personnel'||fond)?'<button class="ax-btn sm g" onclick="AX.G.nouveauVersement(\''+esc(d.id)+'\')">💵</button>':'')+'</td></tr>'; }).join('')
+      +'</tbody></table></div>';
+  }
+}
+
+G.rappel=function(id){
+  var d=_.dette(id); if(!d) return;
+  if(d.type==='personnel' && !_.estFondateur() && d.userKey!==_.maCle()){ alert('Réservé au Fondateur'); return; }
+  var tel=_.telDette(d);
+  var M=AX.modale({ titre:'📲 Rappel WhatsApp — '+esc(_.nomDette(d)), corps:
+    '<div class="ax-f"><label class="ax-lbl">Numéro WhatsApp</label><input class="ax-inp" id="gxw_t" value="'+esc(tel)+'" placeholder="Ex : 620 00 00 00"><div class="ax-note">Les numéros guinéens à 9 chiffres reçoivent automatiquement l\'indicatif 224.</div></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Message</label><textarea class="ax-inp" id="gxw_m" rows="7" style="resize:vertical">'+esc(message(d))+'</textarea></div>'
+    +(d.type!=='fournisseur'&&!d.tel&&d.type==='client'?'<label class="ax-chk"><input type="checkbox" id="gxw_s" checked><span>Enregistrer ce numéro sur la dette</span></label>':''),
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'📲 Ouvrir WhatsApp',cls:'c',action:function(api){
+      var t=v('gxw_t'), msg=el('gxw_m').value;
+      if(!_.numeroWA(t) && !confirm('Aucun numéro : WhatsApp vous laissera choisir le contact. Continuer ?')) return;
+      _.ouvrirLien(_.lienWA(t, msg));      /* ouvert tout de suite (sinon le navigateur bloque la fenetre) */
+      var sauverTel=el('gxw_s') && el('gxw_s').checked && t;
+      api.fermer();
+      var k=String(Date.now());
+      _.ecrire(_.C.dette+'/'+d.id+'/rappels/'+k, { date:_.isoJour(), ts:Date.now(), par:_.nomCourant(), tel:t, reste:_.resteDette(d) }).then(function(){ _.toast('Rappel noté ✓'); }, function(){});
+      if(sauverTel) _.ecrire(_.C.dette+'/'+d.id+'/tel', t).catch(function(){});
+    }}] });
+};
+
+function vueModeles(){
+  var m=modeles();
+  return '<div class="ax-info" style="margin-bottom:12px">Personnalisez les messages. Mots remplacés automatiquement : <b>{nom}</b> <b>{prestation}</b> <b>{montant}</b> <b>{reste}</b> <b>{verse}</b> <b>{motif}</b> <b>{echeance}</b> <b>{date}</b> <b>{tel}</b> <b>{retenue}</b> (personnel).</div>'
+    +['client','personnel','fournisseur'].map(function(t){ return '<div class="ax-f"><label class="ax-lbl">Message pour '+({client:'un client',personnel:'le personnel',fournisseur:'un fournisseur'})[t]+'</label>'
+      +'<textarea class="ax-inp" id="gxm_'+t+'" rows="5" style="resize:vertical">'+esc(m[t])+'</textarea></div>'; }).join('')
+    +'<div class="ax-row"><button class="ax-btn g" onclick="AX.G.sauverModeles()">💾 Enregistrer les messages</button><button class="ax-btn w" onclick="AX.G.modelesDefaut()">↩️ Messages par défaut</button></div>';
+}
+G.sauverModeles=function(){
+  if(!_.estFondateur()){ alert('Réservé au Fondateur'); return; }
+  AX.majCfg('rappelsDettes', { client:el('gxm_client').value, personnel:el('gxm_personnel').value, fournisseur:el('gxm_fournisseur').value })
+    .then(function(){ _.toast('Messages enregistrés ✓'); }, function(){});
+};
+G.modelesDefaut=function(){
+  if(!_.estFondateur()) return;
+  if(!confirm('Revenir aux messages par défaut ?')) return;
+  AX.majCfg('rappelsDettes', { client:'', personnel:'', fournisseur:'' }).then(function(){ _.toast('Messages par défaut ✓'); }, function(){});
+};
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (6) — BULLETINS DE PAIE dans l'onglet « Salaires »
+   - Fondateur : carte « Bulletins de paie » au-dessus de l'ecran d'origine. Pour chaque gerant et
+     chaque mois : salaire calcule, RETENUES des dettes du personnel (proposees automatiquement),
+     net a payer. Il VALIDE le bulletin (montants modifiables), peut retirer la validation et
+     payer le net (paiement enregistre exactement comme le bouton « Payer » d'origine).
+   - Gerant : ne voit QUE son salaire, et seulement les bulletins valides par le Fondateur ;
+     il imprime lui-meme son bulletin (meme principe que l'App AGV). */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._;
+var esc=_.esc, money=_.money, sep=_.sep, el=_.el, nb=_.nb;
+
+var MOIS_B=_.moisCourant(), MOIS_G='';
+G.bulletinsMois=function(m){ MOIS_B=m||_.moisCourant(); poserCarte(); };
+G.bulletinsFiltreGerant=function(m){ MOIS_G=m||''; rendreGerant(); };
+function v(id){ var e=el(id); return e ? String(e.value||'').trim() : ''; }
+function gerants(){ return _.lesUsers().filter(function(u){ return u && u.role==='GERANT'; }); }
+function idxUser(u){ return _.lesUsers().indexOf(u); }
+function modeTxt(u){ return u.salaireMode==='pourcentage' ? nb(u.salairePourcentage)+' % des bénéfices' : 'Salaire fixe'; }
+function dateRetenue(mk){
+  if(mk===_.moisCourant()) return _.isoJour();
+  var p=mk.split('-'); var d=new Date(+p[0], +p[1], 0); return _.isoDe(d);
+}
+function listeMois(){
+  var s={}, now=new Date();
+  for(var i=0;i<12;i++){ var d=new Date(now.getFullYear(), now.getMonth()-i, 1); s[_.isoDe(d).slice(0,7)]=1; }
+  _.coll(_.C.bull).forEach(function(b){ if(b.mois) s[b.mois]=1; });
+  return Object.keys(s).sort().reverse();
+}
+function etat(u, mk){
+  var uk=_.cleUser(u), b=_.bulletin(uk, mk), paye=_.payeSalaire(u, mk);
+  if(b) return { b:b, brut:nb(b.brut), ret:nb(b.totalRetenues), net:nb(b.net), paye:paye, reste:Math.max(0, nb(b.net)-paye), valide:true, lignes:b.retenues||[] };
+  var brut=_.salaireCalcule(u), l=_.retenuesProposees(u, mk, brut), ret=l.reduce(function(s,x){ return s+x.montant; },0);
+  return { b:null, brut:brut, ret:ret, net:Math.max(0, brut-ret), paye:paye, reste:Math.max(0, brut-ret-paye), valide:false, lignes:l };
+}
+G.etatBulletin=etat;
+
+/* ================================================================
+   FONDATEUR
+   ================================================================ */
+function poserCarte(){
+  if(!_.estFondateur()) return;
+  var div=el('salaireContent'); if(!div) return;
+  var z=el('gxBulletins');
+  if(!z){ z=document.createElement('div'); z.id='gxBulletins'; z.style.marginBottom='18px'; div.insertBefore(z, div.firstChild); }
+  else if(z.parentNode!==div || div.firstChild!==z) div.insertBefore(z, div.firstChild);
+  if(!AX.EXT.pret){ z.innerHTML='<div class="ax-card"><div class="ax-sec" style="margin:0">🧾 Bulletins de paie</div><div class="ax-empty">Chargement…</div></div>'; return; }
+  if(AX.EXT.etat==='refuse'||AX.EXT.etat==='erreur'){ z.innerHTML=''; return; }
+  var mk=MOIS_B, G2=gerants();
+  var h='<div class="ax-card" style="border:2px solid #c7d2fe;background:#f8faff">'
+    +'<div class="ax-row" style="justify-content:space-between;margin-bottom:8px"><div class="ax-sec" style="margin:0">🧾 Bulletins de paie — validation par le Fondateur</div>'
+    +'<select class="ax-inp" style="width:auto" onchange="AX.G.bulletinsMois(this.value)">'+listeMois().map(function(m){ return '<option value="'+m+'"'+(m===mk?' selected':'')+'>'+esc(_.moisMaj(m))+'</option>'; }).join('')+'</select></div>'
+    +'<div class="ax-note" style="margin-bottom:8px">Les dettes du personnel marquées « retenue sur salaire » sont <b>déduites automatiquement</b>. Un gérant ne voit son bulletin (et ne peut l\'imprimer) qu\'<b>après votre validation</b>.</div>';
+  if(!G2.length) return void (z.innerHTML=h+'<div class="ax-empty">Aucun gérant.</div></div>');
+  var tot={brut:0,ret:0,net:0,paye:0};
+  h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Gérant</th><th>Rémunération</th><th>Salaire brut</th><th>Retenues (dettes)</th><th>Net à payer</th><th>Payé</th><th>Statut</th><th></th></tr></thead><tbody>'
+    +G2.map(function(u){ var e=etat(u, mk), uk=_.cleUser(u), a="'"+esc(uk)+"','"+mk+"'";
+      tot.brut+=e.brut; tot.ret+=e.ret; tot.net+=e.net; tot.paye+=e.paye;
+      return '<tr'+(u.bloque?' style="opacity:.6"':'')+'><td style="font-weight:900">'+esc(u.nom)+(u.bloque?' <span class="ax-pill gr">bloqué</span>':'')+'</td><td>'+esc(modeTxt(u))+'</td>'
+        +'<td>'+money(e.brut)+'</td><td'+(e.ret>0?' class="ax-rouge"':'')+'>'+(e.ret>0?'− '+money(e.ret)+'<div class="ax-note">'+e.lignes.map(function(l){ return esc(l.motif); }).join(', ')+'</div>':'—')+'</td>'
+        +'<td style="font-weight:900">'+money(e.net)+'</td><td class="ax-vert">'+money(e.paye)+(e.valide&&e.reste>0?'<div class="ax-note ax-rouge">reste '+money(e.reste)+'</div>':'')+'</td>'
+        +'<td>'+(e.valide?'<span class="ax-pill ok">✅ Validé</span><div class="ax-note">'+esc(_.frDe(_.isoDe(new Date(nb(e.b.valideLe)||Date.now()))))+'</div>':'<span class="ax-pill part">En attente</span>')+'</td>'
+        +'<td style="white-space:nowrap">'+(e.valide
+          ? (e.reste>0?'<button class="ax-btn sm g" onclick="AX.G.payerBulletin('+a+')">💵 Payer</button> ':'')
+            +'<button class="ax-btn sm b" onclick="AX.G.imprimerBulletin('+a+')">🖨</button> '
+            +'<button class="ax-btn sm c" title="WhatsApp" onclick="AX.G.envoyerBulletin('+a+')">📲</button> '
+            +'<button class="ax-btn sm r" title="Retirer la validation" onclick="AX.G.retirerValidation('+a+')">↩️</button>'
+          : '<button class="ax-btn sm g" onclick="AX.G.validerBulletin('+a+')">✅ Valider le bulletin</button>')+'</td></tr>'; }).join('')
+    +'</tbody><tfoot><tr><td colspan="2" style="font-weight:900">TOTAL</td><td style="font-weight:900">'+money(tot.brut)+'</td><td style="font-weight:900">'+(tot.ret?'− '+money(tot.ret):'—')+'</td><td style="font-weight:900">'+money(tot.net)+'</td><td style="font-weight:900">'+money(tot.paye)+'</td><td colspan="2"></td></tr></tfoot></table></div></div>';
+  AX.rendreZone(z, h);
+}
+G.poserCarteBulletins=poserCarte;
+
+G.validerBulletin=function(uk, mk){
+  if(!_.estFondateur()){ alert('Réservé au Fondateur'); return; }
+  if(!AX.peutOuvrir()) return;
+  var u=_.userParCle(uk); if(!u){ alert('Gérant introuvable'); return; }
+  if(_.bulletin(uk, mk)){ alert('Ce bulletin est déjà validé.'); return; }
+  var e=etat(u, mk);
+  var toutes=_.dettes('personnel').filter(function(d){ return d.userKey===uk && _.resteDette(d)>0; });
+  var prop={}; e.lignes.forEach(function(l){ prop[l.dette]=l.montant; });
+  var M=AX.modale({ titre:'✅ Valider le bulletin de '+esc(u.nom)+' — '+esc(_.moisMaj(mk)), taille:'lg', corps:
+    '<div class="ax-grid2"><div class="ax-f"><label class="ax-lbl">Rémunération</label><input class="ax-inp" value="'+esc(modeTxt(u))+'" disabled></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Salaire brut du mois (GNF) *</label><input type="number" min="0" class="ax-inp" id="gxb_b" value="'+e.brut+'"></div></div>'
+    +'<div class="ax-sec" style="font-size:13px">➖ Retenues sur salaire (dettes du personnel)</div>'
+    +(toutes.length ? '<div class="ax-scroll"><table class="ax-table"><thead><tr><th></th><th>Dette</th><th>Date</th><th>Reste dû</th><th>Retenue proposée</th><th>Retenir ce mois</th></tr></thead><tbody>'
+      +toutes.map(function(d){ var p=prop[d.id]||0, aut=d.retenue&&d.retenue.actif!==false;
+        return '<tr><td><input type="checkbox" class="gxb_c" data-d="'+esc(d.id)+'"'+(p>0?' checked':'')+'></td><td style="font-weight:800">'+esc(d.motif||'Dette')+(aut?'':'<div class="ax-note">pas de retenue automatique</div>')+'</td>'
+          +'<td>'+esc(_.frDe(d.date))+'</td><td class="ax-rouge">'+money(_.resteDette(d))+'</td><td>'+(p>0?money(p):'—')+(aut&&nb(d.retenue.parMois)>0?'<div class="ax-note">'+money(d.retenue.parMois)+'/mois</div>':'')+'</td>'
+          +'<td><input type="number" min="0" class="ax-inp gxb_m" data-d="'+esc(d.id)+'" data-max="'+_.resteDette(d)+'" style="width:130px" value="'+(p||'')+'"></td></tr>'; }).join('')+'</tbody></table></div>'
+      : '<div class="ax-note" style="margin-bottom:8px">Aucune dette en cours pour ce gérant.</div>')
+    +'<div class="ax-f" style="margin-top:8px"><label class="ax-lbl">Note sur le bulletin</label><input class="ax-inp" id="gxb_n" placeholder="Facultatif"></div>'
+    +'<div class="ax-resume" id="gxb_ap"></div>'
+    +(e.paye>0?'<div class="ax-info" style="margin-top:8px">Déjà payé pour ce mois : <b>'+money(e.paye)+'</b> (compté dans le bulletin).</div>':''),
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'✅ Valider le bulletin',cls:'g',action:function(api){
+      var c=calc(); if(c.err){ alert(c.err); return; }
+      if(c.ret>c.brut){ alert('Les retenues dépassent le salaire brut.'); return; }
+      var note=v('gxb_n'), cle=_.cleBulletin(uk, mk), dr=dateRetenue(mk);
+      api.fermer();
+      var lignes=c.lignes.map(function(l){
+        var id=_.nouvelId('vd'), d=_.dette(l.dette);
+        _.ecrire(_.C.vers+'/'+id, { id:id, numero:'RS-'+mk.replace('-','')+'-'+id.slice(-4).toUpperCase(), dette:l.dette, type:'personnel', nom:u.nom, userKey:uk, motif:(d&&d.motif)||'', montant:l.montant, date:dr,
+          mode:'Retenue sur salaire', nature:'retenue', mois:mk, bulletin:cle, caisse:false, par:_.nomCourant(), parKey:_.maCle(), ts:Date.now() }).catch(function(){});
+        return { dette:l.dette, motif:(d&&d.motif)||'Dette', montant:l.montant, versement:id, resteAvant:d?_.resteDette(d):0 };
+      });
+      var b={ cle:cle, userKey:uk, nom:u.nom, mois:mk, libelle:_.libelleSalaire(mk), mode:u.salaireMode||'fixe', pourcentage:nb(u.salairePourcentage)||0, salaireBase:nb(u.salaire)||0,
+        brut:c.brut, retenues:lignes, totalRetenues:c.ret, net:c.brut-c.ret, note:note, valideLe:Date.now(), validePar:_.nomCourant() };
+      _.ecrire(_.C.bull+'/'+cle, b).then(function(){
+        _.toast('Bulletin de '+u.nom+' validé ✓ — net '+money(b.net));
+        var rs=Math.max(0, b.net-_.payeSalaire(u, mk));
+        if(rs>0 && confirm('Bulletin validé.\nPayer maintenant le net restant ('+money(rs)+') à '+u.nom+' ?')) G.payerBulletin(uk, mk);
+      }, function(){});
+    }}] });
+  function calc(){
+    var brut=Math.round(nb(v('gxb_b'))), out=[], err='';
+    M.qa('.gxb_m').forEach(function(i){
+      var id=i.getAttribute('data-d'), cb=M.q('.gxb_c[data-d="'+id+'"]'), m=Math.round(nb(i.value)), mx=nb(i.getAttribute('data-max'));
+      if(cb && cb.checked && m>0){ if(m>mx) err='Une retenue dépasse le reste de la dette ('+money(mx)+').'; out.push({ dette:id, montant:m }); }
+    });
+    var ret=out.reduce(function(s,x){ return s+x.montant; },0);
+    return { brut:brut, ret:ret, lignes:out, err:err };
+  }
+  function ap(){ var c=calc();
+    el('gxb_ap').innerHTML='<div class="ln"><span>Salaire brut</span><b>'+money(c.brut)+'</b></div><div class="ln"><span>Total des retenues</span><b class="ax-rouge">− '+money(c.ret)+'</b></div>'
+      +'<div class="ln" style="font-size:15px"><span><b>NET À PAYER</b></span><b style="color:#15803d">'+money(Math.max(0,c.brut-c.ret))+'</b></div>'+(c.ret>c.brut?'<div class="ln"><span class="ax-rouge">Les retenues dépassent le brut</span></div>':''); }
+  M.qa('input').forEach(function(i){ i.addEventListener('input', ap); i.addEventListener('change', function(){
+    if(i.classList.contains('gxb_m')){ var cb=M.q('.gxb_c[data-d="'+i.getAttribute('data-d')+'"]'); if(cb) cb.checked=nb(i.value)>0; } ap(); }); });
+  ap();
+};
+
+G.retirerValidation=function(uk, mk){
+  if(!_.estFondateur()){ alert('Réservé au Fondateur'); return; }
+  if(!AX.peutOuvrir()) return;
+  var b=_.bulletin(uk, mk); if(!b) return;
+  var u=_.userParCle(uk), paye=u?_.payeSalaire(u, mk):0;
+  if(!confirm('Retirer la validation du bulletin de '+(b.nom||'')+' ('+_.moisLisible(mk)+') ?\nLes retenues sur dettes de ce bulletin seront annulées (les dettes redeviennent dues).'
+    +(paye>0?'\n\nLes paiements de salaire déjà enregistrés ('+money(paye)+') restent dans l\'historique et les dépenses.':'')+'\nLe gérant ne verra plus ce bulletin.')) return;
+  var t=[];
+  _.versements().filter(function(x){ return x.nature==='retenue' && x.bulletin===b.cle; }).forEach(function(x){ t.push(_.effacer(_.C.vers+'/'+x.id)); });
+  t.push(_.effacer(_.C.bull+'/'+_.cleBulletin(uk, mk)));
+  Promise.all(t).then(function(){ _.toast('Validation retirée ✓'); }, function(){});
+};
+
+/* paiement : meme enregistrement que le bouton « Payer » d'origine (fiche du gerant + depense « Salaires ») */
+G.payerBulletin=function(uk, mk){
+  if(!_.estFondateur()){ alert('Réservé au Fondateur'); return; }
+  var u=_.userParCle(uk), b=_.bulletin(uk, mk); if(!u||!b){ alert('Bulletin non validé'); return; }
+  var deja=_.payeSalaire(u, mk), reste=Math.max(0, nb(b.net)-deja);
+  AX.modale({ titre:'💵 Payer le salaire de '+esc(u.nom)+' — '+esc(_.moisMaj(mk)), corps:
+    '<div class="ax-resume" style="margin-bottom:10px"><div class="ln"><span>Net du bulletin</span><b>'+money(b.net)+'</b></div><div class="ln"><span>Déjà payé</span><b class="ax-vert">'+money(deja)+'</b></div>'
+    +'<div class="ln"><span>Reste à payer</span><b class="ax-rouge">'+money(reste)+'</b></div></div>'
+    +'<div class="ax-f"><label class="ax-lbl">Montant payé maintenant (GNF)</label><input type="number" min="1" class="ax-inp" id="gxp_m" value="'+reste+'"></div>',
+    boutons:[{txt:'Annuler',cls:'w'},{txt:'💵 Enregistrer le paiement',cls:'g',action:function(api){
+      var m=Math.round(nb(v('gxp_m')));
+      if(!(m>0)){ alert('Montant invalide'); return; }
+      if(m>reste && !confirm('Le montant dépasse le reste du bulletin ('+money(reste)+'). Continuer ?')) return;
+      api.fermer();
+      if(!u.salaireMois || typeof u.salaireMois!=='object') u.salaireMois={};
+      var lib=b.libelle||_.libelleSalaire(mk);
+      var n=Object.keys(u.salaireMois).filter(function(k){ return k===lib || k.indexOf(lib+' -')===0; }).length;
+      var cle = n>0 ? lib+' - tranche '+(n+1) : lib;
+      while(u.salaireMois[cle]!==undefined){ n++; cle=lib+' - tranche '+(n+1); }
+      u.salaireMois[cle]=m;
+      var partiel=(deja+m)<nb(b.net);
+      _.ajouterDepense('sal-'+_.cleFb(uk)+'-'+mk+'-'+(n+1), 'Salaire '+u.nom+(partiel?' (partiel '+sep(deja+m)+'/'+sep(b.net)+' GNF)':'')+' — '+lib, 'Salaires', m, _.isoJour());
+      _.apresMouvement('Salaire payé (bulletin validé) : '+u.nom+' - '+sep(m)+' GNF ('+lib+')');
+      try{ renderSalaires(); }catch(e){}
+      _.toast('Paiement de '+money(m)+' enregistré ✓');
+    }}] });
+};
+
+G.envoyerBulletin=function(uk, mk){
+  var u=_.userParCle(uk), b=_.bulletin(uk, mk); if(!u||!b) return;
+  var P=_.centre(), paye=_.payeSalaire(u, mk);
+  var msg='🏢 *'+(P.nom||'')+' — Bulletin de paie*\n\n👤 Gérant : *'+u.nom+'*\n📅 Période : *'+_.moisMaj(mk)+'*\n📋 Rémunération : *'+modeTxt(u)+'*\n\n'
+    +'Salaire brut : '+sep(b.brut)+' GNF\n'+(nb(b.totalRetenues)>0?'Retenues (dettes) : − '+sep(b.totalRetenues)+' GNF\n':'')
+    +'💵 *NET À PAYER : '+sep(b.net)+' GNF*\n'+(paye>0?'Payé : '+sep(paye)+' GNF\n':'')+'\n_Validé par le Fondateur — document confidentiel_';
+  _.ouvrirLien(_.lienWA(u.tel||u.telephone||u.whatsapp||'', msg));
+};
+
+/* ================================================================
+   IMPRESSION DU BULLETIN (A4)
+   ================================================================ */
+G.imprimerBulletin=function(uk, mk){
+  var b=_.bulletin(uk, mk);
+  if(!b){ alert('Ce bulletin n\'est pas encore validé par le Fondateur.'); return; }
+  if(!_.estFondateur() && uk!==_.maCle()){ alert('Accès refusé'); return; }
+  var u=_.userParCle(uk)||{ nom:b.nom }, P=_.centre(), paye=u.salaireMois?_.payeSalaire(u, mk):0, reste=Math.max(0, nb(b.net)-paye);
+  var blocs=[]; try{ blocs=AX.blocsSignature('bulletins')||[]; }catch(e){}
+  var modeL = b.mode==='pourcentage' ? 'Part des bénéfices ('+nb(b.pourcentage)+' %)' : 'Salaire mensuel fixe';
+  var ini=(String(P.nom||'AGP').trim().split(/\s+/).slice(0,3).map(function(w){ return w[0]; }).join('')||'AGP').toUpperCase();
+  var lignes=(b.retenues||[]).map(function(l){ return '<tr><td>Retenue — '+esc(l.motif||'Dette')+'</td><td class="r rg">− '+money(l.montant)+'</td></tr>'; }).join('');
+  var dV=new Date(nb(b.valideLe)||Date.now()).toLocaleDateString('fr-FR');
+  var css='@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;margin:0;padding:0}'
+    +'body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;font-size:10.5pt}.pg{max-width:186mm;margin:0 auto}'
+    +'.hd{display:flex;align-items:center;gap:4mm;border-bottom:1mm solid #172554;padding-bottom:3mm;margin-bottom:4mm}'
+    +'.lg{width:20mm;height:20mm;object-fit:contain;border-radius:2mm}.lgx{width:20mm;height:20mm;border-radius:2mm;background:#172554;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14pt}'
+    +'.nm{font-size:15pt;font-weight:900;color:#172554}.ad{font-size:8.5pt;color:#475569;margin-top:1mm}.tt{margin-left:auto;text-align:right}'
+    +'.tt b{display:inline-block;background:#172554;color:#fff;padding:2mm 4mm;border-radius:1.5mm;font-size:11pt;letter-spacing:.08em}.tt div{font-size:9pt;color:#334155;margin-top:1.5mm;font-weight:700}'
+    +'.emp{display:flex;gap:4mm;align-items:center;background:#f8fafc;border:.3mm solid #e2e8f0;border-radius:2mm;padding:3mm;margin-bottom:4mm}'
+    +'.ph{width:18mm;height:18mm;border-radius:50%;object-fit:cover;border:.6mm solid #172554}.phx{width:18mm;height:18mm;border-radius:50%;background:#172554;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15pt;font-weight:900}'
+    +'.g2{display:grid;grid-template-columns:1fr 1fr;gap:1.2mm 6mm;flex:1}.g2 div{font-size:9.5pt}.g2 span{color:#64748b;font-size:8pt;display:block}'
+    +'table{width:100%;border-collapse:collapse;margin-bottom:3mm}th{background:#172554;color:#fff;font-size:8.5pt;text-transform:uppercase;padding:2mm;text-align:left}'
+    +'td{padding:2mm;border-bottom:.2mm solid #e2e8f0;font-size:10pt}.r{text-align:right;font-weight:800}.rg{color:#b91c1c}.st td{background:#f1f5f9;font-weight:900}'
+    +'.net{display:flex;justify-content:space-between;align-items:center;background:#15803d;color:#fff;border-radius:2mm;padding:3.5mm 4mm;margin:2mm 0}'
+    +'.net b{font-size:17pt}.lt{font-size:9pt;font-style:italic;color:#334155;margin-bottom:3mm}.vl{border:.4mm solid #15803d;color:#15803d;border-radius:2mm;padding:2mm 3mm;font-weight:800;font-size:9.5pt;margin-bottom:3mm}'
+    +'.sg{display:flex;justify-content:space-between;gap:10mm;margin-top:6mm}.sgv{flex:1;text-align:center;font-size:9pt;font-weight:700}.sgv .ln{height:18mm;border-bottom:.3mm solid #334155;margin:0 4mm}'
+    +'.ft{margin-top:6mm;border-top:.2mm solid #e2e8f0;padding-top:2mm;font-size:7.5pt;color:#94a3b8;text-align:center}';
+  var html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Bulletin de paie — '+esc(b.nom)+' — '+esc(_.moisLisible(mk))+'</title><style>'+css+'</style></head><body><div class="pg">'
+    +'<div class="hd">'+(P.logo?'<img class="lg" src="'+P.logo+'">':'<div class="lgx">'+esc(ini)+'</div>')+'<div><div class="nm">'+esc(P.nom||'')+'</div><div class="ad">'+esc(P.adresse||'')+(P.tel?' — Tél : '+esc(P.tel):'')+'</div></div>'
+    +'<div class="tt"><b>BULLETIN DE PAIE</b><div>Période : '+esc(_.moisMaj(mk))+'</div></div></div>'
+    +'<div class="emp">'+(u.photo?'<img class="ph" src="'+u.photo+'">':'<div class="phx">'+esc(String(b.nom||'?').charAt(0).toUpperCase())+'</div>')
+    +'<div class="g2"><div><span>Employé</span><b>'+esc(b.nom)+'</b></div><div><span>Fonction</span><b>Gérant</b></div>'
+    +'<div><span>Mode de rémunération</span><b>'+esc(modeL)+'</b></div><div><span>Date d\'émission</span><b>'+esc(new Date().toLocaleDateString('fr-FR'))+'</b></div></div></div>'
+    +'<table><thead><tr><th>Élément</th><th style="text-align:right">Montant</th></tr></thead><tbody>'
+    +'<tr><td>'+esc(modeL)+'</td><td class="r">'+money(b.brut)+'</td></tr>'
+    +'<tr class="st"><td>SALAIRE BRUT</td><td class="r">'+money(b.brut)+'</td></tr>'
+    +(lignes || '<tr><td style="color:#64748b">Aucune retenue ce mois</td><td class="r">—</td></tr>')
+    +(nb(b.totalRetenues)>0?'<tr class="st"><td>TOTAL DES RETENUES</td><td class="r rg">− '+money(b.totalRetenues)+'</td></tr>':'')
+    +'</tbody></table>'
+    +'<div class="net"><span style="font-weight:800">NET À PAYER</span><b>'+money(b.net)+'</b></div>'
+    +'<div class="lt">Arrêté le présent bulletin à la somme de : '+esc(AX.enLettresGNF(b.net))+'.</div>'
+    +'<table><tbody><tr><td>Payé à ce jour</td><td class="r" style="color:#15803d">'+money(paye)+'</td></tr><tr><td>Reste à payer</td><td class="r'+(reste>0?' rg':'')+'">'+(reste>0?money(reste):'SOLDÉ ✅')+'</td></tr></tbody></table>'
+    +(b.note?'<div style="font-size:9pt;margin-bottom:3mm"><b>Note :</b> '+esc(b.note)+'</div>':'')
+    +'<div class="vl">✅ Bulletin validé par le Fondateur ('+esc(b.validePar||'')+') le '+esc(dV)+'</div>'
+    +'<div class="sg">'+(blocs.length?'<div style="flex:2">'+AX.rangeeSignaturesHtml(blocs,{h:'26mm',hz:'18mm',max:'60mm'})+'</div>':'<div class="sgv"><div>Le Fondateur</div><div class="ln"></div></div>')
+    +'<div class="sgv"><div>L\'employé(e)</div><div class="ln"></div><div style="font-weight:400;margin-top:1mm">'+esc(b.nom)+'</div></div></div>'
+    +'<div class="ft">Document confidentiel — '+esc(P.nom||'')+' — bulletin '+esc(_.moisLisible(mk))+'</div></div>'+AX.SCRIPT_IMPRESSION+'</body></html>';
+  AX.ouvrirImpression(html);
+};
+
+/* ================================================================
+   GERANT : uniquement SON salaire, une fois valide
+   ================================================================ */
+function rendreGerant(){
+  if(_.role()!=='GERANT') return;
+  var div=el('salaireContent'); if(!div) return;
+  var u=_.moi(); if(!u){ div.innerHTML='<p class="text-gray-500">Erreur utilisateur.</p>'; return; }
+  var uk=_.cleUser(u), mk=_.moisCourant(), P=_.centre();
+  var mes=_.coll(_.C.bull).filter(function(b){ return b.userKey===uk; }).sort(function(a,b){ return String(b.mois).localeCompare(String(a.mois)); });
+  var faits={}; mes.forEach(function(b){ faits[b.libelle||_.libelleSalaire(b.mois)]=1; });
+  var f=mes.filter(function(b){ return !MOIS_G || b.mois===MOIS_G; });
+  var h='<div class="ax-card" style="border:2px solid #172554;max-width:880px;margin:0 auto 14px">'
+    +'<div class="ax-row" style="gap:12px;margin-bottom:10px">'+(u.photo?'<img src="'+u.photo+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #2563eb">':'')
+    +'<div><div style="font-size:18px;font-weight:900;color:#172554">'+esc(u.nom)+'</div><div class="ax-note">Gérant — '+esc(P.nom||'')+'</div></div></div>'
+    +(_.bulletin(uk, mk)?'':'<div class="ax-warn" style="margin-bottom:10px">⏳ Bulletin de <b>'+esc(_.moisLisible(mk))+'</b> : en attente de validation par le Fondateur.</div>')
+    +'<div class="ax-row" style="justify-content:space-between;margin-bottom:8px"><div class="ax-sec" style="margin:0">🧾 Mes bulletins de paie validés</div>'
+    +(mes.length?'<select class="ax-inp" style="width:auto" onchange="AX.G.bulletinsFiltreGerant(this.value)"><option value="">Tous les mois</option>'+mes.map(function(b){ return '<option value="'+esc(b.mois)+'"'+(b.mois===MOIS_G?' selected':'')+'>'+esc(_.moisMaj(b.mois))+'</option>'; }).join('')+'</select>':'')+'</div>';
+  if(!f.length) h+='<div class="ax-empty">Aucun bulletin validé pour le moment. Votre bulletin apparaîtra ici dès que le Fondateur l\'aura validé.</div>';
+  else h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">'
+    +f.map(function(b){ var paye=_.payeSalaire(u, b.mois), reste=Math.max(0, nb(b.net)-paye), ret=nb(b.totalRetenues);
+      return '<div style="border:1.5px solid #c7d2fe;border-radius:16px;padding:12px 14px;background:#f8faff">'
+        +'<div class="ax-row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:15px;color:#172554">'+esc(_.moisMaj(b.mois))+'</b>'
+        +(reste>0?'<span class="ax-pill part">Reste '+money(reste)+'</span>':'<span class="ax-pill ok">✅ Payé</span>')+'</div>'
+        +'<div class="ax-resume" style="margin-bottom:8px"><div class="ln"><span>Salaire brut</span><b>'+money(b.brut)+'</b></div>'
+        +(ret>0?(b.retenues||[]).map(function(l){ return '<div class="ln"><span>Retenue — '+esc(l.motif||'Dette')+'</span><b class="ax-rouge">− '+money(l.montant)+'</b></div>'; }).join(''):'<div class="ln"><span>Retenues</span><b>—</b></div>')
+        +'<div class="ln" style="font-size:15px"><span><b>NET À PAYER</b></span><b style="color:#15803d">'+money(b.net)+'</b></div>'
+        +'<div class="ln"><span>Payé</span><b class="ax-vert">'+money(paye)+'</b></div></div>'
+        +'<button class="ax-btn b" style="width:100%" onclick="AX.G.imprimerBulletin(\''+esc(uk)+'\',\''+esc(b.mois)+'\')">🖨 Imprimer mon bulletin</button></div>'; }).join('')
+    +'</div>';
+  h+='</div>';
+  /* paiements recus avant la mise en place des bulletins (enregistres par le Fondateur) */
+  var sm=u.salaireMois||{}, anciens=Object.keys(sm).filter(function(k){ return !faits[k.split(' - tranche')[0]]; }).sort();
+  if(anciens.length) h+='<div class="ax-card" style="max-width:880px;margin:0 auto"><div class="ax-sec">💵 Paiements de salaire reçus (sans bulletin)</div>'
+    +'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Période / tranche</th><th>Montant</th></tr></thead><tbody>'
+    +anciens.map(function(k){ return '<tr><td>'+esc(k)+'</td><td style="font-weight:800;color:#15803d">'+money(sm[k])+'</td></tr>'; }).join('')+'</tbody></table></div></div>';
+  AX.rendreZone(div, h);
+}
+G.rendreSalairesGerant=rendreGerant;
+
+/* ---------- branchement sur renderSalaires ---------- */
+function brancher(){
+  /* « Reste » de l'ecran Salaires d'origine : quand le bulletin du mois est valide, le du est le NET
+     (salaire - retenues des dettes), pas le salaire brut */
+  _.envelopper('getFondsResteMois', function(o){ return function(idx, mois, montantDu){
+    var r=o.apply(this, arguments);
+    try{
+      var u=_.lesUsers()[idx]; if(!u || u.role!=='GERANT' || !AX.EXT.pret) return r;
+      var uk=_.cleUser(u), b=_.coll(_.C.bull).find(function(x){ return x.userKey===uk && (x.libelle||_.libelleSalaire(x.mois))===mois; });
+      if(b) return Math.max(0, nb(b.net)-_.payeSalaire(u, b.mois));
+    }catch(e){}
+    return r;
+  }; });
+  _.envelopper('renderSalaires', function(r){ return function(){
+    if(_.role()==='GERANT'){
+      var etatExt=AX.EXT.etat;
+      if(AX.EXT.pret && etatExt!=='refuse' && etatExt!=='erreur'){ try{ rendreGerant(); return; }catch(e){ console.warn('[AGP-X9] salaires', e); } }
+      else if(etatExt!=='refuse' && etatExt!=='erreur'){ var d=el('salaireContent'); if(d) d.innerHTML='<div class="ax-empty">Chargement de vos bulletins…</div>'; return; }
+    }
+    var res=r.apply(this, arguments);
+    try{ if(_.estFondateur()) poserCarte(); }catch(e){ console.warn('[AGP-X9] bulletins', e); }
+    return res;
+  }; });
+}
+G.brancherSalaires=brancher;
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (7) — BRANCHEMENTS : navigation (3 nouveaux onglets), visibilite des boutons selon le
+   reglage « Onglets visibles par le personnel », rafraichissement, badge des dettes en retard,
+   rappel a la connexion. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._, el=_.el;
+
+var ONGLETS={
+  axAchats:{ btn:'axBtnAchats', rendre:function(){ G.rendreAchats(); }, zone:'axAchContenu' },
+  axDettes:{ btn:'axBtnDettes', rendre:function(){ G.rendreDettes(); }, zone:'axDetContenu' },
+  axVersements:{ btn:'axBtnVersements', rendre:function(){ G.rendreVersements(); }, zone:'axVerContenu' }
+};
+function autorise(id){ try{ return _.connecte() && AX.ongletAutorise(id); }catch(e){ return false; } }
+function rendre(id){
+  var o=ONGLETS[id]; if(!o) return;
+  if(!autorise(id)){ var z=el(o.zone); if(z) z.innerHTML='<div class="ax-err">🔒 Cet onglet n\'est pas autorisé pour votre compte.</div>'; return; }
+  try{ o.rendre(); }catch(e){ console.warn('[AGP-X9] rendu '+id, e); }
+}
+function compteRetard(){ try{ return _.connecte() && AX.EXT.pret ? G.dettesEnRetard().length : 0; }catch(e){ return 0; } }
+function majBoutons(){
+  var n=compteRetard();
+  Object.keys(ONGLETS).forEach(function(id){
+    var b=el(ONGLETS[id].btn); if(!b) return;
+    var vu=autorise(id); b.style.display=vu?'block':'none';
+    if(!b.getAttribute('data-lib')) b.setAttribute('data-lib', b.innerHTML);
+    var lib=b.getAttribute('data-lib');
+    var badge=(n>0 && (id==='axVersements'||id==='axDettes')) ? ' <span style="background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900">'+n+'</span>' : '';
+    if(b.innerHTML!==lib+badge) b.innerHTML=lib+badge;
+  });
+}
+G.majBoutons=majBoutons;
+
+/* rappel a la connexion (une fois par jour et par personne) */
+function rappelConnexion(){
+  if(!_.connecte() || !AX.EXT.pret) return;
+  var n=compteRetard(); if(!n) return;
+  if(!autorise('axVersements') && !autorise('axDettes')) return;
+  var p=window._agpCurrentPrest||{}, k='gx_rappel_'+(p.uid||p.codeAcces||'')+'_'+_.maCle()+'_'+_.isoJour();
+  try{ if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); }catch(e){ if(rappelConnexion._fait===k) return; rappelConnexion._fait=k; }
+  _.toast('⏰ '+n+' dette'+(n>1?'s':'')+' en retard — onglet « Versements » › Rappels de paiement', 'warn');
+}
+
+function rafraichir(){
+  majBoutons();
+  Object.keys(ONGLETS).forEach(function(id){ if(AX.sectionActive(id)) rendre(id); });
+  try{ if(AX.sectionActive('stock')) G.rendreStock(); }catch(e){}
+  try{ if(AX.sectionActive('services')){ G.poserChampService(); G.apercuService(); } }catch(e){}
+  try{
+    if(AX.sectionActive('salaires')){
+      if(_.estFondateur()) G.poserCarteBulletins();
+      else if(_.role()==='GERANT'){ var et=AX.EXT.etat; if(AX.EXT.pret && et!=='refuse' && et!=='erreur') G.rendreSalairesGerant(); }
+    }
+  }catch(e){}
+  rappelConnexion();
+}
+
+var enveloppe=_.envelopper;
+function brancher(){
+  try{ G.brancherServices(); }catch(e){ console.warn('[AGP-X9] services', e); }
+  try{ G.brancherSalaires(); }catch(e){ console.warn('[AGP-X9] salaires', e); }
+  enveloppe('showSection', function(o){ return function(id){
+    var r=o.apply(this, arguments);
+    try{
+      if(ONGLETS[id]) rendre(id);
+      if(id==='services'){ G.poserChampService(); G.apercuService(); }
+      majBoutons();
+    }catch(e){ console.warn('[AGP-X9] section', e); }
+    return r;
+  }; });
+  enveloppe('logout', function(o){ return function(){
+    var r=o.apply(this, arguments);
+    try{ Object.keys(ONGLETS).forEach(function(id){ var b=el(ONGLETS[id].btn); if(b) b.style.display='none'; }); }catch(e){}
+    return r;
+  }; });
+}
+brancher();
+/* au cas ou une fonction serait (re)definie plus tard par un autre module */
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ brancher(); majBoutons(); });
+setTimeout(brancher, 1500);
+if(typeof AX.surChangement==='function') AX.surChangement(rafraichir);
+setInterval(function(){ try{ majBoutons(); }catch(e){} }, 3000);
+G.pret=true;
 })();
 
 </script>

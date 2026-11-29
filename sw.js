@@ -9,7 +9,7 @@
    - base de donnees Firebase : jamais interceptee.
    A placer a cote d'index.html. Changer VERSION a chaque livraison.
    ============================================================================= */
-var VERSION = 'agp-v57-20261126-code-creation';
+var VERSION = 'agp-v59-20261129-consommables-dettes';
 var COQUILLE = ['./', './index.html', './manifest.json'];
 var EXTERNES = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
