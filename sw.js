@@ -9,8 +9,8 @@
    - base de donnees Firebase : jamais interceptee.
    A placer a cote d'index.html. Changer VERSION a chaque livraison.
    ============================================================================= */
-var VERSION = 'agp-v68-20261130-stockage-plein';
-var COQUILLE = ['./', './index.html', './manifest.json'];
+var VERSION = 'agp-v69-20261201-sites-eleves';
+var COQUILLE = ['./', './index.html', './manifest.json', './anglais.html', './autoecole.html'];
 var EXTERNES = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js',
@@ -60,6 +60,17 @@ self.addEventListener('fetch', function(ev){
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (estBaseDeDonnees(url)) return;
   var memeOrigine = url.origin === self.location.origin;
+  /* AGP-69 : autre page HTML du dossier (sites des eleves) : reseau d'abord, copie sous son propre nom */
+  if (memeOrigine && /\.html$/i.test(url.pathname) && !/\/index\.html$/i.test(url.pathname)){
+    var nomPage = './' + url.pathname.split('/').pop();
+    ev.respondWith(fetch(req).then(function(rep){
+      if (rep && rep.ok){ var c = rep.clone(); caches.open(VERSION).then(function(x){ x.put(nomPage, c); }); }
+      return rep;
+    }).catch(function(){
+      return caches.match(nomPage).then(function(r){ return r || new Response('<h3 style="font-family:sans-serif">Espace élèves : connexion Internet nécessaire.</h3>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); });
+    }));
+    return;
+  }
   var estPage = req.mode === 'navigate' || (memeOrigine && /\/(index\.html)?$/.test(url.pathname));
 
   if (estPage){
