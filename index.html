@@ -9,6 +9,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<script>
+/* [AGP-68] STOCKAGE DE L'APPAREIL PLEIN : LA CONNEXION AU SERVEUR NE DOIT JAMAIS EN DEPENDRE
+   Cause constatee : l'espace « localStorage » de l'appareil (environ 5 Mo) etait rempli par les copies
+   de secours journalieres (agp_snap_<prestation>_<date>). Le SDK Firebase y ecrit a chaque connexion un
+   petit indicateur (« firebase:previous_websocket_failure ») sans proteger cette ecriture : l'erreur
+   « QuotaExceededError » interrompait l'ouverture de la connexion, qui recommencait sans fin. Resultat :
+   « Hors ligne » et saisies « en attente » alors que le reseau etait la.
+   Correction (avant tout autre script) :
+   1. quand une ecriture echoue faute de place, les copies de secours journalieres les plus anciennes sont
+      retirees ; la plus recente de chaque prestation est gardee, ainsi que agp_offline_ (copie principale).
+      Les donnees restent sur le serveur, dans la base locale de l'appareil (IndexedDB) et dans les
+      sauvegardes du serveur ;
+   2. une ecriture « firebase:… » (simple indice de connexion) ne bloque jamais la connexion.
+   Rien n'est change dans la base de donnees ni dans les donnees des prestations. */
+(function(){
+  try{
+    var S = window.Storage && window.Storage.prototype;
+    if(!S || S.__agpStockagePlein) return;
+    var ecrire = S.setItem;
+    function plein(e){ return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014 || /quota/i.test(String(e.message || e))); }
+    function liberer(st){
+      var par = {}, retire = 0, i, k, m;
+      for(i = 0; i < st.length; i++){
+        k = st.key(i);
+        if(k && k.indexOf('agp_snap_') === 0){ m = k.match(/^agp_snap_(.+)_(\d{4}-\d{2}-\d{2})$/); (par[m ? m[1] : k] = par[m ? m[1] : k] || []).push(k); }
+      }
+      Object.keys(par).forEach(function(u){
+        var l = par[u].sort();
+        while(l.length > 1){ try{ st.removeItem(l.shift()); retire++; }catch(e){ break; } }
+      });
+      if(retire) try{ console.warn('[AGP-68] stockage de l\'appareil plein : ' + retire + ' ancienne(s) copie(s) de secours retiree(s) (la plus recente de chaque prestation est gardee)'); }catch(e){}
+      return retire;
+    }
+    S.setItem = function(k, v){
+      try{ return ecrire.call(this, k, v); }
+      catch(e){
+        if(!plein(e)) throw e;
+        var r = 0; try{ r = liberer(this); }catch(x){}
+        if(r){ try{ return ecrire.call(this, k, v); }catch(e2){ e = e2; } }
+        if(String(k).indexOf('firebase:') === 0) return;      /* indice de connexion : jamais bloquant */
+        throw e;
+      }
+    };
+    S.__agpStockagePlein = true;
+  }catch(e){}
+})();
+
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#060d24">
