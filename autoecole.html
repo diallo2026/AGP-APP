@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="robots" content="noindex">
+<title>Auto-école — Espace élèves</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+<script>
+/* [AGP-68] STOCKAGE DE L'APPAREIL PLEIN : LA CONNEXION AU SERVEUR NE DOIT JAMAIS EN DEPENDRE
+   Cause constatee : l'espace « localStorage » de l'appareil (environ 5 Mo) etait rempli par les copies
+   de secours journalieres (agp_snap_<prestation>_<date>). Le SDK Firebase y ecrit a chaque connexion un
+   petit indicateur (« firebase:previous_websocket_failure ») sans proteger cette ecriture : l'erreur
+   « QuotaExceededError » interrompait l'ouverture de la connexion, qui recommencait sans fin. Resultat :
+   « Hors ligne » et saisies « en attente » alors que le reseau etait la.
+   Correction (avant tout autre script) :
+   1. quand une ecriture echoue faute de place, les copies de secours journalieres les plus anciennes sont
+      retirees ; la plus recente de chaque prestation est gardee, ainsi que agp_offline_ (copie principale).
+      Les donnees restent sur le serveur, dans la base locale de l'appareil (IndexedDB) et dans les
+      sauvegardes du serveur ;
+   2. une ecriture « firebase:… » (simple indice de connexion) ne bloque jamais la connexion.
+   Rien n'est change dans la base de donnees ni dans les donnees des prestations. */
+(function(){
+  try{
+    var S = window.Storage && window.Storage.prototype;
+    if(!S || S.__agpStockagePlein) return;
+    var ecrire = S.setItem;
+    function plein(e){ return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014 || /quota/i.test(String(e.message || e))); }
+    function liberer(st){
+      var par = {}, retire = 0, i, k, m;
+      for(i = 0; i < st.length; i++){
+        k = st.key(i);
+        if(k && k.indexOf('agp_snap_') === 0){ m = k.match(/^agp_snap_(.+)_(\d{4}-\d{2}-\d{2})$/); (par[m ? m[1] : k] = par[m ? m[1] : k] || []).push(k); }
+      }
+      Object.keys(par).forEach(function(u){
+        var l = par[u].sort();
+        while(l.length > 1){ try{ st.removeItem(l.shift()); retire++; }catch(e){ break; } }
+      });
+      if(retire) try{ console.warn('[AGP-68] stockage de l\'appareil plein : ' + retire + ' ancienne(s) copie(s) de secours retiree(s) (la plus recente de chaque prestation est gardee)'); }catch(e){}
+      return retire;
+    }
+    S.setItem = function(k, v){
+      try{ return ecrire.call(this, k, v); }
+      catch(e){
+        if(!plein(e)) throw e;
+        var r = 0; try{ r = liberer(this); }catch(x){}
+        if(r){ try{ return ecrire.call(this, k, v); }catch(e2){ e = e2; } }
+        if(String(k).indexOf('firebase:') === 0) return;      /* indice de connexion : jamais bloquant */
+        throw e;
+      }
+    };
+    S.__agpStockagePlein = true;
+  }catch(e){}
+})();
+
+</script>
+<style>
+:root{--p:#0b1f4d;--p2:#163a8a;--a:#c8102e;--a2:#f59e0b;--ok:#15803d;--ko:#b91c1c;--bg:#f4f6fb;--card:#fff;--txt:#0f172a;--mut:#64748b;--bord:#e2e8f0;--rad:16px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:15px}
+a{color:var(--p2)}
+.hdr{position:sticky;top:0;z-index:50;background:linear-gradient(120deg,var(--p),var(--p2));color:#fff;box-shadow:0 4px 18px rgba(2,6,23,.25)}
+.hdr-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.hdr img.logo{height:40px;width:40px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+.hdr .t1{font-weight:800;font-size:16px;line-height:1.15;white-space:nowrap}
+.hdr .t2{font-size:12px;opacity:.85}
+.hdr .sp{flex:1}
+.hdr .who{display:flex;align-items:center;gap:8px;font-size:13px}
+.hdr .who .av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-weight:800}
+.hbtn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px}
+.hbtn:hover{background:rgba(255,255,255,.24)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+.card{background:var(--card);border:1px solid var(--bord);border-radius:var(--rad);padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.g4{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.h1{font-size:24px;font-weight:800;margin:0 0 4px;color:var(--p)}
+.h2{font-size:18px;font-weight:800;margin:0 0 10px;color:var(--p)}
+.mut{color:var(--mut);font-size:13px}
+.btn{border:none;border-radius:12px;padding:11px 16px;font-weight:800;font-size:14px;background:var(--p2);color:#fff;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sec{background:#eef2ff;color:var(--p2)}
+.btn.ok{background:var(--ok)}
+.btn.ko{background:var(--ko)}
+.btn.acc{background:var(--a)}
+.btn.am{background:var(--a2);color:#1f1300}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:10px}
+.btn.lg{padding:14px 22px;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;background:#eef2ff;color:var(--p2)}
+.pill.ok{background:#dcfce7;color:var(--ok)}.pill.ko{background:#fee2e2;color:var(--ko)}.pill.am{background:#fef3c7;color:#92400e}.pill.gr{background:#f1f5f9;color:#475569}
+.inp{width:100%;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px 14px;background:#fff;outline:none}
+.inp:focus{border-color:var(--p2);box-shadow:0 0 0 3px rgba(22,58,138,.12)}
+.lbl{font-size:12.5px;font-weight:800;color:#334155;margin:10px 0 5px;display:block;text-transform:uppercase;letter-spacing:.03em}
+/* connexion */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(1200px 600px at 10% 0%,rgba(22,58,138,.9),transparent),linear-gradient(135deg,var(--p),#020617)}
+.login .box{width:100%;max-width:430px;background:#fff;border-radius:22px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.login .brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.login .brand img{height:52px;width:52px;object-fit:contain;border-radius:12px;border:1px solid var(--bord)}
+.tabs2{display:flex;background:#f1f5f9;border-radius:12px;padding:4px;margin:10px 0 4px}
+.tabs2 button{flex:1;border:none;background:none;padding:9px;border-radius:9px;font-weight:800;color:#475569}
+.tabs2 button.on{background:#fff;color:var(--p);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.err{background:#fef2f2;border:1px solid #fecaca;color:var(--ko);border-radius:12px;padding:10px 12px;font-weight:700;font-size:13.5px;margin-top:10px}
+.okm{background:#f0fdf4;border:1px solid #bbf7d0;color:var(--ok);border-radius:12px;padding:10px 12px;font-weight:700;font-size:13.5px;margin-top:10px}
+/* tableau de bord */
+.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(120deg,#fff,#eef2ff);border:1px solid var(--bord);border-radius:20px;padding:20px;margin-bottom:16px}
+.ring{--v:0;width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--v)*1%),#e2e8f0 0);display:flex;align-items:center;justify-content:center}
+.ring>div{width:72px;height:72px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:var(--p)}
+.lvl{font-size:13px;font-weight:900;background:var(--p);color:#fff;border-radius:10px;padding:4px 10px}
+.unit{position:relative;cursor:pointer;transition:transform .12s, box-shadow .12s}
+.unit:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(2,6,23,.08)}
+.unit .n{font-size:12px;font-weight:900;color:var(--a);text-transform:uppercase;letter-spacing:.05em}
+.unit .tt{font-weight:800;font-size:16px;margin:4px 0 6px;color:var(--p)}
+.unit.lock{opacity:.55;cursor:not-allowed}
+.bar{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),#22c55e);border-radius:999px}
+/* lecon */
+.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:10px 0 14px;scrollbar-width:thin}
+.steps button{white-space:nowrap;border:1px solid var(--bord);background:#fff;border-radius:999px;padding:8px 13px;font-weight:800;font-size:13px;color:#334155}
+.steps button.on{background:var(--p);border-color:var(--p);color:#fff}
+.steps button.done{border-color:#bbf7d0;background:#f0fdf4;color:var(--ok)}
+.voc{display:flex;align-items:center;gap:10px;border:1px solid var(--bord);border-radius:14px;padding:10px 12px;background:#fff}
+.voc .w{font-weight:900;font-size:17px;color:var(--p)}
+.voc .ipa{font-family:"Lucida Sans Unicode","Arial Unicode MS","Segoe UI",sans-serif;color:var(--a);font-size:14px}
+.voc .fr{color:var(--mut);font-size:13px}
+.snd{border:none;background:#eef2ff;color:var(--p2);width:38px;height:38px;border-radius:50%;font-size:17px;flex-shrink:0}
+.snd:hover{background:#dbeafe}
+.mic{background:#fef2f2;color:var(--ko)}
+.ex{border-left:4px solid var(--a);background:#fff7f7;border-radius:0 12px 12px 0;padding:8px 12px;margin:6px 0}
+.ex .en{font-weight:700}
+.dl{display:flex;gap:10px;margin:8px 0;align-items:flex-start}
+.dl .sp{font-weight:900;min-width:74px;color:var(--p2)}
+.dl.b .sp{color:var(--a)}
+.dl .bulle{background:#f8fafc;border:1px solid var(--bord);border-radius:14px;padding:8px 12px;flex:1}
+.q{border:1px solid var(--bord);border-radius:16px;padding:16px;background:#fff;margin-bottom:12px}
+.q .qt{font-weight:800;margin-bottom:10px}
+.ch{display:block;width:100%;text-align:left;border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:11px 14px;margin:6px 0;font-size:14.5px;font-weight:600}
+.ch:hover{border-color:var(--p2);background:#f8faff}
+.ch.sel{border-color:var(--p2);background:#eef2ff}
+.ch.bon{border-color:var(--ok);background:#f0fdf4;color:var(--ok)}
+.ch.faux{border-color:var(--ko);background:#fef2f2;color:var(--ko)}
+.expl{font-size:13px;background:#f8fafc;border-radius:10px;padding:8px 10px;margin-top:6px;color:#334155}
+.trou{display:inline-block;width:auto;min-width:90px;border:none;border-bottom:2px solid var(--p2);padding:2px 6px;font-weight:800;background:#f8faff;border-radius:6px 6px 0 0}
+.score{font-size:44px;font-weight:900;color:var(--p)}
+/* lecteur video */
+.stage{position:relative;aspect-ratio:16/9;width:100%;max-height:70vh;border-radius:18px;overflow:hidden;background:radial-gradient(900px 500px at 15% 10%,#1e3a8a,#020617);color:#fff;box-shadow:0 18px 50px rgba(2,6,23,.35)}
+.stage .sl{position:absolute;inset:0;padding:5% 6%;display:flex;flex-direction:column;justify-content:center}
+.stage .kick{font-size:clamp(11px,1.6vw,14px);font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#fca5a5}
+.stage .st{font-size:clamp(20px,3.6vw,38px);font-weight:900;margin:6px 0 12px;line-height:1.1}
+.stage .sx{font-size:clamp(14px,2vw,20px);opacity:.92;max-width:900px}
+.stage .ln{opacity:0;transform:translateY(14px);transition:all .6s ease}
+.stage .ln.vu{opacity:1;transform:none}
+.stage .exs{margin-top:12px;display:grid;gap:8px}
+.stage .exs div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 12px;font-size:clamp(13px,1.8vw,18px)}
+.stage .exs b{color:#fde68a}
+.stage .sub{position:absolute;left:0;right:0;bottom:46px;text-align:center;padding:0 8%}
+.stage .sub span{background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;font-size:clamp(12px,1.6vw,16px)}
+.stage .ctl{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent)}
+.stage .ctl button{background:rgba(255,255,255,.16);border:none;color:#fff;border-radius:10px;padding:6px 10px;font-weight:900}
+.stage .pb{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
+.stage .pb i{display:block;height:100%;background:#f87171}
+.stage .vis{margin-top:14px;display:flex;justify-content:center}
+.stage .vis svg{max-height:26vh;width:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.4))}
+.vid{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+.vid iframe,.vid video{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* phonetique */
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.ph button{border:1.5px solid var(--bord);background:#fff;border-radius:14px;padding:10px 6px;text-align:center}
+.ph button:hover{border-color:var(--a)}
+.ph .sym{font-size:26px;font-weight:900;color:var(--a);font-family:"Lucida Sans Unicode","Arial Unicode MS","Segoe UI",sans-serif}
+.ph .exw{font-size:12px;color:#334155}
+/* classe en direct */
+.live{display:grid;gap:12px}
+.prof{background:linear-gradient(120deg,#0b1f4d,#1e40af);color:#fff;border-radius:20px;padding:16px}
+.prof .board{background:#0f3d2e;border:8px solid #6b4423;border-radius:14px;min-height:120px;padding:14px 16px;font-size:20px;font-family:"Comic Sans MS","Segoe Print",cursive;color:#f8fafc;white-space:pre-wrap}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.tile{background:#fff;border:2px solid var(--bord);border-radius:16px;padding:10px;position:relative;min-height:110px}
+.tile.on{border-color:#86efac}
+.tile.des{border-color:var(--a);box-shadow:0 0 0 4px rgba(200,16,46,.15)}
+.tile.moi{background:#f8faff}
+.tile .nm{font-weight:900;display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:#cbd5e1;display:inline-block}
+.dot.on{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2)}
+.tile .tx{font-size:13.5px;background:#f8fafc;border-radius:10px;padding:6px 8px;margin-top:6px;min-height:34px;white-space:pre-wrap}
+.tile .cor{font-size:13px;background:#f0fdf4;border-left:3px solid var(--ok);border-radius:8px;padding:6px 8px;margin-top:6px;color:#14532d}
+.hand{position:absolute;top:8px;right:8px;font-size:20px}
+/* modale */
+.ov{position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:14px}
+.mb{background:#fff;border-radius:20px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;z-index:300;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{text-align:left;background:#f1f5f9;padding:8px;font-size:12px;text-transform:uppercase;color:#475569}
+table.t td{padding:8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.sign svg{width:84px;height:84px}
+.foot{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+@media(max-width:640px){.hdr .t2{display:none}.wrap{padding:12px 10px 60px}.card{padding:14px}.h1{font-size:20px}}
+
+</style>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, get, set, update, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const firebaseConfig = {
+  apiKey:            "AIzaSyD0yuNllja9RTaVV1O0ZKXW-DilPowGnss",
+  authDomain:        "agp-app-2f068.firebaseapp.com",
+  databaseURL:       "https://agp-app-2f068-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:         "agp-app-2f068",
+  storageBucket:     "agp-app-2f068.firebasestorage.app",
+  messagingSenderId: "923431087782",
+  appId:             "1:923431087782:web:f119263be92d7be7568e67"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+window._elFb = { db: db, ref: ref, get: get, set: set, update: update, onValue: onValue, remove: remove };
+</script>
+</head>
+<body>
+<div class="login"><div class="box" style="text-align:center"><div style="font-size:42px">🚗</div><div class="h1">Chargement…</div><p class="mut">Connexion à votre espace de formation.</p></div></div>
+<noscript><p style="padding:20px;font-family:sans-serif">Activez JavaScript pour accéder à vos cours.</p></noscript>
+<script>
+/* =====================================================================
+   PROGRAMME D'AUTO-ÉCOLE — panneaux, feux et marquages dessinés en SVG
+   (dessins vectoriels nets à toutes les tailles, sans image externe).
+   Formes et couleurs conformes à la signalisation routière de type
+   européen (Convention de Vienne) utilisée en Guinée.
+   ===================================================================== */
+var EL_CONTENU = window.EL_CONTENU = { niveaux: [] };
+(function(){
+var RO = '#d71920', BL = '#1f5fbf', JA = '#f7c600', NO = '#111';
+function svg(c){ return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img">' + c + '</svg>'; }
+function tri(i, fond){ return svg('<path d="M50 7 L94 87 Q96 93 90 93 L10 93 Q4 93 6 87 Z" fill="' + (fond || '#fff') + '" stroke="' + RO + '" stroke-width="8" stroke-linejoin="round"/>' + (i || '')); }
+function triInv(){ return svg('<path d="M50 93 L94 13 Q96 7 90 7 L10 7 Q4 7 6 13 Z" fill="#fff" stroke="' + RO + '" stroke-width="10" stroke-linejoin="round"/>'); }
+function rond(i){ return svg('<circle cx="50" cy="50" r="44" fill="#fff" stroke="' + RO + '" stroke-width="10"/>' + (i || '')); }
+function rondBleuRouge(i){ return svg('<circle cx="50" cy="50" r="44" fill="' + BL + '" stroke="' + RO + '" stroke-width="10"/>' + (i || '')); }
+function rondBleu(i){ return svg('<circle cx="50" cy="50" r="46" fill="' + BL + '" stroke="#fff" stroke-width="2"/>' + (i || '')); }
+function carre(i){ return svg('<rect x="5" y="5" width="90" height="90" rx="10" fill="' + BL + '" stroke="#fff" stroke-width="3"/>' + (i || '')); }
+function barre(c){ return '<line x1="22" y1="22" x2="78" y2="78" stroke="' + (c || RO) + '" stroke-width="9"/>'; }
+function fleche(d, c){ return '<path d="' + d + '" fill="none" stroke="' + (c || NO) + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'; }
+function pointe(pts, c){ return '<polygon points="' + pts + '" fill="' + (c || NO) + '"/>'; }
+function pieton(x, y, s, c){ s = s || 1; c = c || NO; var w = 5 * s; return '<g stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" fill="none"><circle cx="' + x + '" cy="' + (y - 18 * s) + '" r="' + (4.5 * s) + '" fill="' + c + '" stroke="none"/><path d="M' + x + ' ' + (y - 12 * s) + ' L' + (x - 2 * s) + ' ' + (y + 4 * s) + ' M' + (x - 2 * s) + ' ' + (y + 4 * s) + ' L' + (x - 9 * s) + ' ' + (y + 17 * s) + ' M' + (x - 2 * s) + ' ' + (y + 4 * s) + ' L' + (x + 7 * s) + ' ' + (y + 17 * s) + ' M' + (x) + ' ' + (y - 8 * s) + ' L' + (x - 9 * s) + ' ' + (y - 1 * s) + ' M' + x + ' ' + (y - 8 * s) + ' L' + (x + 8 * s) + ' ' + (y - 3 * s) + '"/></g>'; }
+function voiture(x, c){ return '<g fill="' + c + '"><path d="M' + (x - 12) + ' 62 L' + (x - 9) + ' 46 Q' + (x - 8) + ' 42 ' + (x - 4) + ' 42 L' + (x + 4) + ' 42 Q' + (x + 8) + ' 42 ' + (x + 9) + ' 46 L' + (x + 12) + ' 62 Z"/><rect x="' + (x - 14) + '" y="56" width="28" height="12" rx="3"/><rect x="' + (x - 13) + '" y="66" width="6" height="7" rx="2"/><rect x="' + (x + 7) + '" y="66" width="6" height="7" rx="2"/></g><rect x="' + (x - 6) + '" y="46" width="12" height="7" rx="1.5" fill="#fff"/>'; }
+function feu(actif, clignote){
+  var c = { r: actif === 'r' ? '#ef4444' : '#3f3f46', o: actif === 'o' ? '#f59e0b' : '#3f3f46', v: actif === 'v' ? '#22c55e' : '#3f3f46' };
+  return svg('<rect x="30" y="4" width="40" height="92" rx="10" fill="#18181b"/><circle cx="50" cy="22" r="11" fill="' + c.r + '"/><circle cx="50" cy="50" r="11" fill="' + c.o + '"/><circle cx="50" cy="78" r="11" fill="' + c.v + '"/>' + (clignote ? '<g stroke="#f59e0b" stroke-width="3" stroke-linecap="round"><line x1="20" y1="44" x2="12" y2="40"/><line x1="20" y1="56" x2="12" y2="60"/><line x1="80" y1="44" x2="88" y2="40"/><line x1="80" y1="56" x2="88" y2="60"/></g>' : ''));
+}
+function route(ligne){ return svg('<rect x="0" y="0" width="100" height="100" fill="#4b5563"/><rect x="6" y="0" width="4" height="100" fill="#fff"/><rect x="90" y="0" width="4" height="100" fill="#fff"/>' + ligne); }
+
+var D = {
+  /* ---- danger ---- */
+  A1a: [function(){ return tri(fleche('M42 84 L42 64 Q42 50 56 46') + pointe('54,36 66,46 54,56')); }, 'Virage à droite', 'Danger : virage dangereux à droite. Ralentir et serrer à droite.', 'danger'],
+  A1b: [function(){ return tri(fleche('M58 84 L58 64 Q58 50 44 46') + pointe('46,36 34,46 46,56')); }, 'Virage à gauche', 'Danger : virage dangereux à gauche.', 'danger'],
+  A2a: [function(){ return tri('<path d="M16 80 L32 80 Q50 50 68 80 L84 80" fill="none" stroke="' + NO + '" stroke-width="7" stroke-linejoin="round"/>'); }, 'Cassis ou dos-d\'âne', 'Danger : bosse ou ralentisseur. Réduire fortement la vitesse.', 'danger'],
+  A3: [function(){ return tri('<path d="M33 86 L33 72 L43 58 L43 36 M67 86 L67 72 L57 58 L57 36" fill="none" stroke="' + NO + '" stroke-width="6"/>'); }, 'Chaussée rétrécie', 'Danger : la route devient plus étroite. Attention aux véhicules en face.', 'danger'],
+  A4: [function(){ return tri('<rect x="37" y="38" width="26" height="15" rx="4" fill="' + NO + '"/><rect x="38" y="52" width="6" height="5" fill="' + NO + '"/><rect x="56" y="52" width="6" height="5" fill="' + NO + '"/>' + '<path d="M40 62 q-5 6 0 12 q5 6 0 12 M60 62 q-5 6 0 12 q5 6 0 12" fill="none" stroke="' + NO + '" stroke-width="4"/>'); }, 'Chaussée glissante', 'Danger : route glissante (pluie, boue, gravillons). Freiner en douceur.', 'danger'],
+  A13a: [function(){ return tri(pieton(42, 66, 0.95) + pieton(60, 70, 0.75)); }, 'Endroit fréquenté par des enfants', 'Danger : école ou aire de jeux. Ralentir, enfants imprévisibles.', 'danger'],
+  A13b: [function(){ return tri('<g fill="' + NO + '"><rect x="24" y="80" width="10" height="6"/><rect x="38" y="80" width="10" height="6"/><rect x="52" y="80" width="10" height="6"/><rect x="66" y="80" width="10" height="6"/></g>' + pieton(50, 62, 0.95)); }, 'Passage pour piétons', 'Danger : passage piéton. Céder le passage aux piétons engagés.', 'danger'],
+  A14: [function(){ return tri('<rect x="45" y="34" width="10" height="34" rx="3" fill="' + NO + '"/><circle cx="50" cy="79" r="6" fill="' + NO + '"/>'); }, 'Autres dangers', 'Danger dont la nature peut être précisée par un panonceau.', 'danger'],
+  A15a: [function(){ return tri('<g fill="' + NO + '"><rect x="30" y="56" width="34" height="15" rx="6"/><circle cx="68" cy="56" r="7"/><rect x="33" y="68" width="4" height="14"/><rect x="41" y="68" width="4" height="14"/><rect x="52" y="68" width="4" height="14"/><rect x="59" y="68" width="4" height="14"/></g><path d="M65 50 L62 44 M71 50 L75 44" stroke="' + NO + '" stroke-width="3"/>'); }, 'Passage d\'animaux domestiques', 'Danger : troupeaux sur la route. Ralentir, ne pas klaxonner.', 'danger'],
+  A17: [function(){ return tri('<rect x="40" y="34" width="20" height="52" rx="5" fill="' + NO + '"/><circle cx="50" cy="44" r="5" fill="#ef4444"/><circle cx="50" cy="60" r="5" fill="#f59e0b"/><circle cx="50" cy="76" r="5" fill="#22c55e"/>'); }, 'Feux tricolores', 'Annonce une signalisation par feux tricolores.', 'danger'],
+  AK5: [function(){ return tri('<circle cx="44" cy="44" r="5" fill="' + NO + '"/><path d="M44 50 L40 66 L32 80 M40 66 L50 80 M42 55 L58 62 L66 52" fill="none" stroke="' + NO + '" stroke-width="5" stroke-linecap="round"/><path d="M56 84 Q68 66 82 84 Z" fill="' + NO + '"/>', JA); }, 'Travaux', 'Danger temporaire : chantier. Ralentir et suivre les indications.', 'danger'],
+  /* ---- intersection et priorité ---- */
+  AB1: [function(){ return tri('<path d="M33 48 L67 84 M67 48 L33 84" stroke="' + NO + '" stroke-width="9"/>'); }, 'Intersection — priorité à droite', 'Carrefour où s\'applique la priorité à droite.', 'priorite'],
+  AB2: [function(){ return tri('<rect x="45" y="30" width="10" height="56" fill="' + NO + '"/><rect x="28" y="56" width="44" height="6" fill="' + NO + '"/>'); }, 'Intersection — vous êtes prioritaire', 'Les usagers de la route croisée doivent vous céder le passage à cette seule intersection.', 'priorite'],
+  AB25: [function(){ return tri('<g fill="none" stroke="' + NO + '" stroke-width="6"><path d="M38 52 A16 16 0 0 1 62 52"/><path d="M66 62 A16 16 0 0 1 54 82"/><path d="M44 82 A16 16 0 0 1 34 62"/></g><polygon points="62,44 70,54 58,56" fill="' + NO + '"/><polygon points="60,84 50,88 52,77" fill="' + NO + '"/><polygon points="28,64 32,52 40,62" fill="' + NO + '"/>'); }, 'Carrefour à sens giratoire', 'Annonce un rond-point : céder le passage aux véhicules déjà engagés dans l\'anneau.', 'priorite'],
+  AB3a: [function(){ return triInv(); }, 'Cédez le passage', 'Céder le passage aux véhicules de la route abordée ; s\'arrêter si nécessaire.', 'priorite'],
+  AB4: [function(){ return svg('<polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30" fill="' + RO + '" stroke="#fff" stroke-width="4"/><text x="50" y="60" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="26" fill="#fff">STOP</text>'); }, 'Stop', 'Arrêt absolu obligatoire à la limite de la chaussée, puis céder le passage.', 'priorite'],
+  AB6: [function(){ return svg('<rect x="17" y="17" width="66" height="66" transform="rotate(45 50 50)" fill="#fff" stroke="#333" stroke-width="2"/><rect x="27" y="27" width="46" height="46" transform="rotate(45 50 50)" fill="' + JA + '"/>'); }, 'Route prioritaire', 'Vous êtes prioritaire aux intersections de cette route.', 'priorite'],
+  AB7: [function(){ return svg('<rect x="17" y="17" width="66" height="66" transform="rotate(45 50 50)" fill="#fff" stroke="#333" stroke-width="2"/><rect x="27" y="27" width="46" height="46" transform="rotate(45 50 50)" fill="' + JA + '"/><line x1="20" y1="80" x2="80" y2="20" stroke="' + NO + '" stroke-width="7"/>'); }, 'Fin de route prioritaire', 'Fin du caractère prioritaire : les règles normales (priorité à droite) s\'appliquent.', 'priorite'],
+  /* ---- interdiction ---- */
+  B0: [function(){ return rond(''); }, 'Circulation interdite', 'Interdit à tout véhicule dans les deux sens.', 'interdiction'],
+  B1: [function(){ return svg('<circle cx="50" cy="50" r="46" fill="' + RO + '"/><rect x="18" y="42" width="64" height="16" fill="#fff"/>'); }, 'Sens interdit', 'Interdit d\'entrer : sens interdit à tout véhicule.', 'interdiction'],
+  B2a: [function(){ return rond(fleche('M58 76 L58 50 Q58 38 46 38 L36 38', NO) + pointe('38,28 26,38 38,48') + barre()); }, 'Interdiction de tourner à gauche', 'Tourner à gauche à la prochaine intersection est interdit.', 'interdiction'],
+  B2c: [function(){ return rond(fleche('M62 76 L62 44 Q62 30 50 30 Q38 30 38 44 L38 58', NO) + pointe('28,56 38,70 48,56') + barre()); }, 'Demi-tour interdit', 'Interdiction de faire demi-tour jusqu\'à la prochaine intersection.', 'interdiction'],
+  B3: [function(){ return rond(voiture(35, RO) + voiture(65, NO)); }, 'Interdiction de dépasser', 'Interdiction de dépasser les véhicules à moteur (sauf deux-roues).', 'interdiction'],
+  B6a1: [function(){ return rondBleuRouge('<line x1="21" y1="21" x2="79" y2="79" stroke="' + RO + '" stroke-width="10"/>'); }, 'Stationnement interdit', 'Stationnement interdit ; l\'arrêt bref reste autorisé.', 'interdiction'],
+  B6d: [function(){ return rondBleuRouge('<line x1="21" y1="21" x2="79" y2="79" stroke="' + RO + '" stroke-width="10"/><line x1="79" y1="21" x2="21" y2="79" stroke="' + RO + '" stroke-width="10"/>'); }, 'Arrêt et stationnement interdits', 'Ni arrêt ni stationnement.', 'interdiction'],
+  B16: [function(){ return rond('<path d="M30 44 L44 44 L66 32 L66 68 L44 56 L30 56 Z" fill="' + NO + '"/>' + barre()); }, 'Signaux sonores interdits', 'L\'usage du klaxon est interdit (sauf danger immédiat).', 'interdiction'],
+  B31: [function(){ return svg('<circle cx="50" cy="50" r="44" fill="#fff" stroke="#333" stroke-width="3"/><g stroke="#555" stroke-width="3"><line x1="24" y1="70" x2="70" y2="24"/><line x1="30" y1="76" x2="76" y2="30"/><line x1="36" y1="82" x2="82" y2="36"/></g>'); }, 'Fin de toutes les interdictions', 'Fin des interdictions signalées précédemment (vitesse, dépassement…).', 'interdiction'],
+  /* ---- obligation ---- */
+  B21c1: [function(){ return rondBleu(fleche('M50 82 L50 34', '#fff') + pointe('36,40 50,20 64,40', '#fff')); }, 'Direction obligatoire : tout droit', 'Obligation de continuer tout droit.', 'obligation'],
+  'B21-1': [function(){ return rondBleu(fleche('M42 82 L42 56 Q42 44 56 44 L62 44', '#fff') + pointe('60,30 78,44 60,58', '#fff')); }, 'Obligation de tourner à droite', 'Obligation de tourner à droite à la prochaine intersection.', 'obligation'],
+  B21a1: [function(){ return rondBleu(fleche('M34 34 L62 62', '#fff') + pointe('70,50 72,72 50,70', '#fff')); }, 'Contournement obligatoire par la droite', 'Passer obligatoirement à droite de l\'obstacle ou du terre-plein.', 'obligation'],
+  B22a: [function(){ return rondBleu('<g fill="none" stroke="#fff" stroke-width="4"><circle cx="32" cy="62" r="11"/><circle cx="68" cy="62" r="11"/><path d="M32 62 L44 44 L60 44 L68 62 M44 44 L52 62 L60 44 M40 38 L48 38"/></g>'); }, 'Piste cyclable obligatoire', 'Voie réservée et obligatoire pour les cycles.', 'obligation'],
+  B22b: [function(){ return rondBleu(pieton(50, 58, 1.2, '#fff')); }, 'Chemin obligatoire pour piétons', 'Passage réservé aux piétons.', 'obligation'],
+  /* ---- indication ---- */
+  C1a: [function(){ return carre('<text x="50" y="72" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="64" fill="#fff">P</text>'); }, 'Parking', 'Lieu aménagé pour le stationnement.', 'indication'],
+  C12: [function(){ return carre(fleche('M50 84 L50 34', '#fff') + pointe('34,40 50,16 66,40', '#fff')); }, 'Sens unique', 'Route à sens unique : la circulation se fait dans le sens de la flèche.', 'indication'],
+  C13a: [function(){ return carre('<rect x="43" y="34" width="14" height="52" fill="#fff"/><rect x="28" y="20" width="44" height="14" fill="' + RO + '"/>'); }, 'Impasse', 'Route sans issue.', 'indication'],
+  C20a: [function(){ return carre('<path d="M50 12 L90 86 L10 86 Z" fill="#fff"/>' + pieton(50, 64, 0.9)); }, 'Passage pour piétons (indication)', 'Indique l\'emplacement exact d\'un passage piéton.', 'indication'],
+  HOP: [function(){ return carre('<text x="50" y="72" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="60" fill="#fff">H</text>'); }, 'Hôpital', 'Hôpital ou centre de santé : éviter le bruit, laisser passer les urgences.', 'indication'],
+  /* ---- feux et marquages ---- */
+  FEU_R: [function(){ return feu('r'); }, 'Feu rouge', 'Arrêt absolu avant la ligne d\'arrêt.', 'feux'],
+  FEU_O: [function(){ return feu('o'); }, 'Feu orange fixe', 'Arrêt, sauf si l\'arrêt est dangereux (trop près pour s\'arrêter en sécurité).', 'feux'],
+  FEU_V: [function(){ return feu('v'); }, 'Feu vert', 'Passage autorisé, en cédant le passage aux piétons et sans bloquer le carrefour.', 'feux'],
+  FEU_OC: [function(){ return feu('o', true); }, 'Feu orange clignotant', 'Prudence : carrefour sans feux actifs, appliquer les règles de priorité.', 'feux'],
+  LC: [function(){ return route('<rect x="47" y="0" width="6" height="100" fill="#fff"/>'); }, 'Ligne continue', 'Interdit de la franchir ou de la chevaucher.', 'marquage'],
+  LD: [function(){ return route('<g fill="#fff"><rect x="47" y="4" width="6" height="20"/><rect x="47" y="40" width="6" height="20"/><rect x="47" y="76" width="6" height="20"/></g>'); }, 'Ligne discontinue', 'Peut être franchie pour dépasser ou tourner, si la manœuvre est sans danger.', 'marquage'],
+  LM: [function(){ return route('<rect x="40" y="0" width="5" height="100" fill="#fff"/><g fill="#fff"><rect x="55" y="4" width="5" height="20"/><rect x="55" y="40" width="5" height="20"/><rect x="55" y="76" width="5" height="20"/></g>'); }, 'Ligne mixte', 'Franchissable seulement du côté de la ligne discontinue.', 'marquage']
+};
+
+/* limitation de vitesse : B14-30, B14-50, B14-90… (valeur lue dans le code) */
+function vitesse(code){ var v = String(code).split('-')[1] || '50'; return rond('<text x="50" y="63" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="' + (v.length > 2 ? 30 : 38) + '" fill="' + NO + '">' + v + '</text>'); }
+
+EL_CONTENU.visuel = function(code){
+  if(/^B14-/.test(code)) return vitesse(code);
+  var d = D[code]; return d ? d[0]() : '';
+};
+EL_CONTENU.panneauInfo = function(code){
+  if(/^B14-/.test(code)){ var v = code.split('-')[1]; return { nom: 'Limitation à ' + v + ' km/h', sens: 'Vitesse maximale autorisée : ' + v + ' km/h jusqu\'à la prochaine intersection ou au panneau de fin.', cat: 'interdiction' }; }
+  var d = D[code]; return d ? { nom: d[1], sens: d[2], cat: d[3] } : { nom: code, sens: '' };
+};
+EL_CONTENU.codesPanneaux = Object.keys(D);
+})();
+
+/* =====================================================================
+   PROGRAMME D'AUTO-ÉCOLE — Code de la route et conduite
+   Niveau 1 : bases et signalisation · Niveau 2 : circuler · Niveau 3 :
+   conduite sûre et responsable · Niveau 4 : examen blanc final.
+   Les valeurs réglementaires chiffrées sont regroupées dans AE_V :
+   le centre peut les ajuster à la réglementation guinéenne en vigueur.
+   ===================================================================== */
+var AE_V = window.AE_V = { agglo: 50, route: 90, voieRapide: 110 };
+function AD(t, x, v, ex){ return { t: t, x: x || [], v: v, ex: (ex || []).map(function(e){ return { en: e, fr: '' }; }) }; }
+function AQ(q, choix, r, expl, v){ return { q: q, choix: choix, r: r, expl: expl, v: v }; }
+function AT(phrase, r, aide){ return { phrase: phrase, r: r, aide: aide }; }
+function AP(t, x, v){ return { t: t, x: x, v: v }; }
+function NIVEAU_AE(id, titre, desc, lecons, test){ EL_CONTENU.niveaux.push({ id: id, titre: titre, desc: desc, lecons: lecons, test: test || { titre: 'Test de fin de niveau ' + id, nb: 20, secondes: 30 } }); }
+
+/* ============================ NIVEAU 1 ============================ */
+NIVEAU_AE('N1', 'Niveau 1 — Bases et signalisation', 'Connaître la route, ses usagers, les documents du conducteur et toute la signalisation : panneaux, feux et marquages.', [
+{ id: 'AE1-1', titre: 'La route et ses usagers', sousTitre: 'Vocabulaire de la route, usagers, documents et permis',
+  objectifs: ['Nommer les parties de la route', 'Identifier les usagers vulnérables', 'Connaître les documents obligatoires'],
+  diapos: [
+    AD('Bienvenue dans votre formation au code de la route', ['Le code de la route est l\'ensemble des règles qui permettent à tous les usagers de partager la route en sécurité.', 'Chaque module comporte une leçon animée, une fiche de points clés et des exercices notés.']),
+    AD('Les parties de la route', ['La chaussée est la partie réservée à la circulation des véhicules. Elle est divisée en voies.', 'L\'accotement borde la chaussée hors agglomération ; le trottoir est réservé aux piétons en ville.'], 'LD'),
+    AD('Les usagers de la route', ['Piétons, cyclistes, motocyclistes, automobilistes, conducteurs de camions et de transports en commun, charrettes et animaux.', 'Les piétons, les enfants, les personnes âgées et les deux-roues sont les usagers les plus vulnérables : on leur doit une attention particulière.'], 'A13a'),
+    AD('Les documents obligatoires', ['Pour conduire, vous devez avoir sur vous : le permis de conduire de la bonne catégorie, la carte grise du véhicule, l\'attestation d\'assurance et le certificat de visite technique en cours de validité.'], null, ['Permis', 'Carte grise', 'Assurance', 'Visite technique']),
+    AD('Les catégories de permis', ['Catégorie A : motocyclettes. Catégorie B : voitures et camionnettes légères. Catégorie C : poids lourds. Catégorie D : transport de personnes. Catégorie E : véhicules avec remorque lourde.'])
+  ],
+  points: [
+    AP('Chaussée', 'Partie de la route où roulent les véhicules ; elle peut comporter plusieurs voies.', 'LD'),
+    AP('Accotement et trottoir', 'L\'accotement (hors ville) et le trottoir (en ville) ne sont pas faits pour rouler.'),
+    AP('Usagers vulnérables', 'Piétons, enfants, personnes âgées, cyclistes et motocyclistes : ralentir et leur laisser de l\'espace.', 'A13a'),
+    AP('Documents à bord', 'Permis, carte grise, assurance et visite technique valides doivent pouvoir être présentés à tout contrôle.'),
+    AP('Assurance obligatoire', 'Rouler sans assurance est interdit : en cas d\'accident, les victimes doivent être indemnisées.'),
+    AP('Bon état du véhicule', 'Le conducteur est responsable de l\'état de son véhicule : freins, pneus, éclairage, rétroviseurs.')
+  ],
+  panneaux: ['A13a', 'A13b', 'C20a', 'A15a'],
+  lecture: { titre: 'Situation : premier contrôle routier', texte: 'Fanta vient d\'obtenir son permis B. Sur la route de Coyah, un agent lui fait signe de s\'arrêter. Elle se range sur le côté, coupe le moteur et présente son permis, la carte grise et l\'attestation d\'assurance. L\'agent lui demande aussi le certificat de visite technique : Fanta l\'avait laissé à la maison. L\'agent lui rappelle que ce document doit toujours se trouver dans le véhicule.',
+    questions: [AQ('Quel document Fanta n\'avait-elle pas ?', ['Le permis', 'L\'assurance', 'Le certificat de visite technique'], 2), AQ('Que doit faire un conducteur à qui un agent fait signe de s\'arrêter ?', ['Accélérer', 'Se ranger en sécurité et s\'arrêter', 'Klaxonner'], 1), AQ('Le permis de Fanta lui permet de conduire :', ['un camion', 'une voiture', 'un bus'], 1)] },
+  qcm: [
+    AQ('La partie de la route réservée à la circulation des véhicules s\'appelle :', ['le trottoir', 'la chaussée', 'l\'accotement'], 1),
+    AQ('Le trottoir est réservé :', ['aux motos', 'aux piétons', 'au stationnement'], 1),
+    AQ('Lequel de ces usagers est le plus vulnérable ?', ['Le conducteur de camion', 'Le piéton', 'Le conducteur de bus'], 1),
+    AQ('Pour conduire une voiture, il faut le permis de catégorie :', ['A', 'B', 'C'], 1),
+    AQ('Pour conduire une moto, il faut le permis de catégorie :', ['A', 'B', 'D'], 0),
+    AQ('Quel document prouve que votre véhicule est assuré ?', ['La carte grise', 'L\'attestation d\'assurance', 'Le permis'], 1),
+    AQ('La carte grise est :', ['le certificat d\'immatriculation du véhicule', 'le permis de conduire', 'une amende'], 0),
+    AQ('Ce panneau annonce :', ['une école ou des enfants', 'un parc', 'un hôpital'], 0, 'Triangle rouge = danger ; les deux enfants indiquent un endroit fréquenté par des enfants.', 'A13a'),
+    AQ('Ce panneau signale :', ['une église', 'un passage pour piétons', 'un arrêt de bus'], 1, null, 'A13b'),
+    AQ('Devant un troupeau sur la route, vous :', ['klaxonnez fort', 'ralentissez et passez calmement', 'accélérez pour passer vite'], 1, 'Le klaxon peut affoler les animaux.', 'A15a'),
+    AQ('Qui est responsable du bon état du véhicule ?', ['Le garagiste', 'Le conducteur', 'L\'assureur'], 1),
+    AQ('Un panneau triangulaire à bord rouge indique :', ['une obligation', 'un danger', 'une indication'], 1)
+  ],
+  trous: [AT('Les piétons marchent sur le ___.', [['trottoir']]), AT('Le permis de catégorie ___ permet de conduire une voiture.', [['B']]), AT('L\'attestation d\'___ est obligatoire pour circuler.', [['assurance']])]
+},
+{ id: 'AE1-2', titre: 'Les panneaux de danger', sousTitre: 'Triangles à bord rouge : anticiper et ralentir',
+  objectifs: ['Reconnaître la forme des panneaux de danger', 'Identifier chaque danger annoncé', 'Adopter le bon comportement'],
+  diapos: [
+    AD('La forme des panneaux de danger', ['Les panneaux de danger sont des triangles, pointe en haut, avec un bord rouge et un fond blanc.', 'Ils annoncent un danger situé environ 150 mètres plus loin hors agglomération et 50 mètres en ville.'], 'A14'),
+    AD('Les virages', ['Ces panneaux annoncent un virage dangereux. Il faut ralentir avant le virage, pas pendant, et rester bien à droite.'], 'A1a'),
+    AD('Le profil de la route', ['Le cassis ou dos-d\'âne impose de réduire fortement la vitesse. La chaussée rétrécie demande d\'être prêt à laisser passer le véhicule en face.'], 'A2a'),
+    AD('Chaussée glissante et travaux', ['Après la pluie, la boue ou le gravier rendent la route glissante : freinez doucement et augmentez les distances.', 'Le panneau de travaux est jaune : le danger est temporaire.'], 'A4'),
+    AD('Piétons, enfants et animaux', ['Près des écoles et des marchés, ralentissez fortement : un enfant peut traverser sans regarder.', 'Devant des animaux, ne klaxonnez pas et passez lentement.'], 'A13b'),
+    AD('Les feux et les autres dangers', ['Le panneau feux tricolores annonce des feux. Le point d\'exclamation signale un autre danger, souvent précisé par un panonceau.'], 'A17')
+  ],
+  points: [
+    AP('Forme et couleurs', 'Triangle pointe en haut, bord rouge : danger à 150 m hors agglomération, 50 m en agglomération.', 'A14'),
+    AP('Virage', 'Ralentir avant d\'entrer dans le virage et serrer à droite.', 'A1a'),
+    AP('Cassis / dos-d\'âne', 'Réduire fortement la vitesse pour ne pas perdre le contrôle.', 'A2a'),
+    AP('Chaussée rétrécie', 'Se préparer à céder le passage ; ne pas dépasser.', 'A3'),
+    AP('Chaussée glissante', 'Vitesse réduite, freinage doux, distances augmentées.', 'A4'),
+    AP('Enfants / piétons', 'Ralentir et être prêt à s\'arrêter.', 'A13b'),
+    AP('Travaux', 'Panneau jaune : danger temporaire, suivre les indications du chantier.', 'AK5')
+  ],
+  panneaux: ['A1a', 'A1b', 'A2a', 'A3', 'A4', 'A13a', 'A13b', 'A14', 'A15a', 'A17', 'AK5'],
+  lecture: { titre: 'Situation : la route de Mamou après l\'averse', texte: 'Il vient de pleuvoir. Mamadou roule à 80 km/h sur une route de campagne. Il aperçoit un triangle rouge représentant une voiture qui dérape, puis, un peu plus loin, un panneau de virage à gauche. Il lâche l\'accélérateur, freine doucement en ligne droite avant le virage et aborde la courbe à allure modérée, bien à droite.',
+    questions: [AQ('Quel premier danger Mamadou a-t-il vu ?', ['Une chaussée glissante', 'Des travaux', 'Un passage d\'animaux'], 0, null, 'A4'), AQ('Où Mamadou a-t-il freiné ?', ['Dans le virage', 'En ligne droite avant le virage', 'Après le virage'], 1), AQ('Pourquoi la route était-elle dangereuse ?', ['Il faisait nuit', 'Il venait de pleuvoir', 'Il y avait un marché'], 1)] },
+  qcm: [
+    AQ('Ce panneau signale :', ['un virage à droite', 'une obligation de tourner à droite', 'une route prioritaire'], 0, null, 'A1a'),
+    AQ('Ce panneau signale :', ['un virage à gauche', 'un sens interdit', 'une intersection'], 0, null, 'A1b'),
+    AQ('Ce panneau annonce :', ['un pont', 'un cassis ou dos-d\'âne', 'une montée'], 1, null, 'A2a'),
+    AQ('Ce panneau annonce :', ['une chaussée rétrécie', 'une route à deux voies', 'un pont étroit seulement'], 0, null, 'A3'),
+    AQ('Ce panneau annonce :', ['une piste de rallye', 'une chaussée glissante', 'un garage'], 1, null, 'A4'),
+    AQ('Ce panneau jaune signale :', ['des travaux', 'un parc', 'une ferme'], 0, 'Le fond jaune indique un danger temporaire.', 'AK5'),
+    AQ('Ce panneau annonce :', ['des feux tricolores', 'un parking', 'une station-service'], 0, null, 'A17'),
+    AQ('Ce panneau signale :', ['un autre danger', 'une interdiction', 'un hôpital'], 0, null, 'A14'),
+    AQ('Hors agglomération, un panneau de danger est placé à environ :', ['10 m du danger', '150 m du danger', '1 km du danger'], 1),
+    AQ('Avant un virage dangereux, il faut freiner :', ['dans le virage', 'avant le virage, en ligne droite', 'jamais'], 1, 'Freiner dans un virage peut faire perdre l\'adhérence.'),
+    AQ('Sur une chaussée glissante, vous devez :', ['freiner fort', 'augmenter les distances et freiner en douceur', 'rouler au milieu'], 1),
+    AQ('Près d\'une école, à la sortie des classes, vous :', ['klaxonnez pour prévenir', 'ralentissez fortement', 'gardez votre vitesse'], 1, null, 'A13a')
+  ],
+  trous: [AT('Les panneaux de danger ont la forme d\'un ___.', [['triangle']]), AT('Le panneau travaux a un fond ___.', [['jaune']]), AT('En agglomération, le panneau de danger est placé à environ ___ mètres.', [['50', 'cinquante']])]
+},
+{ id: 'AE1-3', titre: 'Interdictions et obligations', sousTitre: 'Panneaux ronds : rouges pour interdire, bleus pour obliger',
+  objectifs: ['Distinguer interdiction et obligation', 'Connaître les principaux panneaux ronds', 'Savoir où finit une interdiction'],
+  diapos: [
+    AD('Les panneaux ronds', ['Un panneau rond à bord rouge interdit. Un panneau rond à fond bleu oblige.', 'Leur effet commence à l\'endroit du panneau.'], 'B0'),
+    AD('Les interdictions d\'accès', ['Le sens interdit, rond rouge avec une barre blanche, interdit d\'entrer. La circulation interdite, rond blanc à bord rouge, est fermée à tous les véhicules.'], 'B1'),
+    AD('Les interdictions de manœuvre', ['Interdiction de tourner, de faire demi-tour, de dépasser ou de klaxonner : le symbole barré de rouge indique ce qui est interdit.'], 'B3'),
+    AD('Limitations de vitesse', ['Le chiffre indique la vitesse maximale autorisée en kilomètres par heure. Ce n\'est pas une vitesse conseillée : par mauvais temps, il faut rouler moins vite.'], 'B14-50'),
+    AD('Arrêt et stationnement', ['Fond bleu, bord rouge et une barre : stationnement interdit. Une croix : arrêt et stationnement interdits.'], 'B6d'),
+    AD('Les obligations', ['Fond bleu et symbole blanc : direction obligatoire, contournement par la droite, piste cyclable ou chemin pour piétons obligatoires.'], 'B21c1'),
+    AD('La fin des interdictions', ['Le panneau blanc barré de traits gris met fin aux interdictions signalées. Une limitation de vitesse cesse aussi à la prochaine intersection, sauf rappel.'], 'B31')
+  ],
+  points: [
+    AP('Rond à bord rouge', 'Interdiction, à partir du panneau.', 'B0'),
+    AP('Sens interdit', 'Ne jamais s\'y engager, même en marche arrière.', 'B1'),
+    AP('Interdiction de dépasser', 'Ne pas dépasser les véhicules à moteur autres que les deux-roues.', 'B3'),
+    AP('Limitation de vitesse', 'Vitesse maximale, à adapter aux conditions.', 'B14-50'),
+    AP('Stationnement / arrêt', 'Une barre : stationnement interdit. Une croix : arrêt et stationnement interdits.', 'B6d'),
+    AP('Rond bleu', 'Obligation : suivre la direction ou utiliser la voie indiquée.', 'B21-1'),
+    AP('Fin d\'interdictions', 'Panneau blanc barré de gris.', 'B31')
+  ],
+  panneaux: ['B0', 'B1', 'B2a', 'B2c', 'B3', 'B14-30', 'B14-50', 'B6a1', 'B6d', 'B16', 'B31', 'B21c1', 'B21-1', 'B21a1', 'B22a', 'B22b'],
+  lecture: { titre: 'Situation : le raccourci interdit', texte: 'Pour éviter un embouteillage à Matoto, Ibrahima veut prendre une petite rue. À l\'entrée, il voit un panneau rond rouge avec une barre blanche horizontale. Son passager lui dit : « Vas-y, c\'est juste cent mètres ! » Ibrahima refuse : un véhicule pourrait arriver en face et il serait en faute. Il continue tout droit, puis tourne à droite au carrefour suivant, où un panneau bleu l\'y oblige.',
+    questions: [AQ('Quel panneau était à l\'entrée de la petite rue ?', ['Stationnement interdit', 'Sens interdit', 'Route prioritaire'], 1, null, 'B1'), AQ('Ibrahima avait-il raison de refuser ?', ['Oui, l\'entrée était interdite', 'Non, pour cent mètres c\'est permis', 'Oui, mais seulement de nuit'], 0), AQ('Le panneau bleu du carrefour suivant indiquait :', ['une interdiction', 'une obligation de tourner à droite', 'un danger'], 1, null, 'B21-1')] },
+  qcm: [
+    AQ('Ce panneau signifie :', ['sens interdit', 'stationnement interdit', 'route barrée temporairement'], 0, null, 'B1'),
+    AQ('Ce panneau signifie :', ['circulation interdite à tout véhicule', 'fin d\'interdiction', 'parking'], 0, null, 'B0'),
+    AQ('Ce panneau interdit :', ['de dépasser les véhicules à moteur', 'de stationner', 'aux voitures rouges de circuler'], 0, null, 'B3'),
+    AQ('Ce panneau interdit :', ['de tourner à gauche', 'de tourner à droite', 'de continuer tout droit'], 0, null, 'B2a'),
+    AQ('Ce panneau interdit :', ['le demi-tour', 'la marche arrière', 'le stationnement'], 0, null, 'B2c'),
+    AQ('Ce panneau indique :', ['une vitesse conseillée de 50 km/h', 'une vitesse maximale de 50 km/h', 'une vitesse minimale de 50 km/h'], 1, null, 'B14-50'),
+    AQ('Ce panneau interdit :', ['l\'arrêt et le stationnement', 'seulement le stationnement', 'la circulation'], 1, 'Une seule barre : stationnement interdit, l\'arrêt bref reste permis.', 'B6a1'),
+    AQ('Ce panneau interdit :', ['seulement l\'arrêt', 'l\'arrêt et le stationnement', 'les poids lourds'], 1, null, 'B6d'),
+    AQ('Ce panneau interdit :', ['la musique forte', 'l\'usage du klaxon', 'les camions'], 1, null, 'B16'),
+    AQ('Ce panneau oblige à :', ['tourner à droite', 'tourner à gauche', 'faire demi-tour'], 0, null, 'B21-1'),
+    AQ('Ce panneau signifie :', ['contournement obligatoire par la droite', 'virage à droite', 'sens unique'], 0, null, 'B21a1'),
+    AQ('Ce panneau marque :', ['la fin de toutes les interdictions', 'une route glissante', 'une voie ferrée'], 0, null, 'B31'),
+    AQ('Un panneau rond à fond bleu indique :', ['un danger', 'une obligation', 'une indication de service'], 1)
+  ],
+  trous: [AT('Un panneau rond à bord rouge indique une ___.', [['interdiction']]), AT('Un panneau rond à fond bleu indique une ___.', [['obligation']]), AT('Le chiffre d\'une limitation indique la vitesse ___ autorisée.', [['maximale', 'maximum']])]
+},
+{ id: 'AE1-4', titre: 'Indications, feux et marquages', sousTitre: 'Panneaux carrés, feux tricolores, lignes au sol, agent',
+  objectifs: ['Comprendre les panneaux d\'indication', 'Réagir correctement à chaque feu', 'Lire les marquages au sol et les gestes de l\'agent'],
+  diapos: [
+    AD('Les panneaux d\'indication', ['Les panneaux carrés ou rectangulaires à fond bleu donnent une information : parking, sens unique, impasse, hôpital, passage pour piétons.'], 'C1a'),
+    AD('Le feu rouge et le feu vert', ['Au feu rouge, arrêt absolu avant la ligne d\'arrêt. Au feu vert, on passe, mais en cédant le passage aux piétons qui finissent de traverser et sans bloquer le carrefour.'], 'FEU_R'),
+    AD('Le feu orange', ['Le feu orange fixe impose l\'arrêt, sauf si vous êtes si près que l\'arrêt serait dangereux. Le feu orange clignotant demande la prudence : appliquez les règles de priorité.'], 'FEU_O'),
+    AD('Les lignes continues et discontinues', ['La ligne continue ne doit jamais être franchie ni chevauchée. La ligne discontinue peut être franchie pour dépasser ou tourner, si c\'est sans danger.'], 'LC'),
+    AD('La ligne mixte', ['Une ligne continue doublée d\'une ligne discontinue : vous pouvez la franchir seulement si la ligne discontinue est de votre côté.'], 'LM'),
+    AD('Les gestes de l\'agent', ['Les indications de l\'agent de la circulation priment sur les feux et les panneaux.', 'Bras levé : arrêt pour tous. Bras tendus à l\'horizontale : arrêt pour ceux qui arrivent de face ou de dos, passage pour ceux qui arrivent par les côtés.'])
+  ],
+  points: [
+    AP('Parking', 'Panneau bleu avec un P blanc : stationnement aménagé.', 'C1a'),
+    AP('Sens unique', 'Panneau carré bleu, flèche blanche : tous les véhicules roulent dans ce sens.', 'C12'),
+    AP('Impasse', 'Route sans issue.', 'C13a'),
+    AP('Feu rouge', 'Arrêt absolu avant la ligne.', 'FEU_R'),
+    AP('Feu orange fixe', 'Arrêt, sauf si l\'arrêt est dangereux.', 'FEU_O'),
+    AP('Feu orange clignotant', 'Prudence, appliquer les règles de priorité.', 'FEU_OC'),
+    AP('Ligne continue', 'Interdit de la franchir ou de la chevaucher.', 'LC'),
+    AP('Agent de circulation', 'Ses gestes passent avant les feux et les panneaux.')
+  ],
+  panneaux: ['C1a', 'C12', 'C13a', 'C20a', 'HOP', 'FEU_R', 'FEU_O', 'FEU_V', 'FEU_OC', 'LC', 'LD', 'LM'],
+  lecture: { titre: 'Situation : le carrefour de Bambeto', texte: 'Au carrefour, le feu passe à l\'orange alors qu\'Aïssatou est à vingt mètres de la ligne, à 40 km/h. Elle freine et s\'arrête. Au vert, deux piétons terminent leur traversée : elle attend qu\'ils soient passés. Un peu plus loin, un agent lève le bras : bien que le feu suivant soit vert, Aïssatou s\'arrête, car le geste de l\'agent prime sur le feu.',
+    questions: [AQ('Pourquoi Aïssatou s\'arrête-t-elle à l\'orange ?', ['Elle pouvait s\'arrêter sans danger', 'L\'orange signifie accélérer', 'Elle était en panne'], 0, null, 'FEU_O'), AQ('Au feu vert, que fait-elle ?', ['Elle klaxonne les piétons', 'Elle laisse finir les piétons', 'Elle passe aussitôt'], 1), AQ('Qui a priorité sur le feu vert ?', ['Le geste de l\'agent', 'Le passager', 'Personne'], 0)] },
+  qcm: [
+    AQ('Ce panneau indique :', ['un parking', 'une interdiction de stationner', 'une police'], 0, null, 'C1a'),
+    AQ('Ce panneau carré indique :', ['un sens unique', 'une obligation de tout droit', 'une route prioritaire'], 0, 'Carré bleu = indication : la route est à sens unique.', 'C12'),
+    AQ('Ce panneau indique :', ['une impasse', 'un sens interdit', 'une route fermée par la police'], 0, null, 'C13a'),
+    AQ('Ce feu signifie :', ['arrêt absolu', 'prudence', 'passage autorisé'], 0, null, 'FEU_R'),
+    AQ('Ce feu signifie :', ['accélérer pour passer', 'arrêt, sauf si l\'arrêt est dangereux', 'passage prioritaire'], 1, null, 'FEU_O'),
+    AQ('Ce feu clignotant signifie :', ['arrêt obligatoire', 'prudence, règles de priorité', 'feu en panne : passage libre sans regarder'], 1, null, 'FEU_OC'),
+    AQ('Au feu vert, des piétons terminent leur traversée :', ['je passe', 'je les laisse finir', 'je klaxonne'], 1, null, 'FEU_V'),
+    AQ('Cette ligne peut-elle être franchie pour dépasser ?', ['Oui', 'Non', 'Oui, la nuit seulement'], 1, null, 'LC'),
+    AQ('Cette ligne peut-elle être franchie pour dépasser ?', ['Oui, si c\'est sans danger', 'Jamais', 'Seulement pour les motos'], 0, null, 'LD'),
+    AQ('Un agent lève le bras alors que le feu est vert :', ['je passe', 'je m\'arrête', 'je klaxonne'], 1, 'Les gestes de l\'agent priment sur les feux.'),
+    AQ('Un panneau carré bleu donne :', ['une obligation', 'une indication', 'une interdiction'], 1),
+    AQ('Ce panneau indique :', ['un hôpital', 'un hôtel', 'une halte'], 0, null, 'HOP')
+  ],
+  trous: [AT('Au feu ___, l\'arrêt est absolu.', [['rouge']]), AT('La ligne ___ ne doit jamais être franchie.', [['continue']]), AT('Les gestes de l\'___ passent avant les feux.', [['agent']])],
+  ecriture: { consigne: 'Expliquez avec vos mots la différence entre un panneau de danger, un panneau d\'interdiction, un panneau d\'obligation et un panneau d\'indication (forme, couleurs, exemple de chacun).', min: 50 } }
+]);
+
+/* ============================ NIVEAU 2 ============================ */
+NIVEAU_AE('N2', 'Niveau 2 — Circuler', 'Appliquer les règles de priorité, se placer correctement, croiser, dépasser, maîtriser vitesse et distances, s\'arrêter et stationner.', [
+{ id: 'AE2-1', titre: 'Les règles de priorité', sousTitre: 'Priorité à droite, stop, cédez le passage, giratoire',
+  objectifs: ['Appliquer la priorité à droite', 'Respecter stop et cédez le passage', 'Entrer et sortir d\'un giratoire'],
+  diapos: [
+    AD('La règle de base : la priorité à droite', ['À une intersection sans panneau ni feu, vous devez céder le passage aux véhicules qui arrivent par votre droite.'], 'AB1'),
+    AD('Le stop', ['Au stop, l\'arrêt est obligatoire même si la route paraît libre : arrêtez-vous complètement à la ligne, regardez à gauche, à droite, encore à gauche, puis repartez quand la voie est libre.'], 'AB4'),
+    AD('Le cédez-le-passage', ['Le triangle pointe en bas vous oblige à céder le passage aux véhicules de la route que vous abordez. Vous ne vous arrêtez que si quelqu\'un arrive.'], 'AB3a'),
+    AD('La route prioritaire', ['Le losange jaune indique que vous êtes prioritaire aux intersections. Le même losange barré signale la fin de cette priorité.'], 'AB6'),
+    AD('Le carrefour giratoire', ['À l\'entrée d\'un rond-point, cédez le passage aux véhicules déjà engagés sur l\'anneau. Signalez votre sortie avec le clignotant droit.'], 'AB25'),
+    AD('Les véhicules d\'urgence', ['Ambulances, pompiers et police en intervention, avec gyrophare et sirène, sont toujours prioritaires : facilitez leur passage en vous serrant sur le côté.'])
+  ],
+  points: [
+    AP('Priorité à droite', 'S\'applique à toute intersection sans signalisation.', 'AB1'),
+    AP('Intersection où vous êtes prioritaire', 'Les usagers de la route croisée doivent vous céder le passage, à cette seule intersection.', 'AB2'),
+    AP('Stop', 'Arrêt complet obligatoire, puis céder le passage.', 'AB4'),
+    AP('Cédez le passage', 'Céder le passage ; s\'arrêter seulement si nécessaire.', 'AB3a'),
+    AP('Route prioritaire', 'Prioritaire jusqu\'au panneau de fin.', 'AB6'),
+    AP('Giratoire', 'Céder le passage aux véhicules sur l\'anneau ; clignotant droit pour sortir.', 'AB25'),
+    AP('Véhicules d\'urgence', 'Toujours leur faciliter le passage.')
+  ],
+  panneaux: ['AB1', 'AB2', 'AB3a', 'AB4', 'AB6', 'AB7', 'AB25'],
+  lecture: { titre: 'Situation : le carrefour sans panneau', texte: 'Dans un quartier de Kindia, Sékou arrive à un carrefour sans panneau ni feu. Une moto arrive par sa droite, un taxi par sa gauche. Sékou ralentit et laisse passer la moto. Le taxi, lui, doit lui céder le passage. Quelques minutes plus tard, Sékou entend une sirène derrière lui : il met son clignotant et se range à droite pour laisser passer l\'ambulance.',
+    questions: [AQ('À qui Sékou devait-il céder le passage ?', ['Au taxi venant de gauche', 'À la moto venant de droite', 'À personne'], 1), AQ('Quelle règle s\'appliquait ?', ['La priorité à droite', 'Le stop', 'La route prioritaire'], 0, null, 'AB1'), AQ('Que fait-il pour l\'ambulance ?', ['Il accélère', 'Il se range pour la laisser passer', 'Il s\'arrête au milieu'], 1)] },
+  qcm: [
+    AQ('À ce panneau, vous devez :', ['céder le passage à droite', 'passer en priorité', 'vous arrêter obligatoirement'], 0, null, 'AB1'),
+    AQ('Ce panneau signifie :', ['vous êtes prioritaire à la prochaine intersection', 'route barrée', 'hôpital'], 0, null, 'AB2'),
+    AQ('À ce panneau, l\'arrêt est :', ['obligatoire, même si la route est libre', 'obligatoire seulement si un véhicule arrive', 'conseillé'], 0, null, 'AB4'),
+    AQ('À ce panneau, vous :', ['cédez le passage, sans arrêt obligatoire si la voie est libre', 'vous arrêtez toujours', 'êtes prioritaire'], 0, null, 'AB3a'),
+    AQ('Ce panneau indique :', ['une route prioritaire', 'un danger', 'un péage'], 0, null, 'AB6'),
+    AQ('Ce panneau indique :', ['la fin de la route prioritaire', 'une interdiction de dépasser', 'une route en travaux'], 0, null, 'AB7'),
+    AQ('À l\'entrée d\'un giratoire, je cède le passage :', ['aux véhicules sur l\'anneau', 'à ceux qui veulent entrer après moi', 'à personne'], 0, null, 'AB25'),
+    AQ('Pour sortir d\'un giratoire, j\'utilise :', ['le clignotant gauche', 'le clignotant droit', 'le klaxon'], 1),
+    AQ('Une ambulance arrive avec sirène et gyrophare :', ['je garde ma place', 'je facilite son passage', 'je la suis de près'], 1),
+    AQ('À une intersection sans panneau, un véhicule arrive à ma gauche :', ['je dois lui céder le passage', 'il doit me céder le passage', 'le plus rapide passe'], 1),
+    AQ('Au stop, après l\'arrêt, je regarde :', ['seulement à droite', 'à gauche, à droite, puis encore à gauche', 'seulement dans le rétroviseur'], 1),
+    AQ('Le feu tricolore et un panneau de priorité se contredisent (feu en marche) :', ['le panneau prime', 'le feu prime', 'je choisis'], 1, 'Ordre : agent > feux > panneaux > règles générales.')
+  ],
+  trous: [AT('Sans panneau, la priorité est à ___.', [['droite']]), AT('Au ___, l\'arrêt est obligatoire.', [['stop']]), AT('Dans un giratoire, on cède le passage aux véhicules déjà sur l\'___.', [['anneau']])]
+},
+{ id: 'AE2-2', titre: 'Position, croisement et dépassement', sousTitre: 'Rouler à droite, croiser, dépasser en sécurité',
+  objectifs: ['Choisir la bonne position sur la chaussée', 'Croiser sur une route étroite', 'Dépasser sans danger'],
+  diapos: [
+    AD('Rouler à droite', ['On circule sur la partie droite de la chaussée. Sur une route à plusieurs voies, on utilise la voie la plus à droite et on ne change de voie que pour dépasser ou tourner.'], 'LD'),
+    AD('Le croisement', ['Pour croiser un véhicule venant en face, serrez à droite et réduisez la vitesse. Sur une route étroite ou rétrécie, celui qui a l\'obstacle de son côté s\'arrête.'], 'A3'),
+    AD('Avant de dépasser', ['Vérifiez : que la visibilité est suffisante, que la ligne est discontinue, qu\'aucun véhicule n\'arrive en face, qu\'on ne vous dépasse pas déjà, et que vous pourrez vous rabattre sans gêner.'], 'LD'),
+    AD('Le dépassement en trois temps', ['Contrôler les rétroviseurs et l\'angle mort, mettre le clignotant gauche, déboîter et dépasser rapidement en laissant un espace latéral suffisant, puis clignotant droit et se rabattre quand le véhicule dépassé apparaît dans le rétroviseur intérieur.']),
+    AD('Les interdictions de dépasser', ['Il est interdit de dépasser : en haut d\'une côte, dans un virage sans visibilité, sur un passage pour piétons, à une intersection non prioritaire, et là où le panneau ou la ligne continue l\'interdit.'], 'B3'),
+    AD('Dépasser un deux-roues ou un piéton', ['Laissez au moins un mètre en ville et un mètre et demi hors agglomération entre vous et le cycliste, le motocycliste ou le piéton.'])
+  ],
+  points: [
+    AP('Position', 'Rouler à droite ; voie de droite par défaut.'),
+    AP('Croisement', 'Serrer à droite et ralentir ; celui qui a l\'obstacle s\'arrête.', 'A3'),
+    AP('Dépassement : avant', 'Visibilité, ligne discontinue, voie libre en face, rétroviseurs et angle mort.', 'LD'),
+    AP('Dépassement : pendant', 'Clignotant, déboîter, dépasser vite avec un espace latéral suffisant.'),
+    AP('Dépassement : après', 'Clignotant droit, se rabattre quand le véhicule apparaît dans le rétroviseur intérieur.'),
+    AP('Interdit de dépasser', 'Sommet de côte, virage sans visibilité, passage piéton, intersection, ligne continue, panneau.', 'B3'),
+    AP('Être dépassé', 'Serrer à droite et ne pas accélérer.')
+  ],
+  panneaux: ['B3', 'B31', 'LC', 'LD', 'LM', 'A3'],
+  lecture: { titre: 'Situation : le camion lent', texte: 'Sur la nationale, Kadiatou suit un camion chargé qui roule à 40 km/h. La route monte et la ligne est continue. Son passager s\'impatiente. Kadiatou attend le sommet de la côte et la ligne discontinue. Elle vérifie qu\'aucun véhicule n\'arrive en face, regarde dans son rétroviseur et son angle mort, met son clignotant gauche, dépasse franchement puis se rabat quand elle voit le camion dans son rétroviseur intérieur.',
+    questions: [AQ('Pourquoi Kadiatou ne dépasse-t-elle pas dans la montée ?', ['Ligne continue et pas de visibilité', 'Le camion est trop rapide', 'Elle n\'a pas de clignotant'], 0, null, 'LC'), AQ('Quand se rabat-elle ?', ['Dès qu\'elle arrive à la hauteur du camion', 'Quand elle voit le camion dans son rétroviseur intérieur', 'Au prochain village'], 1), AQ('Quel clignotant utilise-t-elle pour déboîter ?', ['Gauche', 'Droit', 'Aucun'], 0)] },
+  qcm: [
+    AQ('Sur une route à deux voies dans le même sens, je roule normalement :', ['sur la voie de gauche', 'sur la voie de droite', 'au milieu'], 1),
+    AQ('Pour croiser sur une route étroite, je :', ['serre à droite et ralentis', 'roule au milieu', 'klaxonne et accélère'], 0),
+    AQ('Un obstacle est de mon côté de la chaussée, un véhicule arrive en face :', ['je passe en premier', 'je m\'arrête pour le laisser passer', 'il doit s\'arrêter'], 1),
+    AQ('Je peux dépasser en franchissant cette ligne :', ['oui, si c\'est sans danger', 'non', 'oui, en klaxonnant'], 0, null, 'LD'),
+    AQ('Je peux dépasser en franchissant cette ligne :', ['oui', 'non', 'oui, pour un camion lent'], 1, null, 'LC'),
+    AQ('Avant de déboîter pour dépasser, je contrôle :', ['seulement devant', 'rétroviseurs et angle mort', 'la radio'], 1),
+    AQ('Dépasser en haut d\'une côte sans visibilité est :', ['autorisé', 'interdit', 'conseillé'], 1),
+    AQ('Pour dépasser un cycliste hors agglomération, je laisse au moins :', ['50 cm', '1,5 m', '5 m'], 1),
+    AQ('Je me rabats après un dépassement quand :', ['je suis à sa hauteur', 'je vois le véhicule dépassé dans le rétroviseur intérieur', 'il klaxonne'], 1),
+    AQ('Quand on me dépasse, je :', ['accélère', 'serre à droite et maintiens ma vitesse', 'freine brusquement'], 1),
+    AQ('Ce panneau interdit de dépasser :', ['les véhicules à moteur (sauf deux-roues)', 'les piétons', 'les vélos uniquement'], 0, null, 'B3'),
+    AQ('Dépasser sur un passage pour piétons est :', ['autorisé si personne ne traverse', 'interdit', 'autorisé en ville'], 1)
+  ],
+  trous: [AT('Pour déboîter, j\'utilise le clignotant ___.', [['gauche']]), AT('Avant de dépasser, je vérifie l\'angle ___.', [['mort']]), AT('Je circule sur la partie ___ de la chaussée.', [['droite']])]
+},
+{ id: 'AE2-3', titre: 'Vitesse et distances', sousTitre: 'Adapter sa vitesse, distance d\'arrêt, distance de sécurité',
+  objectifs: ['Connaître les limitations et adapter sa vitesse', 'Calculer une distance d\'arrêt', 'Garder une distance de sécurité'],
+  diapos: [
+    AD('Les limitations de vitesse', ['Sauf panneau contraire, la vitesse est généralement limitée à ' + AE_V.agglo + ' km/h en agglomération et à ' + AE_V.route + ' km/h sur route. Votre moniteur vous précise les valeurs en vigueur.', 'Ce sont des maxima : la vitesse doit toujours être adaptée.'], 'B14-' + AE_V.agglo),
+    AD('Adapter sa vitesse', ['Pluie, nuit, brouillard, route dégradée, piétons, marché, sortie d\'école, véhicule chargé : dans toutes ces situations, roulez moins vite que la limite.'], 'A4'),
+    AD('Le temps de réaction', ['Entre le moment où vous voyez un danger et le moment où vous freinez, il s\'écoule environ une seconde. Pendant cette seconde, la voiture continue à rouler.', 'Calcul simple : distance de réaction ≈ (vitesse ÷ 10) × 3. À 50 km/h, environ 15 mètres.']),
+    AD('La distance de freinage', ['Sur route sèche, la distance de freinage ≈ (vitesse ÷ 10) au carré. À 50 km/h : 25 mètres. À 90 km/h : 81 mètres.', 'Sur route mouillée, elle augmente d\'environ la moitié.']),
+    AD('La distance d\'arrêt', ['Distance d\'arrêt = distance de réaction + distance de freinage. À 50 km/h : environ 40 mètres. À 90 km/h : plus de 100 mètres !', 'Quand la vitesse double, la distance de freinage est multipliée par quatre.']),
+    AD('La distance de sécurité', ['Gardez au moins deux secondes avec le véhicule qui vous précède : quand il passe un repère, comptez « un, deux » ; vous ne devez pas atteindre le repère avant la fin.', 'Par temps de pluie, gardez au moins trois secondes.'])
+  ],
+  points: [
+    AP('Limitations', 'Valeurs maximales : ' + AE_V.agglo + ' km/h en ville et ' + AE_V.route + ' km/h sur route sauf panneau (à confirmer par le moniteur).', 'B14-' + AE_V.agglo),
+    AP('Adapter sa vitesse', 'Toujours rester maître de son véhicule : visibilité, météo, état de la route, usagers.'),
+    AP('Réaction', '≈ 1 seconde ; distance ≈ (V/10) × 3.'),
+    AP('Freinage', 'Sol sec ≈ (V/10)² ; sol mouillé ≈ × 1,5.'),
+    AP('Arrêt', 'Réaction + freinage : ≈ 40 m à 50 km/h, ≈ 108 m à 90 km/h.'),
+    AP('Sécurité', '2 secondes minimum, 3 secondes sous la pluie.')
+  ],
+  panneaux: ['B14-30', 'B14-' + AE_V.agglo, 'B14-' + AE_V.route, 'B31', 'A4'],
+  lecture: { titre: 'Situation : le chien sur la route', texte: 'Alpha roule à 90 km/h sur une route sèche. Un chien surgit à 70 mètres devant lui. Pendant sa seconde de réaction, la voiture parcourt environ 27 mètres ; il lui faudrait ensuite environ 81 mètres pour s\'arrêter. Alpha ne peut pas s\'arrêter à temps : il heurte l\'animal. S\'il avait roulé à 50 km/h, il se serait arrêté en 40 mètres environ.',
+    questions: [AQ('Quelle est la distance d\'arrêt d\'Alpha à 90 km/h ?', ['Environ 27 m', 'Environ 108 m', 'Environ 50 m'], 1), AQ('À 50 km/h, sa distance d\'arrêt aurait été d\'environ :', ['40 m', '90 m', '15 m'], 0), AQ('Quelle leçon tirer de cette situation ?', ['La vitesse augmente fortement la distance d\'arrêt', 'Les chiens sont toujours prioritaires', 'Il faut klaxonner'], 0)] },
+  qcm: [
+    AQ('Ce panneau indique une vitesse :', ['maximale de 30 km/h', 'minimale de 30 km/h', 'conseillée de 30 km/h'], 0, null, 'B14-30'),
+    AQ('Le temps de réaction moyen d\'un conducteur attentif est d\'environ :', ['0,1 seconde', '1 seconde', '5 secondes'], 1),
+    AQ('À 50 km/h, la distance parcourue pendant le temps de réaction est d\'environ :', ['5 m', '15 m', '50 m'], 1),
+    AQ('À 50 km/h sur route sèche, la distance de freinage est d\'environ :', ['10 m', '25 m', '80 m'], 1),
+    AQ('La distance d\'arrêt est égale à :', ['distance de réaction + distance de freinage', 'distance de freinage seule', 'vitesse × 2'], 0),
+    AQ('Quand la vitesse double, la distance de freinage est multipliée par :', ['2', '3', '4'], 2),
+    AQ('Sur route mouillée, la distance de freinage :', ['diminue', 'reste la même', 'augmente'], 2),
+    AQ('La distance de sécurité minimale avec le véhicule qui précède correspond à :', ['1 seconde', '2 secondes', '10 secondes'], 1),
+    AQ('Sous une forte pluie, je garde au moins :', ['2 secondes', '3 secondes', '1 seconde'], 1),
+    AQ('Devant un marché très fréquenté, même si la limite est de ' + AE_V.agglo + ' km/h, je :', ['roule à ' + AE_V.agglo + ' km/h', 'roule nettement moins vite', 'klaxonne en permanence'], 1),
+    AQ('Ce panneau marque :', ['la fin de la limitation précédente', 'une limitation de vitesse', 'un parking'], 0, null, 'B31'),
+    AQ('La vitesse maximale indiquée par un panneau est :', ['une vitesse à atteindre', 'une limite à ne pas dépasser', 'une vitesse conseillée'], 1)
+  ],
+  trous: [AT('Distance d\'arrêt = distance de réaction + distance de ___.', [['freinage']]), AT('La distance de sécurité minimale est de ___ secondes.', [['2', 'deux']]), AT('Le temps de réaction dure environ ___ seconde.', [['1', 'une']])]
+},
+{ id: 'AE2-4', titre: 'Arrêt, stationnement et manœuvres', sousTitre: 'Où s\'arrêter, comment stationner, créneau, demi-tour',
+  objectifs: ['Distinguer arrêt et stationnement', 'Connaître les lieux interdits', 'Réussir les manœuvres de l\'examen'],
+  diapos: [
+    AD('Arrêt ou stationnement ?', ['L\'arrêt est une immobilisation de courte durée, conducteur au volant ou à proximité, pour faire monter ou descendre quelqu\'un ou charger quelque chose. Le stationnement est une immobilisation plus longue, conducteur éloigné.'], 'B6a1'),
+    AD('Où est-il interdit de s\'arrêter ?', ['Sur un passage pour piétons, dans un virage, en haut d\'une côte, sur un pont étroit, à une intersection, devant une sortie de garage ou de pompiers, et partout où un panneau l\'interdit.'], 'B6d'),
+    AD('Bien stationner', ['Garez-vous à droite, dans le sens de la circulation, hors de la chaussée si possible. Coupez le moteur, serrez le frein à main, enclenchez une vitesse et vérifiez avant d\'ouvrir la portière.'], 'C1a'),
+    AD('Le créneau', ['Placez-vous parallèlement à la voiture de devant, à environ 50 centimètres. Reculez lentement, braquez à droite quand votre roue arrière arrive à sa hauteur, puis contre-braquez pour redresser. Regardez sans cesse autour de vous.']),
+    AD('Le demi-tour et la marche arrière', ['Faites demi-tour seulement là où c\'est autorisé, avec une bonne visibilité, en vous aidant si besoin d\'une entrée de cour. La marche arrière se fait lentement, sur une courte distance, en regardant derrière.'], 'B2c'),
+    AD('La nuit et en panne', ['Un véhicule arrêté la nuit doit être éclairé (feux de position). En cas de panne, allumez les feux de détresse, enfilez le gilet et posez le triangle à au moins 30 mètres.'])
+  ],
+  points: [
+    AP('Arrêt', 'Courte durée, conducteur à proximité.', 'B6a1'),
+    AP('Stationnement', 'Plus longue durée, conducteur éloigné.', 'C1a'),
+    AP('Lieux interdits', 'Passage piéton, virage, sommet de côte, pont, intersection, sortie de garage, panneau.', 'B6d'),
+    AP('En stationnant', 'Moteur coupé, frein à main, vitesse engagée, regarder avant d\'ouvrir.'),
+    AP('Créneau', 'Lentement, regarder partout, braquer puis contre-braquer.'),
+    AP('Panne', 'Feux de détresse, gilet, triangle à 30 m au moins.')
+  ],
+  panneaux: ['B6a1', 'B6d', 'C1a', 'B2c', 'C13a'],
+  lecture: { titre: 'Situation : la course rapide', texte: 'Hawa veut acheter du pain. Elle s\'arrête juste après un virage, sur le passage pour piétons, et laisse le moteur tourner. Un camion qui arrive derrière doit freiner brusquement. Un agent lui explique qu\'elle a commis deux fautes : elle aurait dû aller jusqu\'au parking situé cinquante mètres plus loin.',
+    questions: [AQ('Combien de fautes Hawa a-t-elle commises selon l\'agent ?', ['Une', 'Deux', 'Aucune'], 1), AQ('Quelles sont ces fautes ?', ['Arrêt après un virage et sur un passage piéton', 'Moteur trop puissant', 'Vitesse trop basse'], 0), AQ('Qu\'aurait-elle dû faire ?', ['Klaxonner', 'Aller jusqu\'au parking', 'S\'arrêter au milieu'], 1, null, 'C1a')] },
+  qcm: [
+    AQ('Déposer un passager en restant au volant est :', ['un arrêt', 'un stationnement', 'une infraction toujours'], 0),
+    AQ('Ce panneau interdit :', ['le stationnement mais pas l\'arrêt', 'l\'arrêt et le stationnement', 'la circulation'], 0, null, 'B6a1'),
+    AQ('Ce panneau interdit :', ['l\'arrêt et le stationnement', 'seulement le stationnement de nuit', 'les camions'], 0, null, 'B6d'),
+    AQ('Il est interdit de s\'arrêter :', ['sur un passage pour piétons', 'sur un parking', 'le long d\'un trottoir autorisé'], 0),
+    AQ('Avant d\'ouvrir ma portière côté chaussée, je :', ['regarde dans le rétroviseur et derrière', 'ouvre vite', 'klaxonne'], 0),
+    AQ('En stationnement, je laisse le moteur :', ['tourner', 'coupé', 'au ralenti accéléré'], 1),
+    AQ('Pour un créneau, la vitesse doit être :', ['très lente', 'rapide', 'moyenne'], 0),
+    AQ('En cas de panne sur la route, je place le triangle à au moins :', ['5 m', '30 m', '300 m'], 1),
+    AQ('Le demi-tour est interdit à cet endroit :', ['Oui', 'Non'], 0, null, 'B2c'),
+    AQ('La marche arrière doit être :', ['longue et rapide', 'courte et lente', 'interdite partout'], 1),
+    AQ('Un véhicule arrêté la nuit sur une route non éclairée doit avoir :', ['ses feux de position allumés', 'tout éteint', 'ses feux de route'], 0),
+    AQ('S\'arrêter dans un virage est dangereux car :', ['les autres ne vous voient pas à temps', 'c\'est trop large', 'les pneus s\'usent'], 0)
+  ],
+  trous: [AT('Le triangle de présignalisation se place à au moins ___ mètres.', [['30', 'trente']]), AT('En stationnement, je serre le frein à ___.', [['main']]), AT('L\'arrêt est une immobilisation de ___ durée.', [['courte']])],
+  ecriture: { consigne: 'Décrivez étape par étape comment vous abordez un carrefour à sens giratoire puis comment vous en sortez (regards, clignotants, priorité, vitesse).', min: 60 } }
+]);
+
+/* ============================ NIVEAU 3 ============================ */
+NIVEAU_AE('N3', 'Niveau 3 — Conduite sûre et responsable', 'Connaître ses limites (alcool, fatigue, téléphone), conduire dans les conditions difficiles, entretenir son véhicule et réagir en cas d\'accident.', [
+{ id: 'AE3-1', titre: 'Le conducteur', sousTitre: 'Alcool, drogues, médicaments, fatigue, téléphone, ceinture et casque',
+  objectifs: ['Comprendre les effets de l\'alcool et de la fatigue', 'Éliminer les distractions', 'Protéger les occupants'],
+  diapos: [
+    AD('L\'alcool au volant', ['Même en petite quantité, l\'alcool allonge le temps de réaction, rétrécit le champ visuel et donne une fausse confiance.', 'Le café, l\'eau froide ou le sommeil court n\'éliminent pas l\'alcool : seul le temps le fait. La seule règle sûre : zéro alcool avant de conduire.']),
+    AD('Drogues et médicaments', ['Le cannabis et les autres drogues perturbent gravement la conduite. Certains médicaments provoquent de la somnolence : lisez la notice et demandez conseil au pharmacien.']),
+    AD('La fatigue', ['Bâillements, yeux qui piquent, nuque raide, écarts de trajectoire : ce sont des signaux d\'alerte. Arrêtez-vous et reposez-vous. Faites une pause au moins toutes les deux heures.']),
+    AD('Le téléphone', ['Téléphoner, écrire ou lire un message au volant multiplie le risque d\'accident. Arrêtez-vous dans un endroit sûr pour utiliser votre téléphone.']),
+    AD('Ceinture et casque', ['La ceinture de sécurité est obligatoire pour tous les occupants, à l\'avant comme à l\'arrière. Les enfants voyagent dans un siège adapté.', 'À moto, le casque attaché est obligatoire pour le conducteur et le passager.'])
+  ],
+  points: [
+    AP('Alcool', 'Allonge la réaction, réduit la vision ; seul le temps l\'élimine.'),
+    AP('Médicaments', 'Lire la notice : certains endorment.'),
+    AP('Fatigue', 'Pause toutes les 2 heures ; s\'arrêter dès les premiers signes.'),
+    AP('Téléphone', 'Jamais en conduisant ; s\'arrêter en lieu sûr.'),
+    AP('Ceinture', 'Obligatoire pour tous, à l\'avant et à l\'arrière.'),
+    AP('Casque', 'Obligatoire et attaché pour conducteur et passager de moto.')
+  ],
+  lecture: { titre: 'Situation : le retour de cérémonie', texte: 'Après un mariage, Moussa a bu deux bières. Il se sent bien et veut ramener ses cousins à Dubréka. Sa sœur lui propose de prendre un taxi et de récupérer la voiture le lendemain. Moussa hésite puis accepte. Sur la route, ils croisent un accident causé par un conducteur endormi au volant.',
+    questions: [AQ('Pourquoi la sœur de Moussa a-t-elle raison ?', ['L\'alcool réduit les capacités même quand on se sent bien', 'Le taxi est moins cher', 'La voiture était en panne'], 0), AQ('Qu\'est-ce qui élimine l\'alcool du sang ?', ['Le café', 'Le temps', 'L\'eau froide'], 1), AQ('Quelle était la cause de l\'accident croisé ?', ['La fatigue', 'Une crevaison', 'Un animal'], 0)] },
+  qcm: [
+    AQ('L\'alcool :', ['améliore les réflexes', 'allonge le temps de réaction', 'n\'a aucun effet en petite quantité'], 1),
+    AQ('Pour faire baisser l\'alcool dans le sang, il faut :', ['boire un café', 'attendre', 'manger du sucre'], 1),
+    AQ('Un signe de fatigue au volant est :', ['les bâillements répétés', 'une bonne vision', 'la faim'], 0),
+    AQ('Sur un long trajet, je fais une pause au moins toutes les :', ['30 minutes', '2 heures', '6 heures'], 1),
+    AQ('Je reçois un appel en conduisant :', ['je réponds rapidement', 'je laisse sonner ou m\'arrête en lieu sûr', 'j\'écris un message'], 1),
+    AQ('La ceinture est obligatoire :', ['seulement à l\'avant', 'pour tous les occupants', 'seulement sur autoroute'], 1),
+    AQ('Un enfant en bas âge voyage :', ['sur les genoux d\'un adulte', 'dans un siège adapté', 'debout entre les sièges'], 1),
+    AQ('À moto, le casque est obligatoire :', ['pour le conducteur seulement', 'pour le conducteur et le passager', 'seulement hors ville'], 1),
+    AQ('Un médicament indique « peut provoquer une somnolence » :', ['je conduis normalement', 'je demande conseil et évite de conduire', 'je bois du café'], 1),
+    AQ('Après une nuit sans sommeil, conduire est :', ['sans risque', 'aussi dangereux que conduire après avoir bu', 'conseillé'], 1),
+    AQ('Le champ de vision sous l\'effet de l\'alcool :', ['s\'élargit', 'se rétrécit', 'ne change pas'], 1),
+    AQ('Un conducteur responsable qui a bu :', ['conduit lentement', 'confie le volant à une personne sobre ou prend un taxi', 'ouvre les fenêtres'], 1)
+  ],
+  trous: [AT('Seul le ___ élimine l\'alcool du sang.', [['temps']]), AT('La ___ de sécurité est obligatoire pour tous les occupants.', [['ceinture']]), AT('À moto, le ___ doit être attaché.', [['casque']])]
+},
+{ id: 'AE3-2', titre: 'Conditions difficiles', sousTitre: 'Nuit, pluie, brouillard, poussière, pistes et éclairage',
+  objectifs: ['Utiliser correctement les feux', 'Conduire sous la pluie et sur piste', 'Anticiper les dangers de nuit'],
+  diapos: [
+    AD('Les feux du véhicule', ['Feux de position : pour être vu à l\'arrêt. Feux de croisement : la nuit et par mauvaise visibilité. Feux de route : la nuit, hors agglomération, quand personne n\'arrive en face ni devant.', 'Feux de détresse : en cas de panne ou de danger.']),
+    AD('Conduire la nuit', ['La nuit, on voit moins loin et moins bien : réduisez la vitesse. Passez en feux de croisement dès qu\'un véhicule arrive en face pour ne pas l\'éblouir. Méfiez-vous des piétons et des vélos sans éclairage.']),
+    AD('La pluie et la saison des pluies', ['La première pluie rend la route très glissante (poussière et huile). Ralentissez, augmentez les distances, allumez les feux de croisement. Évitez de traverser une zone inondée : l\'eau peut emporter un véhicule.'], 'A4'),
+    AD('L\'aquaplaning', ['Si une couche d\'eau sépare les pneus de la route, la direction devient légère. Ne freinez pas brusquement : levez le pied et tenez fermement le volant jusqu\'à retrouver l\'adhérence.']),
+    AD('Brouillard, poussière et fumée', ['Par visibilité réduite (brume, harmattan, fumée de feux de brousse), allumez les feux de croisement, réduisez fortement la vitesse et augmentez les distances.']),
+    AD('Les pistes', ['Sur une piste en terre, roulez lentement, méfiez-vous des ornières, des nids-de-poule et de la poussière qui masque les véhicules. Dans les descentes, utilisez le frein moteur.'])
+  ],
+  points: [
+    AP('Feux de croisement', 'La nuit, par pluie, brouillard, poussière ; dès qu\'on croise ou suit quelqu\'un.'),
+    AP('Feux de route', 'Hors ville, la nuit, quand la route est libre devant.'),
+    AP('Nuit', 'Vitesse réduite ; attention aux usagers non éclairés.'),
+    AP('Pluie', 'Vitesse réduite, distances augmentées, ne pas traverser une zone inondée.', 'A4'),
+    AP('Aquaplaning', 'Lever le pied, ne pas freiner brusquement, tenir le volant.'),
+    AP('Piste', 'Lentement, frein moteur en descente, prudence dans la poussière.')
+  ],
+  panneaux: ['A4', 'A14', 'AK5'],
+  lecture: { titre: 'Situation : nuit d\'août vers Kindia', texte: 'Il pleut fort et il fait nuit. Kadiatou roule en feux de route quand une voiture arrive en face : elle passe aussitôt en feux de croisement. Plus loin, un radier est recouvert d\'eau qui coule fort. Elle s\'arrête, attend que le niveau baisse plutôt que de traverser, et laisse ses feux de position allumés.',
+    questions: [AQ('Pourquoi passe-t-elle en feux de croisement ?', ['Pour ne pas éblouir le conducteur d\'en face', 'Pour économiser la batterie', 'Parce qu\'il pleut moins'], 0), AQ('Que fait-elle devant le radier inondé ?', ['Elle traverse vite', 'Elle attend que l\'eau baisse', 'Elle klaxonne'], 1), AQ('Quels feux garde-t-elle à l\'arrêt ?', ['Feux de position', 'Feux de route', 'Aucun'], 0)] },
+  qcm: [
+    AQ('La nuit, un véhicule arrive en face, j\'utilise :', ['les feux de route', 'les feux de croisement', 'les feux de détresse'], 1),
+    AQ('Les feux de route s\'utilisent :', ['en ville', 'hors agglomération quand la route est libre', 'sous la pluie en ville'], 1),
+    AQ('Les feux de détresse servent :', ['à se garer en double file', 'à signaler une panne ou un danger', 'à remercier'], 1),
+    AQ('Les premières pluies rendent la route :', ['plus adhérente', 'très glissante', 'plus sûre'], 1, null, 'A4'),
+    AQ('En cas d\'aquaplaning, je :', ['freine fort', 'lève le pied et tiens le volant', 'accélère'], 1),
+    AQ('Devant une route inondée par un courant fort, je :', ['traverse rapidement', 'attends ou fais demi-tour', 'traverse au ralenti'], 1),
+    AQ('Dans la poussière ou l\'harmattan, j\'allume :', ['les feux de croisement', 'rien', 'les feux de route'], 0),
+    AQ('Dans une longue descente sur piste, j\'utilise :', ['le point mort', 'le frein moteur', 'uniquement le frein à main'], 1),
+    AQ('La nuit, la distance à laquelle je vois un piéton en vêtements sombres est :', ['plus courte', 'plus longue', 'identique au jour'], 0),
+    AQ('Je suis ébloui par les phares d\'en face :', ['je regarde le bord droit de la route et ralentis', 'je fixe les phares', 'je mets mes feux de route'], 0),
+    AQ('Sous une forte pluie, la distance de sécurité doit être :', ['réduite', 'augmentée', 'la même'], 1),
+    AQ('Le panneau « autres dangers » avec un panonceau « inondation » vous demande :', ['de la prudence', 'de klaxonner', 'd\'accélérer'], 0, null, 'A14')
+  ],
+  trous: [AT('Pour ne pas éblouir, je passe en feux de ___.', [['croisement']]), AT('Dans une descente, j\'utilise le frein ___.', [['moteur']]), AT('En panne, j\'allume les feux de ___.', [['detresse', 'détresse']])]
+},
+{ id: 'AE3-3', titre: 'Le véhicule et son entretien', sousTitre: 'Vérifications, pneus, freins, équipements obligatoires',
+  objectifs: ['Faire les vérifications de base', 'Reconnaître un pneu dangereux', 'Connaître les équipements obligatoires'],
+  diapos: [
+    AD('Les vérifications avant de partir', ['Faites le tour du véhicule : pneus, éclairage, rétroviseurs, vitres propres. Contrôlez régulièrement les niveaux : huile moteur, liquide de refroidissement, liquide de frein, lave-glace.']),
+    AD('Les pneus', ['Des pneus usés ou mal gonflés allongent la distance de freinage et peuvent éclater. Vérifiez la pression à froid et la profondeur des sculptures, sans oublier la roue de secours.']),
+    AD('Les freins', ['Une pédale molle, un bruit de frottement ou une voiture qui tire d\'un côté au freinage : faites contrôler les freins immédiatement.']),
+    AD('Les voyants du tableau de bord', ['Un voyant rouge signale un danger : arrêtez-vous dès que possible (pression d\'huile, température, freins). Un voyant orange signale une anomalie à faire contrôler rapidement.']),
+    AD('Les équipements de sécurité', ['Ayez à bord un triangle de présignalisation, un gilet de haute visibilité, une roue de secours, un cric, une trousse de premiers secours et, si possible, un extincteur.']),
+    AD('La charge', ['Ne dépassez jamais la charge autorisée. Une charge mal arrimée ou trop haute rend le véhicule instable et peut tomber sur la route.'])
+  ],
+  points: [
+    AP('Niveaux', 'Huile, refroidissement, frein, lave-glace : contrôles réguliers, moteur froid.'),
+    AP('Pneus', 'Pression à froid, sculptures suffisantes, pas d\'entaille, roue de secours en état.'),
+    AP('Freins', 'Pédale molle ou voiture qui tire : contrôle immédiat.'),
+    AP('Voyant rouge', 'Danger : s\'arrêter dès que possible.'),
+    AP('Équipements', 'Triangle, gilet, roue de secours, cric, trousse de secours, extincteur.'),
+    AP('Charge', 'Respecter la charge autorisée et bien arrimer.')
+  ],
+  lecture: { titre: 'Situation : le voyant rouge', texte: 'Sur la route de Kankan, un voyant rouge en forme de thermomètre s\'allume sur le tableau de bord de Lansana et l\'aiguille de température monte. Il se gare dès que possible, allume ses feux de détresse et coupe le moteur. Après refroidissement, il constate qu\'il manque du liquide de refroidissement. Il complète le niveau et fait contrôler la durite au garage suivant.',
+    questions: [AQ('Que signale un voyant rouge ?', ['Un danger : s\'arrêter dès que possible', 'Une information sans importance', 'Que la radio est allumée'], 0), AQ('Que manquait-il au véhicule de Lansana ?', ['De l\'huile', 'Du liquide de refroidissement', 'De l\'essence'], 1), AQ('Quand faut-il ouvrir le circuit de refroidissement ?', ['Moteur chaud', 'Après refroidissement', 'En roulant'], 1)] },
+  qcm: [
+    AQ('La pression des pneus se vérifie :', ['à froid', 'après un long trajet', 'jamais'], 0),
+    AQ('Un pneu usé :', ['freine mieux', 'allonge la distance de freinage', 'ne change rien'], 1),
+    AQ('Un voyant rouge s\'allume en roulant :', ['je continue', 'je m\'arrête dès que possible', 'j\'accélère pour arriver'], 1),
+    AQ('La pédale de frein est molle :', ['c\'est normal', 'je fais contrôler les freins immédiatement', 'je freine plus fort'], 1),
+    AQ('Le niveau d\'huile moteur se contrôle :', ['moteur en marche', 'moteur arrêté, véhicule à plat', 'en roulant'], 1),
+    AQ('Quel équipement sert à signaler un véhicule en panne ?', ['Le triangle', 'Le cric', 'La roue de secours'], 0),
+    AQ('Le gilet de haute visibilité se met :', ['avant de sortir du véhicule en panne', 'jamais', 'seulement la nuit en ville'], 0),
+    AQ('La voiture tire d\'un côté quand je freine :', ['problème de freins ou de pneus à contrôler', 'c\'est la route', 'c\'est normal'], 0),
+    AQ('Une charge trop lourde :', ['améliore la stabilité', 'rend le véhicule instable et allonge le freinage', 'n\'a pas d\'effet'], 1),
+    AQ('Des vitres sales :', ['ne posent pas de problème', 'réduisent la visibilité, surtout la nuit', 'protègent du soleil'], 1),
+    AQ('La roue de secours doit être :', ['gonflée et en bon état', 'retirée pour alléger', 'facultative'], 0),
+    AQ('Le liquide de refroidissement se contrôle :', ['moteur chaud', 'moteur froid', 'en roulant'], 1)
+  ],
+  trous: [AT('La pression des pneus se contrôle à ___.', [['froid']]), AT('Un voyant ___ signale un danger.', [['rouge']]), AT('Le ___ de présignalisation signale un véhicule en panne.', [['triangle']])]
+},
+{ id: 'AE3-4', titre: 'Accident, premiers secours et écoconduite', sousTitre: 'Protéger, alerter, secourir ; conduire économique',
+  objectifs: ['Appliquer la règle « Protéger, Alerter, Secourir »', 'Connaître les gestes qui sauvent', 'Conduire de façon économique et écologique'],
+  diapos: [
+    AD('Protéger', ['Arrivé sur un accident, garez-vous après le lieu, allumez les feux de détresse, enfilez votre gilet et faites baliser la zone avec le triangle des deux côtés si possible. Coupez le contact des véhicules accidentés et ne fumez pas.']),
+    AD('Alerter', ['Appelez les secours (numéros d\'urgence affichés dans le véhicule) : dites où vous êtes avec précision, le nombre de victimes et leur état, et les dangers éventuels. Ne raccrochez qu\'à la demande de l\'opérateur.']),
+    AD('Secourir', ['Ne déplacez pas un blessé sauf danger immédiat (incendie, risque d\'être percuté). Ne retirez jamais le casque d\'un motard. Parlez au blessé, couvrez-le, compressez une plaie qui saigne abondamment.', 'Si la victime ne respire pas, les gestes de réanimation doivent être faits par une personne formée.']),
+    AD('Le constat', ['En cas d\'accident matériel sans blessé, dégagez la route si possible, remplissez un constat amiable avec l\'autre conducteur et prévenez votre assurance rapidement.']),
+    AD('L\'écoconduite', ['Une conduite souple économise jusqu\'à 15 % de carburant : démarrez doucement, passez les vitesses tôt, anticipez pour éviter les freinages, coupez le moteur lors d\'un arrêt prolongé et vérifiez la pression des pneus.'])
+  ],
+  points: [
+    AP('Protéger', 'Feux de détresse, gilet, balisage, contact coupé, pas de cigarette.'),
+    AP('Alerter', 'Lieu précis, nombre et état des victimes, dangers.'),
+    AP('Secourir', 'Ne pas déplacer, ne pas retirer le casque, parler, couvrir, compresser une plaie.'),
+    AP('Constat amiable', 'Accident matériel : constat et déclaration à l\'assurance.'),
+    AP('Écoconduite', 'Souplesse, anticipation, rapports passés tôt, pneus bien gonflés.')
+  ],
+  lecture: { titre: 'Situation : l\'accident de moto', texte: 'À la sortie de Labé, Ousmane découvre une moto renversée et son conducteur au sol, casqué et conscient. Il se gare après l\'accident, allume ses feux de détresse, met son gilet et demande à un passant de signaler le danger en amont. Il appelle les secours en donnant le lieu exact. Il ne retire pas le casque du blessé, lui parle et le couvre en attendant l\'ambulance.',
+    questions: [AQ('Dans quel ordre Ousmane agit-il ?', ['Secourir, alerter, protéger', 'Protéger, alerter, secourir', 'Alerter, protéger, secourir'], 1), AQ('Pourquoi ne retire-t-il pas le casque ?', ['Pour ne pas aggraver une blessure du cou', 'Parce que c\'est interdit de toucher une moto', 'Pour le garder au chaud'], 0), AQ('Qu\'indique-t-il en priorité aux secours ?', ['Le lieu exact', 'La marque de la moto', 'Son propre nom seulement'], 0)] },
+  qcm: [
+    AQ('Sur un accident, la première action est de :', ['protéger', 'déplacer les blessés', 'prendre des photos'], 0),
+    AQ('L\'ordre correct est :', ['Alerter, Secourir, Protéger', 'Protéger, Alerter, Secourir', 'Secourir, Protéger, Alerter'], 1),
+    AQ('On peut déplacer un blessé :', ['toujours', 'seulement en cas de danger immédiat', 'jamais même en cas d\'incendie'], 1),
+    AQ('Le casque d\'un motard blessé :', ['doit être retiré', 'ne doit pas être retiré', 'doit être desserré'], 1),
+    AQ('En alertant, je donne d\'abord :', ['le lieu précis', 'mon numéro de permis', 'la couleur du véhicule'], 0),
+    AQ('Une plaie saigne abondamment :', ['je compresse la plaie', 'je donne à boire', 'j\'attends'], 0),
+    AQ('Près d\'un accident, je ne dois pas :', ['fumer', 'allumer mes feux de détresse', 'porter un gilet'], 0),
+    AQ('Pour un accident matériel sans blessé, on remplit :', ['un constat amiable', 'une plainte', 'rien'], 0),
+    AQ('L\'écoconduite consiste à :', ['accélérer fort pour arriver vite', 'conduire souplement et anticiper', 'rouler au point mort en descente'], 1),
+    AQ('Des pneus sous-gonflés :', ['augmentent la consommation', 'économisent du carburant', 'n\'ont pas d\'effet'], 0),
+    AQ('Lors d\'un long arrêt, pour économiser :', ['je coupe le moteur', 'je laisse tourner', 'j\'accélère à vide'], 0),
+    AQ('Je parle à un blessé conscient :', ['pour le rassurer et surveiller son état', 'c\'est inutile', 'pour lui demander ses papiers'], 0)
+  ],
+  trous: [AT('Protéger, Alerter, ___.', [['secourir']]), AT('Je ne retire jamais le ___ d\'un motard blessé.', [['casque']]), AT('Pour un accident matériel, on remplit un ___ amiable.', [['constat']])],
+  ecriture: { consigne: 'Vous arrivez le premier sur un accident avec un blessé. Décrivez précisément ce que vous faites pour protéger, alerter et secourir.', min: 60 } }
+]);
+
+/* ============================ NIVEAU 4 : EXAMEN BLANC ============================ */
+NIVEAU_AE('EX', 'Examen blanc — Code de la route', 'Épreuve finale dans les conditions de l\'examen : 40 questions tirées de tout le programme, 30 secondes par question, 35 bonnes réponses exigées.', [],
+  { titre: 'Examen blanc du code de la route', nb: 40, secondes: 30, source: 'tout', seuil: 87 });
+
+/* =====================================================================
+   CONFIGURATION DU SITE D'AUTO-ÉCOLE
+   Les résultats en ligne sont reportés dans les examens du module
+   Auto-école (collection aeExamens) avec l'origine « site » : ils sont
+   visibles par le moniteur mais ne comptent ni dans le taux de réussite
+   officiel ni dans les attestations (épreuves officielles uniquement).
+   ===================================================================== */
+window.EL_CONFIG = {
+  prog: 'autoEcole', titre: 'Auto-école', emoji: '🚗', sousTitre: 'Code de la route en ligne — cours, révisions et examens blancs',
+  langueTTS: 'fr-FR', langueTTS2: 'fr-FR', langueNarration: 'fr-FR',
+  personnes: 'aeCandidats', groupes: '', prefixe: 'AE',
+  motProf: 'Moniteur', motLecon: 'Module', motEleve: 'Candidat',
+  seuilLecon: 80, seuilTest: 80,
+  niveauInitial: function(){ return 0; },
+  noteLecon: function(t, o, res){
+    var pid = EL.s.pid, id = 'web_' + pid + '_' + t.l.id;
+    return ecrire(R('aeExamens/' + id), { id: id, personne: pid, date: isoJour(), type: 'QCM en ligne — ' + t.l.titre, lieu: 'Site du centre', origine: 'site', lecon: t.l.id,
+      resultat: o.valide ? 'Admis' : 'Ajourné', note: res.pct + ' % (meilleur ' + o.meilleur + ' %, ' + o.essais + ' essai' + (o.essais > 1 ? 's' : '') + ')', majLe: Date.now() });
+  },
+  noteTest: function(n, pct, ok){
+    var pid = EL.s.pid, id = 'web_' + pid + '_test_' + n.id + '_' + Date.now().toString(36), ex = n.id === 'EX';
+    return ecrire(R('aeExamens/' + id), { id: id, personne: pid, date: isoJour(), type: ex ? 'Examen blanc du code (site)' : 'Test de niveau en ligne — ' + n.titre, lieu: 'Site du centre', origine: 'site',
+      resultat: ok ? 'Admis' : 'Ajourné', note: pct + ' %' + (ok ? ' — validation du moniteur attendue' : ' — niveau à reprendre'), majLe: Date.now() });
+  },
+  noteEcrit: function(pid, lid, note){
+    var id = 'web_' + pid + '_' + lid + '_ecrit';
+    return ecrire(R('aeExamens/' + id), { id: id, personne: pid, date: isoJour(), type: 'Écrit en ligne — ' + lid, lieu: 'Site du centre', origine: 'site',
+      resultat: note >= 10 ? 'Admis' : 'Ajourné', note: note + ' / 20', majLe: Date.now() });
+  },
+  apresPassage: function(pid, i){
+    var n = EL_CONTENU.niveaux[i - 1] || {}, id = 'web_' + pid + '_passage_' + Date.now().toString(36);
+    return ecrire(R('aeExamens/' + id), { id: id, personne: pid, date: isoJour(), type: 'Niveau validé en ligne — ' + (n.titre || ''), lieu: 'Site du centre', origine: 'site',
+      resultat: 'Admis', note: 'Validé par ' + ((EL.s && EL.s.nom) || 'le moniteur') + (n.id === 'EX' ? ' — candidat prêt pour l\'examen officiel du code' : ''), majLe: Date.now() });
+  }
+};
+/* banque de questions pour la séance en direct : tous les QCM du programme */
+EL_CONTENU.banqueDirect = function(){
+  var B = [];
+  EL_CONTENU.niveaux.forEach(function(n){ n.lecons.forEach(function(l){ (l.qcm || []).forEach(function(q){ B.push(q); }); }); });
+  return B;
+};
+
+function sha256(ascii){
+  function rr(v, a){ return (v >>> a) | (v << (32 - a)); }
+  var maxWord = Math.pow(2, 32), i, j, res = '', words = [], bits = ascii.length * 8, hash = [], k = [], n = 0, comp = {};
+  for(var c = 2; n < 64; c++){
+    if(!comp[c]){
+      for(i = 0; i < 313; i += c) comp[i] = c;
+      hash[n] = (Math.pow(c, .5) * maxWord) | 0;
+      k[n++] = (Math.pow(c, 1 / 3) * maxWord) | 0;
+    }
+  }
+  ascii += '\x80';
+  while(ascii.length % 64 - 56) ascii += '\x00';
+  for(i = 0; i < ascii.length; i++){ j = ascii.charCodeAt(i); if(j >> 8) return ''; words[i >> 2] |= j << ((3 - i) % 4) * 8; }
+  words[words.length] = ((bits / maxWord) | 0);
+  words[words.length] = bits;
+  for(j = 0; j < words.length;){
+    var w = words.slice(j, j += 16), old = hash;
+    hash = hash.slice(0, 8);
+    for(i = 0; i < 64; i++){
+      var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+      var t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i]
+        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      var t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(t1 + t2) | 0].concat(hash);
+      hash[4] = (hash[4] + t1) | 0;
+    }
+    for(i = 0; i < 8; i++) hash[i] = (hash[i] + old[i]) | 0;
+  }
+  for(i = 0; i < 8; i++) for(j = 3; j + 1; j--){ var b = (hash[i] >> (j * 8)) & 255; res += (b < 16 ? '0' : '') + b.toString(16); }
+  return res;
+}
+
+/* =====================================================================
+   AGP — SITES DES ÉLÈVES (Anglais / Auto-école) — MOTEUR COMMUN (1/3)
+   Connexion élève / professeur (identifiant + mot de passe délivrés par
+   le centre), lecture de l'emplacement des modules de la prestation,
+   progression, notes envoyées dans la base de la prestation.
+   Les données d'origine des prestations (« data » et « info ») ne sont
+   jamais modifiées : tout est écrit dans l'emplacement des modules.
+   ===================================================================== */
+var EL = window.EL = { cfg: window.EL_CONFIG || {}, C: window.EL_CONTENU || { niveaux: [] }, s: null, prog: null, perso: null, videos: {}, offs: [], vitesse: 0.95 };
+var CFG = EL.cfg;
+
+/* ---------------- outils ---------------- */
+function esc(v){ return v === null || v === undefined ? '' : String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function $(id){ return document.getElementById(id); }
+function nb(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function pad2(n){ return String(n).padStart(2, '0'); }
+function isoJour(d){ d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function frDate(t){ if(!t) return ''; var d = new Date(t); return isNaN(d) ? '' : pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear(); }
+function norm(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function utf8(s){ try{ return unescape(encodeURIComponent(String(s))); }catch(e){ return String(s); } }
+function empreinte(ident, mdp){ return sha256(utf8('AGP-EL|' + ident + '|' + mdp)); }
+function cleId(s){ return String(s || '').toUpperCase().replace(/\s+/g, '').replace(/[.#$\[\]\/]/g, '-'); }
+function melanger(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function toast(t, ms){ var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, ms || 3200); }
+function modale(html, fermable){
+  var ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = '<div class="mb">' + html + '</div>';
+  if(fermable !== false) ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
+  document.body.appendChild(ov); return ov;
+}
+function nouvelId(p){ return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+EL.u = { esc: esc, $: $, norm: norm, toast: toast, modale: modale, frDate: frDate, melanger: melanger, nb: nb };
+
+/* ---------------- base de données ---------------- */
+function F(){ return window._elFb; }
+function lire(ch){ var f = F(); return f.get(f.ref(f.db, ch)).then(function(s){ return s.val(); }); }
+function ecrire(ch, v){ var f = F(); return f.set(f.ref(f.db, ch), v); }
+function maj(ch, o){ var f = F(); return f.update(f.ref(f.db, ch), o); }
+function suivre(ch, cb){ var f = F(); var off = f.onValue(f.ref(f.db, ch), function(s){ cb(s.val()); }, function(){}); EL.offs.push(off); return off; }
+function R(ch){ return EL.s.racine + '/' + ch; }                        /* chemin dans l'emplacement des modules */
+function racines(uid){ return ['agp_prest/' + uid + '/ext', 'agp_platform/modules_prestations/' + uid, 'agp_ext/' + uid]; }
+EL.db = { lire: lire, ecrire: ecrire, maj: maj, suivre: suivre, R: R };
+
+/* ---------------- voix (synthèse) et micro (reconnaissance) ---------------- */
+var VOIX = { liste: [] };
+function chargerVoix(){ try{ VOIX.liste = window.speechSynthesis ? speechSynthesis.getVoices() : []; }catch(e){ VOIX.liste = []; } }
+if(window.speechSynthesis){ chargerVoix(); try{ speechSynthesis.onvoiceschanged = chargerVoix; }catch(e){} }
+function voixPour(lang){
+  var L = VOIX.liste || [], l = String(lang).toLowerCase();
+  var pref = L.filter(function(v){ return String(v.lang).replace('_', '-').toLowerCase() === l; });
+  var g = pref.filter(function(v){ return /google|natural|neural|premium|enhanced/i.test(v.name); })[0];
+  return g || pref[0] || L.filter(function(v){ return String(v.lang).toLowerCase().indexOf(l.slice(0, 2)) === 0; })[0] || null;
+}
+function duree(t){ return Math.max(1200, String(t || '').split(/\s+/).length * 420); }
+function morceaux(t){ return String(t || '').match(/[^.!?;:]+[.!?;:]?/g) || [String(t || '')]; }
+var jeton = 0;
+function parler(texte, lang, vitesse){
+  lang = lang || CFG.langueTTS || 'en-GB';
+  return new Promise(function(fin){
+    if(!texte){ fin(); return; }
+    var mon = ++jeton;
+    if(!window.speechSynthesis || !window.SpeechSynthesisUtterance){ setTimeout(fin, duree(texte)); return; }
+    var parts = morceaux(texte), i = 0, fini = false;
+    function termine(){ if(!fini){ fini = true; fin(); } }
+    var garde = setTimeout(termine, duree(texte) + 6000);
+    function suivant(){
+      if(mon !== jeton){ clearTimeout(garde); termine(); return; }
+      if(i >= parts.length){ clearTimeout(garde); termine(); return; }
+      var u = new SpeechSynthesisUtterance(parts[i++].trim());
+      u.lang = lang; var v = voixPour(lang); if(v) u.voice = v;
+      u.rate = vitesse || EL.vitesse; u.onend = suivant; u.onerror = suivant;
+      try{ speechSynthesis.speak(u); }catch(e){ suivant(); }
+    }
+    suivant();
+  });
+}
+function silence(){ jeton++; try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} }
+function micro(lang){
+  return new Promise(function(ok, ko){
+    var Rc = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!Rc){ ko('absent'); return; }
+    var r = new Rc(); r.lang = lang || CFG.langueTTS || 'en-GB'; r.interimResults = false; r.maxAlternatives = 3;
+    var fait = false;
+    r.onresult = function(e){ fait = true; var a = []; for(var i = 0; i < e.results[0].length; i++) a.push(e.results[0][i].transcript); ok(a); };
+    r.onerror = function(e){ if(!fait){ fait = true; ko(e.error || 'erreur'); } };
+    r.onend = function(){ if(!fait){ fait = true; ko('rien'); } };
+    try{ r.start(); }catch(e){ ko('erreur'); }
+  });
+}
+function ressemblance(dit, cible){
+  var c = norm(cible).split(' ').filter(Boolean), d = norm(dit).split(' ').filter(Boolean), pris = {}, ok = 0;
+  c.forEach(function(w){ for(var i = 0; i < d.length; i++){ if(!pris[i] && d[i] === w){ pris[i] = 1; ok++; return; } } });
+  return c.length ? Math.round(100 * ok / c.length) : 0;
+}
+EL.voix = { parler: parler, silence: silence, micro: micro, ressemblance: ressemblance, voixPour: voixPour };
+EL.micro = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+/* ---------------- session ---------------- */
+function params(){ var o = {}; location.search.replace(/^\?/, '').split('&').forEach(function(p){ if(!p) return; var k = p.split('='); o[decodeURIComponent(k[0])] = decodeURIComponent(k[1] || ''); }); return o; }
+var P = params();
+function cleSession(){ return 'el_session_' + CFG.prog + '_' + (P.c || ''); }
+function lireSession(){ try{ var s = JSON.parse(localStorage.getItem(cleSession()) || 'null'); if(s && s.exp > Date.now() && s.uid === P.c) return s; }catch(e){} return null; }
+function poserSession(s){ try{ localStorage.setItem(cleSession(), JSON.stringify(s)); }catch(e){} }
+function finSession(){ try{ localStorage.removeItem(cleSession()); }catch(e){} }
+var ESSAIS = 'el_essais_' + CFG.prog;
+function bloque(){ try{ var e = JSON.parse(localStorage.getItem(ESSAIS) || '{}'); if(e.jusqua && e.jusqua > Date.now()) return Math.ceil((e.jusqua - Date.now()) / 1000); }catch(x){} return 0; }
+function echec(){ try{ var e = JSON.parse(localStorage.getItem(ESSAIS) || '{}'); e.n = (e.n || 0) + 1; if(e.n >= 5){ e.jusqua = Date.now() + 120000; e.n = 0; } localStorage.setItem(ESSAIS, JSON.stringify(e)); }catch(x){} }
+function reussite(){ try{ localStorage.removeItem(ESSAIS); }catch(x){} }
+
+/* ---------------- démarrage ---------------- */
+EL.demarrer = function(){
+  document.title = (CFG.titre || 'Cours') + ' — Espace élèves';
+  if(!P.c){ ecran('<div class="login"><div class="box"><div class="h1">Lien incomplet</div><p class="mut">Ce lien ne contient pas le code de votre centre. Demandez à votre centre le lien de l\'espace élèves (il figure sur votre carte d\'accès).</p></div></div>'); return; }
+  attendreFb(function(){
+    lire('agp_prest/' + P.c + '/info').then(function(info){
+      EL.centre = info || {};
+      if(!info){ ecran('<div class="login"><div class="box"><div class="h1">Centre introuvable</div><p class="mut">Vérifiez le lien reçu de votre centre.</p></div></div>'); return; }
+      if(info.blocked){ ecran('<div class="login"><div class="box"><div class="h1">Accès suspendu</div><p class="mut">L\'accès de ce centre est momentanément suspendu. Contactez votre centre.</p></div></div>'); return; }
+      var s = lireSession();
+      if(s){ EL.s = s; ouvrir(); } else EL.vueConnexion(P.role === 'prof' ? 'prof' : 'eleve');
+    }, function(){ ecran('<div class="login"><div class="box"><div class="h1">Connexion impossible</div><p class="mut">Vérifiez votre connexion Internet puis rechargez la page.</p><button class="btn" onclick="location.reload()">Recharger</button></div></div>'); });
+  });
+};
+function attendreFb(cb){ if(window._elFb) return cb(); var t0 = Date.now(); var i = setInterval(function(){ if(window._elFb){ clearInterval(i); cb(); } else if(Date.now() - t0 > 20000){ clearInterval(i); ecran('<div class="login"><div class="box"><div class="h1">Connexion impossible</div><p class="mut">Le service ne répond pas. Vérifiez Internet puis rechargez.</p></div></div>'); } }, 150); }
+function ecran(h){ document.body.innerHTML = h; }
+EL.ecran = ecran;
+
+EL.vueConnexion = function(role){
+  role = role || 'eleve';
+  var c = EL.centre || {};
+  ecran('<div class="login"><div class="box">'
+    + '<div class="brand">' + (c.logo ? '<img src="' + esc(c.logo) + '" alt="">' : '') + '<div><div style="font-weight:900;font-size:18px;color:var(--p)">' + esc(c.centreNom || c.nom || '') + '</div><div class="mut">' + esc(CFG.emoji || '') + ' ' + esc(CFG.titre || '') + ' — espace de formation en ligne</div></div></div>'
+    + '<div class="tabs2"><button id="tb_el" class="' + (role === 'eleve' ? 'on' : '') + '" onclick="EL.vueConnexion(\'eleve\')">🎓 Élève</button><button id="tb_pr" class="' + (role === 'prof' ? 'on' : '') + '" onclick="EL.vueConnexion(\'prof\')">👨‍🏫 ' + esc(CFG.motProf || 'Professeur') + '</button></div>'
+    + '<label class="lbl" for="lg_id">Identifiant</label><input class="inp" id="lg_id" autocomplete="username" autocapitalize="characters" placeholder="' + (role === 'eleve' ? esc(CFG.prefixe || 'EL') + '-0000' : 'PR-…') + '">'
+    + '<label class="lbl" for="lg_mp">Mot de passe</label><input class="inp" id="lg_mp" type="password" autocomplete="current-password" placeholder="••••••">'
+    + '<div id="lg_msg"></div>'
+    + '<button class="btn lg" id="lg_btn" style="width:100%;margin-top:14px">Se connecter</button>'
+    + '<p class="mut" style="margin-top:12px">Identifiant et mot de passe délivrés par votre centre (carte d\'accès). Accès réservé aux ' + (role === 'eleve' ? 'élèves inscrits au programme.' : 'formateurs du programme.') + '</p></div></div>');
+  var go = function(){ EL.connecter($('lg_id').value, $('lg_mp').value, role); };
+  $('lg_btn').onclick = go; $('lg_mp').addEventListener('keydown', function(e){ if(e.key === 'Enter') go(); });
+  if(P.id && role === (P.role === 'prof' ? 'prof' : 'eleve')){ $('lg_id').value = cleId(P.id); $('lg_mp').focus(); } else $('lg_id').focus();
+};
+function msgConnexion(t, ok){ var m = $('lg_msg'); if(m) m.innerHTML = '<div class="' + (ok ? 'okm' : 'err') + '">' + esc(t) + '</div>'; }
+EL.connecter = function(ident, mdp, role){
+  var b = bloque(); if(b){ msgConnexion('Trop d\'essais incorrects. Réessayez dans ' + b + ' s.'); return; }
+  ident = cleId(ident); mdp = String(mdp || '');
+  if(!ident || !mdp){ msgConnexion('Saisissez votre identifiant et votre mot de passe.'); return; }
+  var col = role === 'prof' ? 'elProfs' : 'elComptes', L = racines(P.c);
+  msgConnexion('Vérification…', true); $('lg_btn').disabled = true;
+  Promise.all(L.map(function(r){ return lire(r + '/' + col + '/' + ident).then(function(v){ return v ? { r: r, v: v } : null; }, function(){ return null; }); })).then(function(res){
+    $('lg_btn').disabled = false;
+    var t = res.filter(Boolean)[0];
+    if(!t || t.v.prog !== CFG.prog || t.v.actif === false || t.v.hash !== empreinte(ident, mdp)){
+      echec(); msgConnexion('Identifiant ou mot de passe incorrect : accès refusé.'); return;
+    }
+    reussite();
+    EL.s = { uid: P.c, racine: t.r, ident: ident, role: role, pid: t.v.personne || null, nom: t.v.nom || '', groupe: t.v.groupe || '', h: t.v.hash, exp: Date.now() + 12 * 3600 * 1000 };
+    poserSession(EL.s);
+    maj(R(col + '/' + ident), { derniereConnexion: Date.now() }).catch(function(){});
+    ouvrir();
+  }, function(){ $('lg_btn').disabled = false; msgConnexion('Connexion impossible pour le moment. Vérifiez Internet.'); });
+};
+EL.deconnecter = function(){ silence(); finSession(); EL.offs.forEach(function(f){ try{ f(); }catch(e){} }); EL.offs = []; if(EL.quitterDirect) EL.quitterDirect(); EL.s = null; location.hash = ''; EL.vueConnexion(); };
+
+/* ---------------- après connexion ---------------- */
+function ouvrir(){
+  /* compte désactivé ou mot de passe réinitialisé par le centre : la session ouverte est fermée */
+  suivre(R((EL.s.role === 'prof' ? 'elProfs' : 'elComptes') + '/' + EL.s.ident), function(v){
+    if(!EL.s) return;
+    if(!v || v.actif === false || v.prog !== CFG.prog || (EL.s.h && v.hash !== EL.s.h)){ toast('Votre accès a été modifié par le centre : reconnectez-vous.', 5000); EL.deconnecter(); }
+  });
+  suivre(R('elVideos/' + CFG.prog), function(v){ EL.videos = v || {}; });
+  if(EL.s.role === 'prof'){ EL.routes(); return; }
+  Promise.all([lire(R(CFG.personnes + '/' + EL.s.pid)), lire(R('elProgres/' + CFG.prog + '/' + EL.s.pid))]).then(function(r){
+    EL.perso = r[0] || { nom: EL.s.nom };
+    if(EL.perso.statut === 'Abandon'){ ecran('<div class="login"><div class="box"><div class="h1">Accès fermé</div><p class="mut">Votre inscription n\'est plus active. Contactez votre centre.</p><button class="btn" onclick="EL.deconnecter()">Retour</button></div></div>'); return; }
+    EL.prog = r[1] || {};
+    if(EL.prog.niveau === undefined || EL.prog.niveau === null) EL.prog.niveau = CFG.niveauInitial ? CFG.niveauInitial(EL.perso) : 0;
+    suivre(R('elProgres/' + CFG.prog + '/' + EL.s.pid), function(v){
+      var av = EL.prog && EL.prog.niveau; EL.prog = v || EL.prog || {};
+      if(EL.prog.niveau === undefined || EL.prog.niveau === null) EL.prog.niveau = CFG.niveauInitial ? CFG.niveauInitial(EL.perso) : 0;
+      if(av !== undefined && av !== EL.prog.niveau && EL.prog.niveau > av){ toast('🎉 Félicitations ! Votre professeur a validé votre passage au niveau ' + ((EL.C.niveaux[EL.prog.niveau] || {}).titre || '') + '.', 6000); }
+      if(/^#\/(accueil)?$/.test(location.hash || '#/')) EL.routes();
+    });
+    EL.routes();
+  });
+}
+function entete(){
+  var c = EL.centre || {}, s = EL.s || {};
+  var nom = s.role === 'prof' ? s.nom : ((EL.perso && EL.perso.nom) || s.nom || '');
+  return '<div class="hdr"><div class="hdr-in">' + (c.logo ? '<img class="logo" src="' + esc(c.logo) + '" alt="">' : '')
+    + '<div><div class="t1">' + esc(CFG.emoji || '') + ' ' + esc(CFG.titre || '') + '</div><div class="t2">' + esc(c.centreNom || c.nom || '') + '</div></div><div class="sp"></div>'
+    + '<button class="hbtn" onclick="location.hash=\'#/' + (s.role === 'prof' ? 'prof' : 'accueil') + '\'">🏠</button>'
+    + '<div class="who"><div class="av">' + esc((nom || '?').charAt(0).toUpperCase()) + '</div><div style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nom) + '<div style="font-size:11px;opacity:.8">' + (s.role === 'prof' ? esc(CFG.motProf || 'Professeur') : esc(s.ident || '')) + '</div></div></div>'
+    + '<button class="hbtn" onclick="EL.deconnecter()">Sortir</button></div></div>';
+}
+EL.page = function(h){ silence(); document.body.innerHTML = entete() + '<div class="wrap">' + h + '</div><div class="foot">' + esc((EL.centre || {}).centreNom || (EL.centre || {}).nom || '') + ' — espace de formation en ligne</div>'; window.scrollTo(0, 0); };
+
+/* ---------------- routes ---------------- */
+EL.routes = function(){
+  if(!EL.s) return;
+  var h = (location.hash || '#/').slice(2).split('/');
+  silence();
+  if(EL.quitterDirect && h[0] !== 'direct' && h[0] !== 'prof-direct') EL.quitterDirect();
+  if(EL.s.role === 'prof'){
+    if(h[0] === 'prof-eleve') return EL.vueProfEleve(h[1]);
+    if(h[0] === 'prof-direct') return EL.vueDirect(true, h[1] || '');
+    if(h[0] === 'prof-videos') return EL.vueVideos();
+    if(h[0] === 'lecon') return EL.vueLecon(h[1], h[2] || 'video');
+    if(h[0] === 'phonetique') return EL.vuePhonetique();
+    return EL.vueProf();
+  }
+  if(h[0] === 'lecon') return EL.vueLecon(h[1], h[2] || 'video');
+  if(h[0] === 'test') return EL.vueTest(+h[1]);
+  if(h[0] === 'phonetique') return EL.vuePhonetique();
+  if(h[0] === 'direct') return EL.vueDirect(false, '');
+  if(h[0] === 'notes') return EL.vueNotes();
+  return EL.vueAccueil();
+};
+window.addEventListener('hashchange', function(){ EL.routes(); });
+
+/* ---------------- programme : niveaux, leçons, progression ---------------- */
+function niv(i){ return EL.C.niveaux[i] || null; }
+function lecon(id){ var t = null; EL.C.niveaux.forEach(function(n, i){ (n.lecons || []).forEach(function(l){ if(l.id === id) t = { l: l, n: n, i: i }; }); }); return t; }
+function etatLecon(id){ return ((EL.prog || {}).lecons || {})[id] || null; }
+function leconValidee(id){ var e = etatLecon(id); return !!(e && e.valide); }
+function ecritOk(l){ if(!l.ecriture) return true; var e = etatLecon(l.id); return !!(e && e.ecrit && e.ecrit.statut === 'corrigé' && nb(e.ecrit.note) >= 10); }
+function avancement(i){ var n = niv(i); if(!n || !n.lecons.length) return 0; return Math.round(100 * n.lecons.filter(function(l){ return leconValidee(l.id); }).length / n.lecons.length); }
+EL.p = { niv: niv, lecon: lecon, etatLecon: etatLecon, leconValidee: leconValidee, ecritOk: ecritOk, avancement: avancement };
+
+/* résultats : progression de l'élève + note dans la base de la prestation */
+EL.enregistrerLecon = function(lid, res){
+  var t = lecon(lid); if(!t) return Promise.resolve();
+  var av = etatLecon(lid) || {}, seuil = CFG.seuilLecon || 70;
+  var o = Object.assign({}, av, { pct: res.pct, meilleur: Math.max(nb(av.meilleur), res.pct), le: Date.now(), essais: nb(av.essais) + 1, details: res.details || {}, valide: !!(av.valide || res.pct >= seuil) });
+  if(res.pct >= seuil) o.valideLe = o.valideLe || Date.now();
+  EL.prog.lecons = EL.prog.lecons || {}; EL.prog.lecons[lid] = o;
+  var w = [ecrire(R('elProgres/' + CFG.prog + '/' + EL.s.pid + '/lecons/' + lid), o), ecrire(R('elProgres/' + CFG.prog + '/' + EL.s.pid + '/niveau'), EL.prog.niveau), ecrire(R('elProgres/' + CFG.prog + '/' + EL.s.pid + '/vu'), Date.now())];
+  if(CFG.noteLecon) w.push(CFG.noteLecon(t, o, res));
+  return Promise.all(w);
+};
+EL.envoyerEcrit = function(lid, texte){
+  var p = R('elProgres/' + CFG.prog + '/' + EL.s.pid + '/lecons/' + lid + '/ecrit');
+  var o = { texte: texte, le: Date.now(), statut: 'à corriger' };
+  EL.prog.lecons = EL.prog.lecons || {}; EL.prog.lecons[lid] = EL.prog.lecons[lid] || {}; EL.prog.lecons[lid].ecrit = o;
+  return ecrire(p, o);
+};
+/* test de fin de niveau : réussi -> demande au professeur ; échoué -> reprendre le niveau */
+EL.enregistrerTest = function(i, pct, details){
+  var n = niv(i), seuil = (n.test && n.test.seuil) || CFG.seuilTest || 70, ok = pct >= seuil, base = 'elProgres/' + CFG.prog + '/' + EL.s.pid;
+  var w = [ecrire(R(base + '/tests/' + n.id), { pct: pct, le: Date.now(), statut: ok ? 'réussi' : 'échoué', details: details || {} })];
+  if(ok) w.push(ecrire(R(base + '/demande'), { niveau: i, le: Date.now(), statut: 'en attente', pct: pct }));
+  else w = w.concat(EL.reprendreNiveau(EL.s.pid, i, 'Test de fin de niveau non réussi (' + pct + ' %)', EL.prog));
+  if(CFG.noteTest) w.push(CFG.noteTest(n, pct, ok));
+  return Promise.all(w);
+};
+/* reprendre le niveau : les leçons du niveau sont à refaire (l'historique est gardé) */
+EL.reprendreNiveau = function(pid, i, motif, prog){
+  var n = niv(i), base = 'elProgres/' + CFG.prog + '/' + pid, w = [], lec = (prog && prog.lecons) || {};
+  (n.lecons || []).forEach(function(l){ if(lec[l.id]){ w.push(maj(R(base + '/lecons/' + l.id), { valide: false, aRefaire: true, refaireLe: Date.now() })); } });
+  w.push(ecrire(R(base + '/historique/' + nouvelId('h')), { type: 'reprise', niveau: n.titre, motif: motif || '', le: Date.now() }));
+  return w;
+};
+
+/* =====================================================================
+   SITES DES ÉLÈVES — MOTEUR COMMUN (2/3) : parcours de l'élève
+   tableau de bord, leçon animée (vidéo explicative avec voix), étapes de
+   la leçon, exercices notés, test de fin de niveau, phonétique, notes.
+   ===================================================================== */
+(function(){
+var u = EL.u, esc = u.esc, $ = u.$, nb = u.nb, V = EL.voix, P = EL.p;
+
+/* ---------------- tableau de bord ---------------- */
+EL.vueAccueil = function(){
+  var pr = EL.prog || {}, i = pr.niveau || 0, n = P.niv(i);
+  if(!n){ EL.page('<div class="card"><div class="h1">🏆 Programme terminé</div><p>Vous avez validé tous les niveaux du programme. Bravo !</p></div>'); return; }
+  var av = P.avancement(i), toutes = n.lecons.every(function(l){ return P.leconValidee(l.id); });
+  var dem = pr.demande && pr.demande.niveau === i ? pr.demande : null, test = (pr.tests || {})[n.id];
+  var msg = '';
+  if(dem && dem.statut === 'en attente') msg = '<div class="okm">✅ Test de fin de niveau réussi (' + dem.pct + ' %). Votre ' + esc(CFG.motProf || 'professeur').toLowerCase() + ' doit maintenant valider toutes vos notes pour vous faire passer au niveau suivant.</div>';
+  else if(dem && dem.statut === 'refusée') msg = '<div class="err">❌ Passage refusé' + (dem.motif ? ' : ' + esc(dem.motif) : '') + '. Vous devez reprendre ce niveau.</div>';
+  else if(test && test.statut === 'échoué') msg = '<div class="err">❌ Test de fin de niveau non réussi (' + test.pct + ' %). Reprenez les leçons du niveau puis repassez le test.</div>';
+  var h = '<div class="hero"><div class="ring" style="--v:' + av + '"><div>' + av + '%</div></div><div style="flex:1;min-width:220px">'
+    + '<div class="mut">Bonjour,</div><div class="h1">' + esc((EL.perso || {}).nom || '') + '</div>'
+    + '<div class="row" style="margin-top:6px"><span class="lvl">' + esc(n.titre) + '</span><span class="pill">' + n.lecons.filter(function(l){ return P.leconValidee(l.id); }).length + ' / ' + n.lecons.length + ' ' + ((CFG.motLecon || 'Leçon') === 'Module' ? 'modules validés' : 'leçons validées') + '</span></div>'
+    + (n.desc ? '<div class="mut" style="margin-top:6px">' + esc(n.desc) + '</div>' : '') + msg + '</div></div>';
+  h += '<div id="el_direct_ban"></div>';
+  if(n.lecons.length) h += '<div class="h2">📘 ' + esc(n.titre) + ' — ' + esc((CFG.motLecon || 'Leçon').toLowerCase()) + 's</div><div class="grid g2">' + n.lecons.map(function(l, k){ return carteLecon(l, k); }).join('') + '</div>';
+  else h += '<div class="card" style="background:#f8faff"><b>🎓 ' + esc(n.titre) + '</b><div class="mut">' + esc(n.desc || '') + ' Vous pouvez réviser tous les niveaux précédents avant de vous lancer.</div></div>';
+  var verrou = !toutes || (dem && dem.statut === 'en attente');
+  h += '<div class="card" style="margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;' + (verrou ? 'opacity:.75' : 'border-color:#86efac') + '"><div style="font-size:40px">🏁</div><div style="flex:1;min-width:200px"><div class="h2" style="margin:0">' + esc((n.test && n.test.titre) || 'Test de fin de niveau') + '</div>'
+    + '<div class="mut">' + (dem && dem.statut === 'en attente' ? 'Réussi — en attente de la validation de votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '.' : toutes ? (n.lecons.length ? 'Toutes les leçons sont validées : vous' : 'Vous') + ' pouvez passer le test (' + ((n.test && n.test.nb) || 20) + ' questions' + (n.test && n.test.secondes ? ', ' + n.test.secondes + ' s par question' : '') + ', ' + ((n.test && n.test.seuil) || CFG.seuilTest || 70) + ' % pour réussir).' : 'Validez d\'abord toutes les leçons du niveau (' + (CFG.seuilLecon || 70) + ' % minimum à chacune).') + '</div></div>'
+    + '<button class="btn ' + (verrou ? 'sec' : 'ok') + '" ' + (verrou ? 'disabled' : 'onclick="location.hash=\'#/test/' + i + '\'"') + '>Passer le test</button></div>';
+  h += '<div class="grid g3" style="margin-top:14px">'
+    + (EL.C.phonetique ? '<div class="card unit" onclick="location.hash=\'#/phonetique\'"><div style="font-size:30px">🗣️</div><div class="tt">Phonétique</div><div class="mut">Les 44 sons de l\'anglais, l\'accent et l\'intonation, avec la voix et le micro.</div></div>' : '')
+    + '<div class="card unit" onclick="location.hash=\'#/direct\'"><div style="font-size:30px">🔴</div><div class="tt">Classe en direct</div><div class="mut" id="el_direct_txt">Rejoignez votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + ' quand la séance est ouverte.</div></div>'
+    + '<div class="card unit" onclick="location.hash=\'#/notes\'"><div style="font-size:30px">📊</div><div class="tt">Mes notes</div><div class="mut">Toutes vos notes, vos tests et vos corrections.</div></div></div>';
+  var autres = EL.C.niveaux.map(function(x, k){ return { x: x, k: k }; }).filter(function(o){ return o.k !== i; });
+  if(autres.length) h += '<div class="h2" style="margin-top:18px">🗂️ Autres niveaux</div><div class="grid g3">' + autres.map(function(o){
+    var rev = o.k < i;
+    return '<div class="card' + (rev ? ' unit' : ' unit lock') + '" ' + (rev ? 'onclick="EL.voirNiveau(' + o.k + ')"' : '') + '><div class="n" style="font-size:12px;font-weight:900;color:' + (rev ? 'var(--ok)' : 'var(--mut)') + '">' + (rev ? '✔ VALIDÉ — RÉVISION' : '🔒 VERROUILLÉ') + '</div><div class="tt">' + esc(o.x.titre) + '</div><div class="mut">' + o.x.lecons.length + ' leçons</div></div>'; }).join('') + '</div>';
+  EL.page(h);
+  EL.surveillerDirect && EL.surveillerDirect();
+};
+function carteLecon(l, k){
+  var e = P.etatLecon(l.id), ok = e && e.valide, ref = e && e.aRefaire && !e.valide;
+  var st = ok ? '<span class="pill ok">✔ Validée ' + nb(e.meilleur) + ' %</span>' : ref ? '<span class="pill ko">À refaire</span>' : e ? '<span class="pill am">En cours ' + nb(e.pct) + ' %</span>' : '<span class="pill gr">À faire</span>';
+  var ec = l.ecriture && e && e.ecrit ? (e.ecrit.statut === 'corrigé' ? ' <span class="pill ' + (nb(e.ecrit.note) >= 10 ? 'ok' : 'ko') + '">✍️ ' + nb(e.ecrit.note) + '/20</span>' : ' <span class="pill am">✍️ à corriger</span>') : '';
+  return '<div class="card unit" onclick="location.hash=\'#/lecon/' + esc(l.id) + '\'"><div class="n">' + esc(CFG.motLecon || 'Leçon') + ' ' + (k + 1) + '</div><div class="tt">' + esc(l.titre) + '</div>'
+    + '<div class="mut" style="margin-bottom:8px">' + esc(l.sousTitre || '') + '</div><div class="row">' + st + ec + '</div><div class="bar" style="margin-top:10px"><i style="width:' + (e ? Math.min(100, nb(e.meilleur || e.pct)) : 0) + '%"></i></div></div>';
+}
+EL.voirNiveau = function(k){
+  var n = P.niv(k); if(!n) return;
+  EL.page('<div class="row" style="justify-content:space-between"><div class="h1">' + esc(n.titre) + ' — révision</div><button class="btn sec" onclick="location.hash=\'#/accueil\'">← Retour</button></div><div class="grid g2" style="margin-top:12px">' + n.lecons.map(function(l, j){ return carteLecon(l, j); }).join('') + '</div>');
+};
+
+/* ---------------- leçon ---------------- */
+var ETAPES = { video: '🎬 Leçon vidéo', vocab: '📚 Vocabulaire', grammaire: '📐 Grammaire', dialogue: '💬 Dialogue', lecture: '📖 Lecture', fiche: '📌 Points clés', exercices: '✅ Exercices notés', ecriture: '✍️ Expression écrite' };
+function etapes(l){
+  var e = ['video'];
+  if(l.vocabulaire) e.push('vocab'); if(l.grammaire) e.push('grammaire'); if(l.dialogue) e.push('dialogue'); if(l.lecture) e.push('lecture'); if(l.points) e.push('fiche');
+  e.push('exercices'); if(l.ecriture) e.push('ecriture');
+  return e;
+}
+EL.vueLecon = function(lid, etape){
+  var t = P.lecon(lid); if(!t){ location.hash = '#/accueil'; return; }
+  var l = t.l, prof = EL.s.role === 'prof';
+  if(!prof && t.i > (EL.prog.niveau || 0)){ u.toast('Ce niveau n\'est pas encore ouvert.'); location.hash = '#/accueil'; return; }
+  var E = etapes(l); if(E.indexOf(etape) < 0) etape = E[0];
+  var e = P.etatLecon(lid);
+  var h = '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="mut">' + esc(t.n.titre) + '</div><div class="h1">' + esc(l.titre) + '</div><div class="mut">' + esc(l.sousTitre || '') + '</div></div>'
+    + '<button class="btn sec" onclick="location.hash=\'#/' + (prof ? 'prof' : 'accueil') + '\'">← Retour</button></div>'
+    + (l.objectifs ? '<div class="card" style="margin-top:10px;background:#f8faff"><b>🎯 Objectifs :</b> ' + l.objectifs.map(esc).join(' · ') + '</div>' : '')
+    + '<div class="steps">' + E.map(function(k){ return '<button class="' + (k === etape ? 'on' : '') + '" onclick="location.hash=\'#/lecon/' + esc(lid) + '/' + k + '\'">' + ETAPES[k] + '</button>'; }).join('') + '</div><div id="el_etape"></div>';
+  var idx = E.indexOf(etape);
+  h += '<div class="row" style="justify-content:space-between;margin-top:14px">' + (idx > 0 ? '<button class="btn sec" onclick="location.hash=\'#/lecon/' + esc(lid) + '/' + E[idx - 1] + '\'">← ' + ETAPES[E[idx - 1]] + '</button>' : '<span></span>')
+    + (idx < E.length - 1 ? '<button class="btn" onclick="location.hash=\'#/lecon/' + esc(lid) + '/' + E[idx + 1] + '\'">' + ETAPES[E[idx + 1]] + ' →</button>' : '') + '</div>';
+  EL.page(h);
+  var z = $('el_etape');
+  ({ video: etVideo, vocab: etVocab, grammaire: etGrammaire, dialogue: etDialogue, lecture: etLecture, fiche: etFiche, exercices: etExercices, ecriture: etEcriture })[etape](z, l, t, e);
+};
+function enc(t){ return encodeURIComponent(String(t || '')).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29'); }
+EL.enc = enc;
+function bSon(texte, lang, titre){ return '<button class="snd" title="' + esc(titre || 'Écouter') + '" onclick="event.stopPropagation();EL.voix.parler(decodeURIComponent(\'' + enc(texte) + '\'),\'' + (lang || CFG.langueTTS) + '\')">🔊</button>'; }
+function bMicro(texte){ return EL.micro ? '<button class="snd mic" title="Répéter au micro" onclick="event.stopPropagation();EL.repeter(this, decodeURIComponent(\'' + enc(texte) + '\'))">🎤</button>' : ''; }
+EL.bSon = bSon;
+EL.repeter = function(btn, cible){
+  var z = btn.parentNode.querySelector('.rep') || (function(){ var d = document.createElement('div'); d.className = 'rep mut'; d.style.width = '100%'; btn.parentNode.appendChild(d); return d; })();
+  z.textContent = '🎙️ Parlez maintenant…';
+  V.micro(CFG.langueTTS).then(function(a){
+    var best = 0, dit = a[0] || ''; a.forEach(function(x){ var s = V.ressemblance(x, cible); if(s > best){ best = s; dit = x; } });
+    z.innerHTML = (best >= 80 ? '✅' : best >= 50 ? '🟠' : '❌') + ' « ' + esc(dit) + ' » — prononciation : <b>' + best + ' %</b>';
+  }, function(err){ z.textContent = err === 'absent' ? 'Micro non disponible sur ce navigateur.' : 'Rien entendu. Réessayez près du micro.'; });
+};
+
+/* étape vidéo : leçon animée + vidéos du professeur */
+function etVideo(z, l, t){
+  var vids = videosDe(l.id);
+  z.innerHTML = '<div id="el_stage"></div>' + (vids.length ? '<div class="h2" style="margin-top:16px">📺 Vidéos de votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div class="grid g2">' + vids.map(function(v){ return '<div class="card"><div style="font-weight:800;margin-bottom:8px">' + esc(v.titre || 'Vidéo') + '</div>' + lecteurVideo(v.url) + '</div>'; }).join('') + '</div>' : '');
+  EL.lecteur($('el_stage'), l.diapos || [{ t: l.titre, x: [l.sousTitre || ''] }], { kick: t.n.titre + ' · ' + l.titre });
+}
+function videosDe(lid){ var o = (EL.videos || {})[lid] || {}; return Object.keys(o).map(function(k){ return o[k]; }).filter(function(v){ return v && v.url; }); }
+function lecteurVideo(url){
+  var m = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if(m) return '<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/' + m[1] + '" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
+  return '<div class="vid"><video src="' + esc(url) + '" controls preload="metadata" playsinline></video></div>';
+}
+EL.lecteurVideo = lecteurVideo;
+
+/* ---------- lecteur « vidéo » : diapositives animées + voix ---------- */
+EL.lecteur = function(box, diapos, o){
+  o = o || {};
+  var i = 0, lecture = false, tok = 0;
+  box.innerHTML = '<div class="stage"><div class="sl" id="ld_sl"></div><div class="sub" id="ld_sub"></div><div class="ctl"><button id="ld_prev">⏮</button><button id="ld_play">▶ Lire</button><button id="ld_next">⏭</button><div class="pb"><i id="ld_pb"></i></div><span id="ld_n" style="font-size:12px;font-weight:800"></span><button id="ld_spd" title="Vitesse">1×</button></div></div>';
+  function afficher(){
+    var d = diapos[i] || {};
+    $('ld_sl').innerHTML = '<div class="kick">' + esc(d.k || o.kick || '') + '</div><div class="st">' + esc(d.t || '') + '</div><div class="sx">' + (d.x || []).map(function(x, j){ return '<div class="ln" data-j="' + j + '" style="margin:6px 0">' + esc(x) + '</div>'; }).join('') + '</div>'
+      + (d.ex && d.ex.length ? '<div class="exs">' + d.ex.map(function(x, j){ return '<div class="ln" data-e="' + j + '"><b>' + esc(x.en) + '</b>' + (x.fr ? ' — <span style="opacity:.85">' + esc(x.fr) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '')
+      + (d.v ? '<div class="vis ln" data-v="1">' + (EL.C.visuel ? EL.C.visuel(d.v) : '') + '</div>' : '');
+    $('ld_pb').style.width = Math.round(100 * (i + 1) / diapos.length) + '%'; $('ld_n').textContent = (i + 1) + ' / ' + diapos.length; $('ld_sub').innerHTML = '';
+    if(!lecture) Array.prototype.forEach.call(document.querySelectorAll('#ld_sl .ln'), function(x){ x.classList.add('vu'); });
+  }
+  function sousTitre(t){ $('ld_sub').innerHTML = t ? '<span>' + esc(t) + '</span>' : ''; }
+  function jouer(){
+    var mon = ++tok; lecture = true; $('ld_play').textContent = '⏸ Pause'; afficher();
+    var d = diapos[i] || {}, seq = [];
+    var vis = document.querySelector('#ld_sl [data-v]'); if(vis) vis.classList.add('vu');
+    if(d.t) seq.push({ t: d.t, l: CFG.langueNarration || 'fr-FR' });
+    (d.x || []).forEach(function(x, j){ seq.push({ t: x, l: CFG.langueNarration || 'fr-FR', s: '[data-j="' + j + '"]' }); });
+    (d.ex || []).forEach(function(x, j){ seq.push({ t: x.en, l: x.lang || CFG.langueTTS, s: '[data-e="' + j + '"]' }); });
+    (function pas(k){
+      if(mon !== tok) return;
+      if(k >= seq.length){ setTimeout(function(){ if(mon !== tok) return; if(i < diapos.length - 1){ i++; jouer(); } else { lecture = false; $('ld_play').textContent = '↺ Revoir'; sousTitre(''); if(o.fin) o.fin(); } }, 700); return; }
+      var x = seq[k]; if(x.s){ var e = document.querySelector('#ld_sl ' + x.s); if(e) e.classList.add('vu'); }
+      sousTitre(x.t);
+      V.parler(x.t, x.l).then(function(){ setTimeout(function(){ pas(k + 1); }, 250); });
+    })(0);
+  }
+  function pause(){ tok++; lecture = false; V.silence(); $('ld_play').textContent = '▶ Lire'; Array.prototype.forEach.call(document.querySelectorAll('#ld_sl .ln'), function(x){ x.classList.add('vu'); }); }
+  $('ld_play').onclick = function(){ if(lecture) pause(); else { if($('ld_play').textContent.indexOf('Revoir') >= 0) i = 0; jouer(); } };
+  $('ld_prev').onclick = function(){ var l2 = lecture; pause(); if(i > 0) i--; afficher(); if(l2) jouer(); };
+  $('ld_next').onclick = function(){ var l2 = lecture; pause(); if(i < diapos.length - 1) i++; afficher(); if(l2) jouer(); };
+  var vit = [0.8, 0.95, 1.1], vi = 1;
+  $('ld_spd').onclick = function(){ vi = (vi + 1) % vit.length; EL.vitesse = vit[vi]; $('ld_spd').textContent = ['0,8×', '1×', '1,2×'][vi]; };
+  afficher();
+};
+
+/* vocabulaire */
+function etVocab(z, l){
+  z.innerHTML = '<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="mut">Touchez 🔊 pour écouter, 🎤 pour vous entraîner à prononcer.</div><button class="btn sm sec" onclick="EL.toutEcouter()">🔊 Tout écouter</button></div>'
+    + '<div class="grid g2">' + l.vocabulaire.map(function(v){ return '<div class="voc">' + bSon(v.en) + '<div style="flex:1"><div class="w">' + esc(v.en) + '</div><div class="ipa">/' + esc(v.api || '') + '/</div><div class="fr">' + esc(v.fr || '') + '</div>' + (v.ex ? '<div style="font-size:12.5px;font-style:italic;margin-top:2px">' + esc(v.ex) + '</div>' : '') + '</div>' + bMicro(v.en) + '</div>'; }).join('') + '</div>';
+  EL.toutEcouter = function(){ var L = l.vocabulaire.slice(); (function s(){ var v = L.shift(); if(!v) return; V.parler(v.en).then(function(){ setTimeout(s, 450); }); })(); };
+}
+function etGrammaire(z, l){
+  var g = l.grammaire;
+  z.innerHTML = '<div class="card"><div class="h2">' + esc(g.titre || 'Grammaire') + '</div>' + (g.intro ? '<p>' + esc(g.intro) + '</p>' : '')
+    + (g.points || []).map(function(p){ return '<div style="margin:14px 0"><div style="font-weight:800;color:var(--p2)">▸ ' + esc(p.regle) + '</div>' + (p.exemples || []).map(function(x){ var en = typeof x === 'string' ? x : x.en, fr = typeof x === 'string' ? '' : x.fr; return '<div class="ex row">' + bSon(en) + '<div><div class="en">' + esc(en) + '</div>' + (fr ? '<div class="mut">' + esc(fr) + '</div>' : '') + '</div></div>'; }).join('') + '</div>'; }).join('')
+    + (g.tableau ? '<div style="overflow-x:auto"><table class="t"><thead><tr>' + g.tableau[0].map(function(c){ return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + g.tableau.slice(1).map(function(r){ return '<tr>' + r.map(function(c){ return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : '')
+    + (g.attention ? '<div class="err" style="background:#fff7ed;border-color:#fed7aa;color:#9a3412">⚠️ ' + esc(g.attention) + '</div>' : '') + '</div>';
+}
+function etDialogue(z, l){
+  var d = l.dialogue, sp = {}, k = 0;
+  z.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between"><div class="h2" style="margin:0">' + esc(d.titre || 'Dialogue') + '</div><button class="btn sm" onclick="EL.jouerDialogue()">▶ Écouter tout le dialogue</button></div>' + (d.contexte ? '<p class="mut">' + esc(d.contexte) + '</p>' : '')
+    + d.lignes.map(function(x, j){ if(!(x[0] in sp)) sp[x[0]] = k++; return '<div class="dl' + (sp[x[0]] % 2 ? ' b' : '') + '" id="dl_' + j + '"><div class="sp">' + esc(x[0]) + '</div><div class="bulle"><div style="font-weight:700">' + esc(x[1]) + '</div>' + (x[2] ? '<div class="mut">' + esc(x[2]) + '</div>' : '') + '</div>' + bSon(x[1]) + bMicro(x[1]) + '</div>'; }).join('') + '</div>';
+  EL.jouerDialogue = function(){ var j = 0; (function s(){ if(j >= d.lignes.length) return; var ligne = $('dl_' + j); if(ligne){ ligne.style.background = '#fef9c3'; ligne.scrollIntoView({ block: 'center', behavior: 'smooth' }); } var x = d.lignes[j]; V.parler(x[1], sp[x[0]] % 2 ? (CFG.langueTTS2 || CFG.langueTTS) : CFG.langueTTS).then(function(){ if(ligne) ligne.style.background = ''; j++; setTimeout(s, 350); }); })(); };
+}
+function etLecture(z, l){
+  var r = l.lecture;
+  z.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between"><div class="h2" style="margin:0">' + esc(r.titre || 'Lecture') + '</div>' + bSon(r.texte, null, 'Écouter le texte') + '</div><div style="font-size:16.5px;line-height:1.75;margin-top:10px;white-space:pre-line">' + esc(r.texte) + '</div>'
+    + (r.glossaire ? '<div class="mut" style="margin-top:10px">📝 ' + r.glossaire.map(function(g){ return '<b>' + esc(g[0]) + '</b> : ' + esc(g[1]); }).join(' · ') + '</div>' : '')
+    + '<div class="okm" style="background:#eff6ff;border-color:#bfdbfe;color:var(--p2)">Les questions de compréhension se trouvent dans les <b>exercices notés</b>.</div></div>';
+}
+function etFiche(z, l){
+  z.innerHTML = '<div class="card">' + (l.points || []).map(function(p){ return '<div style="display:flex;gap:12px;margin:12px 0;align-items:flex-start">' + (p.v ? '<div class="sign">' + (EL.C.visuel ? EL.C.visuel(p.v) : '') + '</div>' : '<div style="font-size:22px">📌</div>') + '<div style="flex:1"><div style="font-weight:800;color:var(--p)">' + esc(p.t) + '</div><div>' + esc(p.x || '') + '</div></div>' + bSon((p.t || '') + '. ' + (p.x || ''), CFG.langueNarration) + '</div>'; }).join('') + '</div>'
+    + (l.panneaux ? '<div class="h2" style="margin-top:14px">🚦 Panneaux de la leçon</div><div class="grid g4">' + l.panneaux.map(function(c){ var p = EL.C.panneauInfo ? EL.C.panneauInfo(c) : { nom: c }; return '<div class="card" style="text-align:center"><div class="sign">' + EL.C.visuel(c) + '</div><div style="font-weight:800;font-size:13px">' + esc(p.nom) + '</div><div class="mut" style="font-size:12px">' + esc(p.sens || '') + '</div></div>'; }).join('') + '</div>' : '');
+}
+
+/* ---------- exercices notés ---------- */
+function blocsExercices(l){
+  var B = [];
+  (l.qcm || []).forEach(function(q){ B.push({ t: 'qcm', q: q, g: 'qcm' }); });
+  if(l.lecture && l.lecture.questions) l.lecture.questions.forEach(function(q){ B.push({ t: 'qcm', q: q, g: 'comp' }); });
+  (l.trous || []).forEach(function(q){ B.push({ t: 'trou', q: q, g: 'trous' }); });
+  (l.dictee || []).forEach(function(q){ B.push({ t: 'dictee', q: q, g: 'dictee' }); });
+  if(EL.micro) (l.oral || []).forEach(function(q){ B.push({ t: 'oral', q: q, g: 'oral' }); });
+  return B;
+}
+function etExercices(z, l, t, e){
+  var B = blocsExercices(l), prof = EL.s.role === 'prof';
+  var h = '<div class="card" style="background:#f8faff;margin-bottom:12px">Répondez à tout puis touchez <b>« Corriger et enregistrer »</b>. Il faut <b>' + (CFG.seuilLecon || 70) + ' %</b> pour valider la leçon.' + (e ? ' Dernier résultat : <b>' + nb(e.pct) + ' %</b> · meilleur : <b>' + nb(e.meilleur) + ' %</b>.' : '') + '</div>';
+  var titres = { qcm: 'Questions à choix multiples', comp: 'Compréhension du texte', trous: 'Complétez les phrases', dictee: 'Dictée (écoutez et écrivez)', oral: 'Expression orale (répétez au micro)' }, vu = {};
+  B.forEach(function(b, j){
+    if(!vu[b.g]){ vu[b.g] = 1; h += '<div class="h2" style="margin-top:16px">' + titres[b.g] + '</div>'; }
+    h += '<div class="q" id="qx_' + j + '">';
+    if(b.t === 'qcm') h += '<div class="qt">' + (b.q.v && EL.C.visuel ? '<div class="sign" style="margin-bottom:6px">' + EL.C.visuel(b.q.v) + '</div>' : '') + esc(b.q.q) + (b.q.son ? ' ' + bSon(b.q.son) : '') + '</div>' + b.q.choix.map(function(c, k){ return '<button class="ch" data-k="' + k + '" onclick="EL.choisir(' + j + ',' + k + ')">' + String.fromCharCode(65 + k) + '. ' + esc(c) + '</button>'; }).join('');
+    else if(b.t === 'trou'){ var parts = String(b.q.phrase).split('___'); h += '<div class="qt" style="font-weight:600;line-height:2.2">' + parts.map(function(p, k){ return esc(p) + (k < parts.length - 1 ? '<input class="trou" data-k="' + k + '" autocomplete="off" autocapitalize="off">' : ''); }).join('') + '</div>' + (b.q.aide ? '<div class="mut">💡 ' + esc(b.q.aide) + '</div>' : ''); }
+    else if(b.t === 'dictee') h += '<div class="row" style="margin-bottom:6px">' + bSon(b.q) + '<span class="mut">Écoutez (autant de fois que nécessaire) puis écrivez la phrase.</span></div><input class="inp dic" autocomplete="off" autocapitalize="off" spellcheck="false">';
+    else if(b.t === 'oral') h += '<div class="row">' + bSon(b.q) + '<div style="font-weight:800;flex:1">' + esc(b.q) + '</div><button class="btn sm acc" onclick="EL.oral(' + j + ')">🎤 Dire la phrase</button></div><div class="mut or" data-s="0">Touchez le micro puis lisez la phrase.</div>';
+    h += '</div>';
+  });
+  h += '<div class="row" style="justify-content:center;margin:18px 0">' + (prof ? '<span class="mut">Aperçu professeur : les réponses ne sont pas enregistrées.</span>' : '<button class="btn lg ok" id="ex_go">✔ Corriger et enregistrer</button>') + '</div><div id="ex_res"></div>';
+  z.innerHTML = h;
+  var choix = {};
+  EL.choisir = function(j, k){ if(z.getAttribute('data-fini')) return; choix[j] = k; Array.prototype.forEach.call($('qx_' + j).querySelectorAll('.ch'), function(b){ b.classList.toggle('sel', +b.getAttribute('data-k') === k); }); };
+  EL.oral = function(j){
+    var m = $('qx_' + j).querySelector('.or'); m.textContent = '🎙️ Parlez maintenant…';
+    V.micro(CFG.langueTTS).then(function(a){ var best = 0, dit = ''; a.forEach(function(x){ var s = V.ressemblance(x, B[j].q); if(s >= best){ best = s; dit = x; } }); m.setAttribute('data-s', best); m.innerHTML = (best >= 70 ? '✅' : '❌') + ' « ' + esc(dit) + ' » — ' + best + ' %'; },
+      function(){ m.textContent = 'Rien entendu : réessayez.'; });
+  };
+  if(prof) return;
+  $('ex_go').onclick = function(){
+    var pts = 0, tot = 0, det = {};
+    B.forEach(function(b, j){
+      var ok = false, box = $('qx_' + j);
+      if(b.t === 'qcm'){ ok = choix[j] === b.q.r; Array.prototype.forEach.call(box.querySelectorAll('.ch'), function(x){ var k = +x.getAttribute('data-k'); if(k === b.q.r) x.classList.add('bon'); else if(k === choix[j]) x.classList.add('faux'); }); if(b.q.expl) box.insertAdjacentHTML('beforeend', '<div class="expl">💡 ' + esc(b.q.expl) + '</div>'); }
+      else if(b.t === 'trou'){ var ins = box.querySelectorAll('.trou'), bons = 0; Array.prototype.forEach.call(ins, function(x, k){ var att = [].concat(b.q.r[k] !== undefined ? b.q.r[k] : b.q.r[0]); var bon = att.some(function(a){ return u.norm(a) === u.norm(x.value); }); if(bon) bons++; x.style.borderColor = bon ? 'var(--ok)' : 'var(--ko)'; if(!bon) x.insertAdjacentHTML('afterend', ' <b style="color:var(--ok)">' + esc(att[0]) + '</b>'); x.disabled = true; }); ok = bons === ins.length; }
+      else if(b.t === 'dictee'){ var x = box.querySelector('.dic'); var s = V.ressemblance(x.value, b.q); ok = s >= 85 && u.norm(x.value).split(' ').length <= u.norm(b.q).split(' ').length + 2; box.insertAdjacentHTML('beforeend', '<div class="expl">' + (ok ? '✅' : '❌') + ' ' + esc(b.q) + '</div>'); x.disabled = true; }
+      else if(b.t === 'oral'){ ok = nb(box.querySelector('.or').getAttribute('data-s')) >= 70; }
+      tot++; if(ok) pts++; det[b.g] = det[b.g] || [0, 0]; det[b.g][1]++; if(ok) det[b.g][0]++;
+    });
+    z.setAttribute('data-fini', '1');
+    var pct = tot ? Math.round(100 * pts / tot) : 0, seuil = CFG.seuilLecon || 70;
+    $('ex_go').disabled = true;
+    $('ex_res').innerHTML = '<div class="card" style="text-align:center;border-color:' + (pct >= seuil ? '#86efac' : '#fecaca') + '"><div class="score">' + pct + ' %</div><div>' + pts + ' / ' + tot + ' bonnes réponses</div>'
+      + '<div style="margin:8px 0;font-weight:800;color:' + (pct >= seuil ? 'var(--ok)' : 'var(--ko)') + '">' + (pct >= seuil ? '✔ Leçon validée !' : '✖ Pas encore validée : revoyez la leçon et recommencez.') + '</div><div class="mut">Enregistrement de la note…</div>'
+      + '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn sec" onclick="EL.routes()">↺ Recommencer</button>' + (l.ecriture ? '<button class="btn" onclick="location.hash=\'#/lecon/' + esc(l.id) + '/ecriture\'">✍️ Expression écrite →</button>' : '<button class="btn" onclick="location.hash=\'#/accueil\'">Tableau de bord</button>') + '</div></div>';
+    $('ex_res').scrollIntoView({ behavior: 'smooth' });
+    EL.enregistrerLecon(l.id, { pct: pct, details: det }).then(function(){ var m = $('ex_res').querySelector('.mut'); if(m) m.textContent = '✔ Note enregistrée et transmise à votre ' + (CFG.motProf || 'professeur').toLowerCase() + '.'; }, function(){ var m = $('ex_res').querySelector('.mut'); if(m) m.textContent = '⚠️ Note non enregistrée (connexion). Recommencez quand Internet revient.'; });
+  };
+}
+function etEcriture(z, l, t, e){
+  var w = l.ecriture, ec = e && e.ecrit, prof = EL.s.role === 'prof';
+  var h = '<div class="card"><div class="h2">' + esc(w.titre || 'Expression écrite') + '</div><p>' + esc(w.consigne) + '</p>' + (w.modele ? '<div class="ex"><span class="mut">Exemple de début :</span><div class="en">' + esc(w.modele) + '</div></div>' : '') + '<div class="mut">Minimum ' + (w.min || 40) + ' mots. Votre texte est corrigé et noté sur 20 par votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + ' (10/20 minimum pour valider).</div>';
+  if(ec && ec.statut === 'corrigé') h += '<div class="okm" style="' + (nb(ec.note) >= 10 ? '' : 'background:#fef2f2;border-color:#fecaca;color:var(--ko)') + '">Note : <b>' + nb(ec.note) + ' / 20</b></div><div class="lbl">Votre texte</div><div class="ex" style="white-space:pre-wrap">' + esc(ec.texte) + '</div>' + (ec.correction ? '<div class="lbl">Correction du ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div class="ex" style="border-color:var(--ok);background:#f0fdf4;white-space:pre-wrap">' + esc(ec.correction) + '</div>' : '');
+  if(ec && ec.statut === 'à corriger') h += '<div class="okm" style="background:#fffbeb;border-color:#fde68a;color:#92400e">⏳ Envoyé le ' + u.frDate(ec.le) + ' : en attente de correction.</div><div class="ex" style="white-space:pre-wrap">' + esc(ec.texte) + '</div>';
+  if(!prof && (!ec || (ec.statut === 'corrigé' && nb(ec.note) < 10))) h += '<label class="lbl" for="ec_t">' + (ec ? 'Nouvelle version' : 'Votre texte') + '</label><textarea class="inp" id="ec_t" rows="8" spellcheck="true" lang="' + esc(CFG.langueTTS) + '"></textarea><div class="row" style="justify-content:space-between;margin-top:8px"><span class="mut" id="ec_n">0 mot</span><button class="btn ok" id="ec_go">📨 Envoyer à mon ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</button></div>';
+  h += '</div>';
+  z.innerHTML = h;
+  var ta = $('ec_t'); if(!ta) return;
+  ta.addEventListener('input', function(){ var n = (ta.value.trim().match(/\S+/g) || []).length; $('ec_n').textContent = n + ' mot' + (n > 1 ? 's' : ''); });
+  $('ec_go').onclick = function(){ var n = (ta.value.trim().match(/\S+/g) || []).length; if(n < (w.min || 40)){ u.toast('Écrivez au moins ' + (w.min || 40) + ' mots (' + n + ' actuellement).'); return; } $('ec_go').disabled = true; EL.envoyerEcrit(l.id, ta.value.trim()).then(function(){ u.toast('Texte envoyé ✓'); EL.routes(); }, function(){ $('ec_go').disabled = false; u.toast('Envoi impossible : vérifiez Internet.'); }); };
+}
+
+/* ---------- test de fin de niveau ---------- */
+EL.vueTest = function(i){
+  var n = P.niv(i), pr = EL.prog || {};
+  if(!n || i !== (pr.niveau || 0) || !n.lecons.every(function(l){ return P.leconValidee(l.id); }) || (pr.demande && pr.demande.niveau === i && pr.demande.statut === 'en attente')){ location.hash = '#/accueil'; return; }
+  var src = [], tt = n.test || {};
+  var lec = tt.source === 'tout' ? EL.C.niveaux.reduce(function(a, x){ return a.concat(x.lecons); }, []) : n.lecons;
+  lec.forEach(function(l){ (l.qcm || []).forEach(function(q){ src.push(q); }); if(l.lecture && l.lecture.questions) l.lecture.questions.forEach(function(q){ src.push(q); }); });
+  (tt.questions || []).forEach(function(q){ src.push(q); });
+  var Q = u.melanger(src).slice(0, tt.nb || 20), rep = {}, k = 0, chrono = null;
+  EL.page('<div class="row" style="justify-content:space-between"><div><div class="mut">' + esc(n.titre) + '</div><div class="h1">🏁 ' + esc(tt.titre || 'Test de fin de niveau') + '</div></div><div class="pill" id="ts_n"></div></div><div class="bar" style="margin:10px 0 14px"><i id="ts_b" style="width:0"></i></div><div id="ts_q"></div>');
+  function montrer(){
+    clearInterval(chrono);
+    if(k >= Q.length) return finir();
+    var q = Q[k], reste = tt.secondes || 0;
+    $('ts_n').textContent = 'Question ' + (k + 1) + ' / ' + Q.length; $('ts_b').style.width = Math.round(100 * k / Q.length) + '%';
+    $('ts_q').innerHTML = '<div class="q"><div class="qt">' + (q.v && EL.C.visuel ? '<div class="sign" style="margin-bottom:8px">' + EL.C.visuel(q.v) + '</div>' : '') + esc(q.q) + (q.son ? ' ' + bSon(q.son) : '') + '</div>' + q.choix.map(function(c, j){ return '<button class="ch" onclick="EL.repTest(' + j + ')">' + String.fromCharCode(65 + j) + '. ' + esc(c) + '</button>'; }).join('') + (reste ? '<div class="mut" style="margin-top:8px">⏱️ <b id="ts_c">' + reste + '</b> s</div>' : '') + '</div>';
+    if(reste) chrono = setInterval(function(){ reste--; var c = $('ts_c'); if(c) c.textContent = reste; if(reste <= 0){ clearInterval(chrono); EL.repTest(-1); } }, 1000);
+  }
+  EL.repTest = function(j){ rep[k] = j; k++; montrer(); };
+  function finir(){
+    var bons = Q.filter(function(q, j){ return rep[j] === q.r; }).length, pct = Math.round(100 * bons / Q.length), ok = pct >= (tt.seuil || CFG.seuilTest || 70);
+    $('ts_b').style.width = '100%';
+    $('ts_q').innerHTML = '<div class="card" style="text-align:center"><div class="score">' + pct + ' %</div><div>' + bons + ' / ' + Q.length + '</div><div style="font-weight:900;margin:10px 0;color:' + (ok ? 'var(--ok)' : 'var(--ko)') + '">' + (ok ? '✔ Test réussi ! Votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + ' doit maintenant valider toutes vos notes pour ouvrir le niveau suivant.' : '✖ Test non réussi : le niveau doit être repris (les leçons sont à refaire).') + '</div><div class="mut" id="ts_s">Enregistrement…</div><button class="btn" style="margin-top:10px" onclick="location.hash=\'#/accueil\'">Tableau de bord</button></div>'
+      + '<div class="h2" style="margin-top:14px">Correction</div>' + Q.map(function(q, j){ return '<div class="q"><div class="qt">' + (j + 1) + '. ' + esc(q.q) + '</div><div style="color:' + (rep[j] === q.r ? 'var(--ok)' : 'var(--ko)') + '">' + (rep[j] === q.r ? '✔ ' : '✖ ') + (rep[j] >= 0 && q.choix[rep[j]] !== undefined ? esc(q.choix[rep[j]]) : 'sans réponse') + '</div>' + (rep[j] !== q.r ? '<div style="color:var(--ok)">Bonne réponse : ' + esc(q.choix[q.r]) + '</div>' : '') + (q.expl ? '<div class="expl">💡 ' + esc(q.expl) + '</div>' : '') + '</div>'; }).join('');
+    EL.enregistrerTest(i, pct, { bons: bons, total: Q.length }).then(function(){ $('ts_s').textContent = '✔ Résultat enregistré et transmis.'; }, function(){ $('ts_s').textContent = '⚠️ Résultat non enregistré (connexion).'; });
+  }
+  montrer();
+};
+
+/* ---------- mes notes ---------- */
+EL.vueNotes = function(){
+  var pr = EL.prog || {}, h = '<div class="row" style="justify-content:space-between"><div class="h1">📊 Mes notes</div><button class="btn sec" onclick="location.hash=\'#/accueil\'">← Retour</button></div>';
+  EL.C.niveaux.forEach(function(n, i){
+    if(i > (pr.niveau || 0)) return;
+    var t = (pr.tests || {})[n.id];
+    h += '<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><div class="h2" style="margin:0">' + esc(n.titre) + '</div>' + (i < (pr.niveau || 0) ? '<span class="pill ok">Niveau validé</span>' : '<span class="pill">En cours</span>') + '</div><div style="overflow-x:auto"><table class="t" style="margin-top:8px"><thead><tr><th>Leçon</th><th>Dernier</th><th>Meilleur</th><th>Essais</th><th>Écrit</th><th>État</th></tr></thead><tbody>'
+      + n.lecons.map(function(l){ var e = P.etatLecon(l.id) || {}; var ec = e.ecrit; return '<tr><td><b>' + esc(l.titre) + '</b></td><td>' + (e.pct !== undefined ? e.pct + ' %' : '—') + '</td><td>' + (e.meilleur !== undefined ? e.meilleur + ' %' : '—') + '</td><td>' + nb(e.essais) + '</td><td>' + (!l.ecriture ? '—' : !ec ? 'non envoyé' : ec.statut === 'corrigé' ? nb(ec.note) + '/20' : 'à corriger') + '</td><td>' + (e.valide ? '<span class="pill ok">Validée</span>' : e.aRefaire ? '<span class="pill ko">À refaire</span>' : e.pct !== undefined ? '<span class="pill am">Non validée</span>' : '<span class="pill gr">À faire</span>') + '</td></tr>'; }).join('')
+      + '</tbody></table></div>' + (t ? '<div style="margin-top:8px">🏁 Test de fin de niveau : <b>' + t.pct + ' %</b> — ' + (t.statut === 'réussi' ? '<span class="pill ok">réussi</span>' : '<span class="pill ko">échoué</span>') + ' (' + u.frDate(t.le) + ')</div>' : '') + '</div>';
+  });
+  var hi = pr.historique || {}, hk = Object.keys(hi);
+  if(hk.length) h += '<div class="card" style="margin-top:12px"><div class="h2">Historique</div>' + hk.map(function(k){ return hi[k]; }).sort(function(a, b){ return nb(b.le) - nb(a.le); }).map(function(x){ return '<div style="padding:6px 0;border-bottom:1px solid #f1f5f9">' + u.frDate(x.le) + ' — ' + (x.type === 'reprise' ? '↺ Reprise du niveau ' + esc(x.niveau || '') : x.type === 'passage' ? '⬆️ Passage au niveau ' + esc(x.niveau || '') : esc(x.type)) + (x.motif ? ' : <span class="mut">' + esc(x.motif) + '</span>' : '') + '</div>'; }).join('') + '</div>';
+  EL.page(h);
+};
+
+/* ---------- phonétique (anglais) ---------- */
+EL.vuePhonetique = function(){
+  var F = EL.C.phonetique; if(!F){ location.hash = '#/accueil'; return; }
+  var h = '<div class="row" style="justify-content:space-between"><div><div class="h1">🗣️ Phonétique de l\'anglais</div><div class="mut">' + esc(F.intro || '') + '</div></div><button class="btn sec" onclick="location.hash=\'#/' + (EL.s.role === 'prof' ? 'prof' : 'accueil') + '\'">← Retour</button></div>'
+    + '<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><div class="h2" style="margin:0">🎧 Entraînement de l\'oreille (paires minimales)</div><button class="btn acc" onclick="EL.paires()">Commencer (10 sons)</button></div><div class="mut">Une voix dit un mot : choisissez celui que vous avez entendu.</div><div id="ph_jeu"></div></div>';
+  F.groupes.forEach(function(g){ h += '<div class="h2" style="margin-top:18px">' + esc(g.titre) + '</div>' + (g.desc ? '<div class="mut" style="margin-bottom:8px">' + esc(g.desc) + '</div>' : '') + '<div class="ph">' + g.sons.map(function(s, k){ return '<button onclick="EL.son(\'' + esc(g.id) + '\',' + k + ')"><div class="sym">/' + esc(s.s) + '/</div><div class="exw">' + esc(s.ex.slice(0, 2).join(', ')) + '</div></button>'; }).join('') + '</div>'; });
+  (F.lecons || []).forEach(function(L){ h += '<div class="card" style="margin-top:16px"><div class="h2">' + esc(L.titre) + '</div>' + L.points.map(function(p){ return '<p style="margin:8px 0"><b>' + esc(p.t) + '</b> ' + esc(p.x || '') + '</p>' + (p.ex || []).map(function(x){ return '<div class="ex row">' + bSon(x.en) + bMicro(x.en) + '<div><div class="en">' + esc(x.en) + '</div>' + (x.n ? '<div class="mut">' + esc(x.n) + '</div>' : '') + '</div></div>'; }).join(''); }).join('') + '</div>'; });
+  EL.page(h);
+};
+EL.son = function(gid, k){
+  var g = EL.C.phonetique.groupes.filter(function(x){ return x.id === gid; })[0], s = g.sons[k];
+  var ov = u.modale('<div class="row" style="justify-content:space-between"><div style="font-size:56px;font-weight:900;color:var(--a)">/' + esc(s.s) + '/</div><button class="btn sec sm" onclick="this.closest(\'.ov\').remove()">✕</button></div>'
+    + (s.nom ? '<div style="font-weight:800">' + esc(s.nom) + '</div>' : '') + (s.conseil ? '<div class="ex" style="border-color:var(--p2);background:#eff6ff">👄 ' + esc(s.conseil) + '</div>' : '')
+    + '<div class="grid g2" style="margin-top:10px">' + s.ex.map(function(w){ return '<div class="voc">' + bSon(w) + '<div class="w" style="flex:1">' + esc(w) + '</div>' + bMicro(w) + '</div>'; }).join('') + '</div>');
+  V.parler(s.ex[0]);
+};
+EL.paires = function(){
+  var L = u.melanger(EL.C.phonetique.paires).slice(0, 10), k = 0, bons = 0, z = $('ph_jeu');
+  function tour(){
+    if(k >= L.length){ z.innerHTML = '<div class="okm">Résultat : <b>' + bons + ' / ' + L.length + '</b>' + (bons >= 8 ? ' — excellente oreille ! 👂' : ' — continuez à vous entraîner.') + '</div>'; return; }
+    var p = L[k], cible = Math.random() < .5 ? 0 : 1, mots = [p[0], p[1]];
+    z.innerHTML = '<div style="margin-top:10px;text-align:center"><div class="mut">Son ' + (k + 1) + ' / ' + L.length + '</div><button class="btn lg" id="ph_ec" style="margin:8px">🔊 Écouter</button><div class="row" style="justify-content:center">' + mots.map(function(m, j){ return '<button class="btn sec lg" onclick="EL.repPaire(' + j + ')">' + esc(m) + '</button>'; }).join('') + '</div><div class="mut" style="margin-top:6px">/' + esc(p[2] || '') + '/ ou /' + esc(p[3] || '') + '/</div></div>';
+    $('ph_ec').onclick = function(){ V.parler(mots[cible]); }; V.parler(mots[cible]);
+    EL.repPaire = function(j){ if(j === cible){ bons++; u.toast('✔ Bien entendu : ' + mots[cible]); } else u.toast('✖ C\'était : ' + mots[cible]); k++; setTimeout(tour, 600); };
+  }
+  tour();
+};
+})();
+
+/* =====================================================================
+   SITES DES ÉLÈVES — MOTEUR COMMUN (3/3) : espace du professeur
+   suivi des élèves, correction des écrits, validation des passages de
+   niveau (toutes les notes validées, sinon refus et reprise du niveau),
+   vidéos des leçons, CLASSE EN DIRECT (le professeur en haut, les élèves
+   en bas ; « lis » / « écris » ; corrections visibles de tous).
+   ===================================================================== */
+(function(){
+var u = EL.u, esc = u.esc, $ = u.$, nb = u.nb, V = EL.voix, P = EL.p, D = EL.db;
+var DATA = { pers: {}, prog: {}, comptes: {}, groupes: {} };
+function vivant(){ return Date.now(); }
+function suivreTout(cb){
+  if(DATA.suivi){ cb(); return; }
+  DATA.suivi = true; var n = 0, fini = function(){ if(++n >= 4) cb(); };
+  D.suivre(D.R(CFG.personnes), function(v){ DATA.pers = v || {}; fini(); rafraichir(); });
+  D.suivre(D.R('elProgres/' + CFG.prog), function(v){ DATA.prog = v || {}; fini(); rafraichir(); });
+  D.suivre(D.R('elComptes'), function(v){ DATA.comptes = v || {}; fini(); });
+  if(CFG.groupes) D.suivre(D.R(CFG.groupes), function(v){ DATA.groupes = v || {}; fini(); }); else fini();
+}
+var tRafr = null;
+function rafraichir(){ clearTimeout(tRafr); tRafr = setTimeout(function(){ var h = location.hash || ''; if(/^#\/prof$|^#\/?$/.test(h)) EL.vueProf(); else if(/^#\/prof-eleve\//.test(h) && !document.querySelector('.inp:focus')) EL.vueProfEleve(h.split('/')[2]); }, 250); }
+function inscrits(){
+  var compte = {}; Object.keys(DATA.comptes).forEach(function(k){ var c = DATA.comptes[k]; if(c && c.prog === CFG.prog && c.personne) compte[c.personne] = k; });
+  return Object.keys(DATA.pers).map(function(k){ var p = DATA.pers[k]; if(!p || typeof p !== 'object') return null; p = Object.assign({}, p); p.id = p.id || k; p.ident = compte[p.id] || ''; return p; })
+    .filter(function(p){ return p && p.statut !== 'Abandon' && (p.ident || DATA.prog[p.id]); }).sort(function(a, b){ return String(a.nom).localeCompare(String(b.nom), 'fr'); });
+}
+function progDe(pid){ var pr = DATA.prog[pid] || {}; if(pr.niveau === undefined) pr.niveau = CFG.niveauInitial ? CFG.niveauInitial(DATA.pers[pid] || {}) : 0; return pr; }
+function lecEtat(pr, lid){ return (pr.lecons || {})[lid] || null; }
+function aCorriger(pr){ var n = 0; Object.keys(pr.lecons || {}).forEach(function(k){ var e = pr.lecons[k]; if(e && e.ecrit && e.ecrit.statut === 'à corriger') n++; }); return n; }
+/* conditions du passage : toutes les leçons validées, écrits notés >= 10/20, test réussi */
+function conditions(pr){
+  var i = pr.niveau || 0, n = P.niv(i), manque = [];
+  if(!n) return { ok: false, manque: ['programme terminé'] };
+  n.lecons.forEach(function(l){ var e = lecEtat(pr, l.id); if(!(e && e.valide)) manque.push('leçon « ' + l.titre + ' » non validée'); if(l.ecriture){ var ec = e && e.ecrit; if(!ec) manque.push('écrit « ' + l.titre + ' » non rendu'); else if(ec.statut !== 'corrigé') manque.push('écrit « ' + l.titre + ' » à corriger'); else if(nb(ec.note) < 10) manque.push('écrit « ' + l.titre + ' » sous 10/20'); } });
+  var t = (pr.tests || {})[n.id]; if(!(t && t.statut === 'réussi')) manque.push('test de fin de niveau non réussi');
+  return { ok: !manque.length, manque: manque };
+}
+
+/* ---------------- tableau de bord du professeur ---------------- */
+EL.vueProf = function(){
+  if(!DATA.suivi){ EL.page('<div class="card">Chargement des élèves…</div>'); suivreTout(function(){ EL.vueProf(); }); return; }
+  var L = inscrits(), f = EL.filtreProf || '', g = EL.groupeProf || '';
+  var A = L.filter(function(p){ return (!g || p.groupe === g) && (!f || u.norm(p.nom + ' ' + p.ident).indexOf(u.norm(f)) >= 0); });
+  var nEc = 0, nDem = 0; L.forEach(function(p){ var pr = progDe(p.id); nEc += aCorriger(pr); if(pr.demande && pr.demande.statut === 'en attente') nDem++; });
+  var gk = Object.keys(DATA.groupes || {});
+  var h = '<div class="hero"><div style="font-size:46px">👨‍🏫</div><div style="flex:1;min-width:220px"><div class="mut">Espace ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div class="h1">' + esc(EL.s.nom || '') + '</div><div class="row" style="margin-top:6px"><span class="pill">' + L.length + ' élève(s) en ligne</span>'
+    + (nEc ? '<span class="pill am">✍️ ' + nEc + ' écrit(s) à corriger</span>' : '') + (nDem ? '<span class="pill ok">⬆️ ' + nDem + ' demande(s) de passage</span>' : '') + '</div></div>'
+    + '<div class="row"><button class="btn acc lg" onclick="EL.choisirSeance()">🔴 Classe en direct</button><button class="btn sec" onclick="location.hash=\'#/prof-videos\'">📺 Vidéos des leçons</button>' + (EL.C.phonetique ? '<button class="btn sec" onclick="location.hash=\'#/phonetique\'">🗣️ Phonétique</button>' : '') + '<button class="btn sec" onclick="EL.parcourir()">📚 Les leçons</button></div></div>';
+  h += '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="h2" style="margin:0">Mes élèves</div><div class="row">'
+    + (gk.length ? '<select class="inp" style="width:auto" onchange="EL.groupeProf=this.value;EL.vueProf()"><option value="">Tous les groupes</option>' + gk.map(function(k){ return '<option value="' + esc(k) + '"' + (g === k ? ' selected' : '') + '>' + esc(DATA.groupes[k].nom || k) + '</option>'; }).join('') + '</select>' : '')
+    + '<input class="inp" style="width:200px" placeholder="🔎 Rechercher" value="' + esc(f) + '" oninput="EL.filtreProf=this.value;clearTimeout(EL._tf);EL._tf=setTimeout(EL.vueProf,350)"></div></div>';
+  h += A.length ? '<div style="overflow-x:auto"><table class="t"><thead><tr><th>Élève</th><th>Niveau</th><th>Avancement</th><th>À faire</th><th>Dernière activité</th><th></th></tr></thead><tbody>' + A.map(function(p){
+    var pr = progDe(p.id), n = P.niv(pr.niveau || 0), lv = n ? n.lecons.filter(function(l){ var e = lecEtat(pr, l.id); return e && e.valide; }).length : 0, tot = n ? n.lecons.length : 0;
+    var dem = pr.demande && pr.demande.statut === 'en attente' && pr.demande.niveau === pr.niveau;
+    return '<tr style="cursor:pointer" onclick="location.hash=\'#/prof-eleve/' + esc(p.id) + '\'"><td><b>' + esc(p.nom) + '</b><div class="mut">' + esc(p.ident || 'sans compte') + '</div></td><td><span class="lvl">' + esc(n ? n.titre : 'Terminé') + '</span></td>'
+      + '<td style="min-width:120px"><div class="bar"><i style="width:' + (tot ? Math.round(100 * lv / tot) : 100) + '%"></i></div><div class="mut">' + lv + ' / ' + tot + ' leçons</div></td>'
+      + '<td>' + (aCorriger(pr) ? '<span class="pill am">✍️ ' + aCorriger(pr) + '</span> ' : '') + (dem ? '<span class="pill ok">⬆️ passage</span>' : '') + '</td><td class="mut">' + (pr.vu ? u.frDate(pr.vu) : '—') + '</td><td><button class="btn sm sec">Ouvrir</button></td></tr>'; }).join('') + '</tbody></table></div>'
+    : '<div class="mut">Aucun élève avec un accès en ligne. Les accès se créent dans l\'application de gestion (onglet du programme → « 🌐 Site des élèves »).</div>';
+  h += '</div>';
+  EL.page(h);
+};
+EL.parcourir = function(){
+  EL.page('<div class="row" style="justify-content:space-between"><div class="h1">📚 Les leçons du programme</div><button class="btn sec" onclick="location.hash=\'#/prof\'">← Retour</button></div>' + EL.C.niveaux.map(function(n){ return '<div class="h2" style="margin-top:16px">' + esc(n.titre) + '</div><div class="grid g3">' + n.lecons.map(function(l, k){ return '<div class="card unit" onclick="location.hash=\'#/lecon/' + esc(l.id) + '\'"><div class="n" style="font-size:12px;font-weight:900;color:var(--a)">' + esc(CFG.motLecon || 'Leçon') + ' ' + (k + 1) + '</div><div class="tt">' + esc(l.titre) + '</div><div class="mut">' + esc(l.sousTitre || '') + '</div></div>'; }).join('') + '</div>'; }).join(''));
+};
+
+/* ---------------- fiche d'un élève ---------------- */
+EL.vueProfEleve = function(pid){
+  if(!DATA.suivi){ suivreTout(function(){ EL.vueProfEleve(pid); }); return; }
+  var p = DATA.pers[pid]; if(!p){ location.hash = '#/prof'; return; }
+  var pr = progDe(pid), i = pr.niveau || 0, n = P.niv(i), c = conditions(pr), dem = pr.demande && pr.demande.niveau === i ? pr.demande : null;
+  var h = '<div class="row" style="justify-content:space-between"><div><div class="mut">Élève</div><div class="h1">' + esc(p.nom) + '</div><div class="row"><span class="lvl">' + esc(n ? n.titre : 'Programme terminé') + '</span>' + (p.tel ? '<span class="pill gr">📞 ' + esc(p.tel) + '</span>' : '') + '</div></div><button class="btn sec" onclick="location.hash=\'#/prof\'">← Retour</button></div>';
+  if(n){
+    h += '<div class="card" style="margin-top:12px;border-color:' + (c.ok ? '#86efac' : '#e2e8f0') + '"><div class="h2">⬆️ Passage au niveau suivant</div>'
+      + (dem && dem.statut === 'en attente' ? '<div class="okm">Demande envoyée le ' + u.frDate(dem.le) + ' (test réussi à ' + dem.pct + ' %).</div>' : dem && dem.statut === 'refusée' ? '<div class="err">Dernière demande refusée : ' + esc(dem.motif || '') + '</div>' : '')
+      + (c.ok ? '<div class="okm">✔ Toutes les notes du niveau sont validées.</div>' : '<div class="mut" style="margin:6px 0">Pour valider le passage, il manque :</div><ul style="margin:4px 0 10px">' + c.manque.map(function(m){ return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>')
+      + '<div class="row"><button class="btn ok" ' + (c.ok ? '' : 'disabled') + ' onclick="EL.validerPassage(\'' + esc(pid) + '\')">✅ Valider le passage' + (P.niv(i + 1) ? ' en ' + esc(P.niv(i + 1).titre) : '') + '</button><button class="btn ko" onclick="EL.refuserPassage(\'' + esc(pid) + '\')">❌ Refuser — reprendre le niveau</button></div></div>';
+    h += '<div class="card" style="margin-top:12px"><div class="h2">📘 ' + esc(n.titre) + ' — notes</div><div style="overflow-x:auto"><table class="t"><thead><tr><th>Leçon</th><th>Dernier</th><th>Meilleur</th><th>Essais</th><th>Détail</th><th>État</th></tr></thead><tbody>'
+      + n.lecons.map(function(l){ var e = lecEtat(pr, l.id) || {}, d = e.details || {}; return '<tr><td><b>' + esc(l.titre) + '</b></td><td>' + (e.pct !== undefined ? e.pct + ' %' : '—') + '</td><td>' + (e.meilleur !== undefined ? e.meilleur + ' %' : '—') + '</td><td>' + nb(e.essais) + '</td><td class="mut">' + Object.keys(d).map(function(k){ return k + ' ' + d[k][0] + '/' + d[k][1]; }).join(' · ') + '</td><td>' + (e.valide ? '<span class="pill ok">Validée</span>' : e.aRefaire ? '<span class="pill ko">À refaire</span>' : e.pct !== undefined ? '<span class="pill am">Non validée</span>' : '<span class="pill gr">À faire</span>') + '</td></tr>'; }).join('')
+      + '</tbody></table></div>' + (function(){ var t = (pr.tests || {})[n.id]; return t ? '<div style="margin-top:8px">🏁 Test de fin de niveau : <b>' + t.pct + ' %</b> (' + esc(t.statut) + ', ' + u.frDate(t.le) + ')</div>' : ''; })() + '</div>';
+  }
+  var ecrits = [];
+  EL.C.niveaux.forEach(function(nn){ nn.lecons.forEach(function(l){ var e = lecEtat(pr, l.id); if(e && e.ecrit) ecrits.push({ l: l, n: nn, e: e.ecrit }); }); });
+  if(ecrits.length) h += '<div class="h2" style="margin-top:16px">✍️ Expressions écrites</div>' + ecrits.sort(function(a, b){ return (a.e.statut === 'à corriger' ? 0 : 1) - (b.e.statut === 'à corriger' ? 0 : 1); }).map(function(x){
+    var id = 'ec_' + x.l.id.replace(/[^A-Za-z0-9]/g, '_');
+    return '<div class="card" style="margin-top:10px;' + (x.e.statut === 'à corriger' ? 'border-color:#fde68a' : '') + '"><div class="row" style="justify-content:space-between"><div><b>' + esc(x.l.titre) + '</b> <span class="mut">(' + esc(x.n.titre) + ', ' + u.frDate(x.e.le) + ')</span></div>' + (x.e.statut === 'corrigé' ? '<span class="pill ' + (nb(x.e.note) >= 10 ? 'ok' : 'ko') + '">' + nb(x.e.note) + '/20</span>' : '<span class="pill am">à corriger</span>') + '</div>'
+      + '<div class="mut" style="margin-top:4px">Consigne : ' + esc((x.l.ecriture || {}).consigne || '') + '</div><div class="ex" style="white-space:pre-wrap">' + esc(x.e.texte) + '</div>'
+      + '<label class="lbl">Correction / commentaire</label><textarea class="inp" id="' + id + '_c" rows="3">' + esc(x.e.correction || '') + '</textarea>'
+      + '<div class="row" style="margin-top:8px"><label class="lbl" style="margin:0">Note /20</label><input class="inp" id="' + id + '_n" type="number" min="0" max="20" step="0.5" style="width:100px" value="' + (x.e.note !== undefined ? esc(x.e.note) : '') + '"><button class="btn ok" onclick="EL.noterEcrit(\'' + esc(pid) + '\',\'' + esc(x.l.id) + '\',\'' + id + '\')">💾 Enregistrer la note</button></div></div>'; }).join('');
+  var hi = pr.historique || {}, hk = Object.keys(hi);
+  if(hk.length) h += '<div class="card" style="margin-top:12px"><div class="h2">Historique</div>' + hk.map(function(k){ return hi[k]; }).sort(function(a, b){ return nb(b.le) - nb(a.le); }).map(function(x){ return '<div style="padding:4px 0;border-bottom:1px solid #f1f5f9">' + u.frDate(x.le) + ' — ' + esc(x.type === 'reprise' ? '↺ reprise de ' + (x.niveau || '') : x.type === 'passage' ? '⬆️ passage en ' + (x.niveau || '') : x.type) + (x.motif ? ' : ' + esc(x.motif) : '') + (x.par ? ' (' + esc(x.par) + ')' : '') + '</div>'; }).join('') + '</div>';
+  EL.page(h);
+};
+EL.noterEcrit = function(pid, lid, id){
+  var note = parseFloat(($(id + '_n') || {}).value), cor = String(($(id + '_c') || {}).value || '').trim();
+  if(isNaN(note) || note < 0 || note > 20){ u.toast('Note entre 0 et 20'); return; }
+  var pr = progDe(pid), e = (lecEtat(pr, lid) || {}).ecrit; if(!e) return;
+  var o = Object.assign({}, e, { statut: 'corrigé', note: note, correction: cor, corrigeLe: Date.now(), par: EL.s.nom || '' });
+  Promise.all([D.ecrire(D.R('elProgres/' + CFG.prog + '/' + pid + '/lecons/' + lid + '/ecrit'), o), CFG.noteEcrit ? CFG.noteEcrit(pid, lid, note) : null]).then(function(){ u.toast('Note enregistrée ✓'); }, function(){ u.toast('Enregistrement impossible'); });
+};
+EL.validerPassage = function(pid){
+  var pr = progDe(pid), i = pr.niveau || 0, c = conditions(pr);
+  if(!c.ok){ u.toast('Toutes les notes doivent être validées.'); return; }
+  var suiv = P.niv(i + 1);
+  if(!confirm('Valider le passage de ' + ((DATA.pers[pid] || {}).nom || '') + (suiv ? ' en ' + suiv.titre : ' (fin du programme)') + ' ?')) return;
+  var base = 'elProgres/' + CFG.prog + '/' + pid, o = {};
+  o.niveau = i + 1; o.demande = Object.assign({}, pr.demande || {}, { niveau: i, statut: 'validée', valideLe: Date.now(), par: EL.s.nom || '' });
+  o['historique/' + Date.now().toString(36)] = { type: 'passage', niveau: suiv ? suiv.titre : 'programme terminé', le: Date.now(), par: EL.s.nom || '' };
+  Promise.all([D.maj(D.R(base), o), CFG.apresPassage ? CFG.apresPassage(pid, i + 1, DATA.pers[pid]) : null]).then(function(){ u.toast('Passage validé ✓'); }, function(){ u.toast('Enregistrement impossible'); });
+};
+EL.refuserPassage = function(pid){
+  var pr = progDe(pid), i = pr.niveau || 0, c = conditions(pr);
+  var motif = prompt('Motif du refus (l\'élève devra reprendre le niveau) :', c.manque.slice(0, 3).join(' ; ') || 'Notes insuffisantes');
+  if(motif === null) return;
+  var base = 'elProgres/' + CFG.prog + '/' + pid;
+  var w = [D.ecrire(D.R(base + '/demande'), Object.assign({}, pr.demande || { niveau: i }, { niveau: i, statut: 'refusée', motif: motif, refuseLe: Date.now(), par: EL.s.nom || '' }))].concat(EL.reprendreNiveau(pid, i, motif, pr));
+  var n = P.niv(i); if(n) w.push(D.maj(D.R(base + '/tests/' + n.id), { statut: 'échoué', annuleLe: Date.now() }));
+  Promise.all(w).then(function(){ u.toast('Refus enregistré : le niveau est à reprendre.'); }, function(){ u.toast('Enregistrement impossible'); });
+};
+
+/* ---------------- vidéos des leçons ---------------- */
+EL.vueVideos = function(){
+  var h = '<div class="row" style="justify-content:space-between"><div><div class="h1">📺 Vidéos des leçons</div><div class="mut">Ajoutez vos vidéos explicatives : lien YouTube, ou adresse d\'un fichier MP4 déposé sur votre hébergement (ex. videos/lecon1.mp4).</div></div><button class="btn sec" onclick="location.hash=\'#/prof\'">← Retour</button></div>';
+  EL.C.niveaux.forEach(function(n){
+    h += '<div class="h2" style="margin-top:16px">' + esc(n.titre) + '</div>';
+    n.lecons.forEach(function(l){
+      var o = (EL.videos || {})[l.id] || {}, ks = Object.keys(o), id = l.id.replace(/[^A-Za-z0-9]/g, '_');
+      h += '<div class="card" style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><b>' + esc(l.titre) + '</b><span class="pill gr">' + ks.length + ' vidéo(s)</span></div>'
+        + ks.map(function(k){ return '<div class="row" style="justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:6px 0"><span>🎞️ ' + esc(o[k].titre || '') + ' <span class="mut">' + esc(o[k].url || '') + '</span></span><button class="btn sm ko" onclick="EL.retirerVideo(\'' + esc(l.id) + '\',\'' + esc(k) + '\')">Retirer</button></div>'; }).join('')
+        + '<div class="row" style="margin-top:8px"><input class="inp" id="v_t_' + id + '" placeholder="Titre" style="flex:1;min-width:140px"><input class="inp" id="v_u_' + id + '" placeholder="https://youtu.be/… ou videos/fichier.mp4" style="flex:2;min-width:200px"><button class="btn sm" onclick="EL.ajouterVideo(\'' + esc(l.id) + '\',\'' + id + '\')">➕ Ajouter</button></div></div>';
+    });
+  });
+  EL.page(h);
+};
+EL.ajouterVideo = function(lid, id){
+  var t = String($('v_t_' + id).value || '').trim(), url = String($('v_u_' + id).value || '').trim();
+  if(!url){ u.toast('Indiquez l\'adresse de la vidéo'); return; }
+  D.ecrire(D.R('elVideos/' + CFG.prog + '/' + lid + '/v' + Date.now().toString(36)), { titre: t || 'Vidéo', url: url, par: EL.s.nom || '', le: Date.now() }).then(function(){ u.toast('Vidéo ajoutée ✓'); setTimeout(EL.vueVideos, 400); });
+};
+EL.retirerVideo = function(lid, k){ if(!confirm('Retirer cette vidéo ?')) return; D.ecrire(D.R('elVideos/' + CFG.prog + '/' + lid + '/' + k), null).then(function(){ setTimeout(EL.vueVideos, 400); }); };
+
+/* =====================================================================
+   CLASSE EN DIRECT
+   ===================================================================== */
+var LIVE = { off: null, hb: null, sid: '', dernierSon: 0, texteT: null, s: null };
+EL.choisirSeance = function(){
+  var gk = Object.keys(DATA.groupes || {});
+  if(!gk.length){ location.hash = '#/prof-direct/general'; return; }
+  u.modale('<div class="h2">🔴 Ouvrir une classe en direct</div><p class="mut">Choisissez le groupe : seuls ses élèves pourront rejoindre la séance.</p><div class="grid" style="gap:8px">' + gk.map(function(k){ var g = DATA.groupes[k]; return '<button class="btn sec" onclick="this.closest(\'.ov\').remove();location.hash=\'#/prof-direct/' + esc(k) + '\'">👥 ' + esc(g.nom || k) + ' <span class="mut">' + esc(g.niveau || '') + '</span></button>'; }).join('') + '<button class="btn sec" onclick="this.closest(\'.ov\').remove();location.hash=\'#/prof-direct/general\'">🌍 Tous les élèves</button></div>');
+};
+EL.surveillerDirect = function(){
+  if(EL.s.role === 'prof') return;
+  if(LIVE.veille) LIVE.veille();
+  LIVE.veille = D.suivre(D.R('elDirect/' + CFG.prog), function(v){
+    v = v || {}; var g = (EL.perso || {}).groupe || '', s = (g && v[g] && v[g].ouverte) ? g : (v.general && v.general.ouverte ? 'general' : '');
+    var b = $('el_direct_ban'), t = $('el_direct_txt');
+    if(b) b.innerHTML = s ? '<div class="card" style="background:linear-gradient(90deg,#fee2e2,#fff);border-color:#fecaca;margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="font-size:30px">🔴</div><div style="flex:1"><b>Votre classe est en direct</b><div class="mut">' + esc(v[s].titre || '') + ' — ' + esc(v[s].prof || '') + '</div></div><button class="btn acc" onclick="location.hash=\'#/direct\'">Rejoindre la classe</button></div>' : '';
+    if(t) t.innerHTML = s ? '<b style="color:var(--a)">● En direct maintenant</b>' : 'Aucune séance ouverte pour le moment.';
+  });
+};
+EL.quitterDirect = function(){
+  if(LIVE.off){ try{ LIVE.off(); }catch(e){} LIVE.off = null; }
+  if(LIVE.hb){ clearInterval(LIVE.hb); LIVE.hb = null; }
+  if(LIVE.chemin && EL.s && EL.s.role !== 'prof' && EL.s.pid){ D.maj(D.R(LIVE.chemin + '/eleves/' + EL.s.pid), { vu: 0, main: false }).catch(function(){}); }
+  LIVE.chemin = null; LIVE.s = null;
+};
+EL.vueDirect = function(prof, sid){
+  EL.quitterDirect();
+  var go = function(sid2){
+    LIVE.sid = sid2; LIVE.chemin = 'elDirect/' + CFG.prog + '/' + sid2;
+    if(prof){
+      var g = (DATA.groupes || {})[sid2];
+      D.lire(D.R(LIVE.chemin)).then(function(v){
+        var o = v && v.ouverte ? {} : { ouverte: true, debut: Date.now(), titre: (g ? (g.nom || '') + ' — ' : '') + (CFG.titre || 'Cours') + ' du ' + u.frDate(Date.now()), designe: null, qcm: null, tableau: { texte: '', ts: Date.now() }, eleves: null };
+        o.prof = EL.s.nom || ''; o.ouverte = true; o.profVu = Date.now();
+        return D.maj(D.R(LIVE.chemin), o);
+      }).then(brancher);
+    } else {
+      D.maj(D.R(LIVE.chemin + '/eleves/' + EL.s.pid), { nom: (EL.perso || {}).nom || EL.s.nom || '', vu: Date.now(), main: false }).then(brancher, function(){ u.toast('Connexion impossible'); });
+    }
+  };
+  function brancher(){
+    EL.page('<div id="lv_z"><div class="card">Connexion à la classe…</div></div>');
+    LIVE.off = D.suivre(D.R(LIVE.chemin), function(v){ LIVE.s = v || {}; dessiner(prof); });
+    LIVE.hb = setInterval(function(){ if(prof) D.maj(D.R(LIVE.chemin), { profVu: Date.now() }).catch(function(){}); else D.maj(D.R(LIVE.chemin + '/eleves/' + EL.s.pid), { vu: Date.now() }).catch(function(){}); }, 12000);
+  }
+  if(prof){ if(!DATA.suivi) suivreTout(function(){}); go(sid || 'general'); return; }
+  D.lire(D.R('elDirect/' + CFG.prog)).then(function(v){
+    v = v || {}; var g = (EL.perso || {}).groupe || '';
+    var s = (g && v[g] && v[g].ouverte) ? g : (v.general && v.general.ouverte ? 'general' : '');
+    if(!s){ EL.page('<div class="card" style="text-align:center"><div style="font-size:46px">🔴</div><div class="h1">Aucune classe en direct</div><p class="mut">Votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + ' n\'a pas encore ouvert la séance. Cette page s\'ouvrira dès que la classe commencera.</p><button class="btn sec" onclick="location.hash=\'#/accueil\'">← Tableau de bord</button></div>');
+      LIVE.off = D.suivre(D.R('elDirect/' + CFG.prog), function(w){ w = w || {}; if((g && w[g] && w[g].ouverte) || (w.general && w.general.ouverte)){ EL.quitterDirect(); EL.vueDirect(false, ''); } }); return; }
+    go(s);
+  });
+};
+function enLigne(e){ return e && nb(e.vu) > Date.now() - 40000; }
+function dessiner(prof){
+  var s = LIVE.s || {}, z = $('lv_z'); if(!z) return;
+  if(!prof && !s.ouverte){ EL.quitterDirect(); z.innerHTML = '<div class="card" style="text-align:center"><div class="h1">La séance est terminée</div><p class="mut">Merci ! Retrouvez vos leçons dans votre tableau de bord.</p><button class="btn" onclick="location.hash=\'#/accueil\'">Tableau de bord</button></div>'; return; }
+  var tab = s.tableau || {};
+  if(tab.son && tab.son > LIVE.dernierSon){ var premier = !LIVE.dernierSon; LIVE.dernierSon = tab.son; if(!premier || nb(tab.son) > Date.now() - 15000) V.parler(tab.texte || ''); }
+  var el = s.eleves || {}, des = s.designe || null, moi = EL.s.pid, actif = document.activeElement && document.activeElement.id;
+  var keys = Object.keys(el).sort(function(a, b){ return String(el[a].nom).localeCompare(String(el[b].nom), 'fr'); });
+  if(prof){
+    var g = (DATA.groupes || {})[LIVE.sid];
+    var attendus = Object.keys(DATA.pers || {}).filter(function(k){ var p = DATA.pers[k]; return p && p.statut !== 'Abandon' && (!g || p.groupe === LIVE.sid) && !el[k] && Object.keys(DATA.comptes || {}).some(function(c){ return DATA.comptes[c].personne === k; }); });
+    keys = keys.concat(attendus);
+  }
+  var h = '<div class="live"><div class="prof"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div><div style="font-size:12px;opacity:.8;font-weight:800;letter-spacing:.08em">🔴 EN DIRECT · ' + esc(s.prof || '') + '</div><div style="font-size:18px;font-weight:900">' + esc(s.titre || '') + '</div></div>'
+    + (prof ? '<div class="row"><span class="pill" style="background:rgba(255,255,255,.15);color:#fff">' + keys.filter(function(k){ return enLigne(el[k]); }).length + ' en ligne</span><button class="hbtn" onclick="EL.fermerSeance()">⏹ Fermer la séance</button></div>' : '<div class="row"><button class="hbtn" onclick="EL.main()">' + (el[moi] && el[moi].main ? '✋ Baisser la main' : '✋ Lever la main') + '</button><button class="hbtn" onclick="EL.voix.parler(((window.EL.liveTab)||\'\'))">🔊</button><button class="hbtn" onclick="location.hash=\'#/accueil\'">Quitter</button></div>') + '</div>'
+    + '<div class="board" id="lv_board">' + esc(tab.texte || (prof ? 'Écrivez au tableau ci-dessous…' : 'Le tableau est vide.')) + '</div>';
+  EL.liveTab = tab.texte || '';
+  if(prof) h += '<div style="margin-top:10px"><textarea class="inp" id="lv_tab" rows="2" placeholder="Écrire au tableau (une phrase, une question, un mot…)" style="color:#0f172a">' + esc(LIVE.texteT !== null ? LIVE.texteT : (tab.texte || '')) + '</textarea>'
+    + '<div class="row" style="margin-top:8px"><button class="btn am" onclick="EL.tableau(false)">📢 Afficher au tableau</button><button class="btn sec" onclick="EL.tableau(true)">🔊 Afficher et faire écouter à tous</button>' + (EL.C.banqueDirect ? '<button class="btn sec" onclick="EL.poserQcm()">❓ Poser une question à tous</button>' : '') + '</div></div>';
+  if(des && des.eleve) h += '<div style="margin-top:10px;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px">👉 <b>' + esc((el[des.eleve] || DATA.pers[des.eleve] || {}).nom || '') + '</b> : ' + (des.mode === 'lire' ? '🗣️ lis à voix haute' : '✍️ écris') + (des.consigne ? ' — « ' + esc(des.consigne) + ' »' : '') + (prof ? ' <button class="hbtn" style="margin-left:8px" onclick="EL.designer(null)">Terminer</button>' : '') + '</div>';
+  h += qcmHtml(s, prof) + '</div>';
+  if(!prof && des && des.eleve === moi) h += '<div class="card" style="border:2px solid var(--a)"><div class="h2">👉 À vous !</div>' + (des.mode === 'lire'
+    ? '<p>Lisez à voix haute :</p><div class="ex en" style="font-size:18px">' + esc(des.consigne || tab.texte || '') + '</div>' + (EL.micro ? '<button class="btn acc" onclick="EL.lireMicro()">🎤 Lire au micro</button> <span class="mut" id="lv_mic"></span>' : '<div class="mut">Lisez à voix haute pour la classe.</div>')
+    : '<p>Écrivez votre réponse (toute la classe la voit en direct) :</p><textarea class="inp" id="lv_ecr" rows="3" spellcheck="true">' + esc(LIVE.brouillonTs === des.ts && LIVE.brouillon !== undefined ? LIVE.brouillon : ((el[moi] || {}).texte || '')) + '</textarea>') + '</div>';
+  h += '<div class="h2">👥 Élèves</div><div class="tiles">' + keys.map(function(k){
+    var e = el[k] || { nom: (DATA.pers[k] || {}).nom || '' }, on = enLigne(e), d = des && des.eleve === k;
+    return '<div class="tile' + (on ? ' on' : '') + (d ? ' des' : '') + (k === moi ? ' moi' : '') + '">' + (e.main ? '<div class="hand">✋</div>' : '') + '<div class="nm"><span class="dot' + (on ? ' on' : '') + '"></span>' + esc(e.nom || '') + (k === moi ? ' <span class="mut">(vous)</span>' : '') + '</div>'
+      + '<div class="tx">' + esc(e.texte || '') + '</div>' + (e.correction && e.correction.texte !== undefined ? '<div class="cor">✔ ' + esc(e.correction.texte || '') + (e.correction.note !== undefined && e.correction.note !== '' ? ' <b>(' + esc(e.correction.note) + ')</b>' : '') + '</div>' : '')
+      + (s.qcm && e.reponse && e.reponse.ts === s.qcm.ts ? '<div class="mut">Réponse : <b>' + String.fromCharCode(65 + nb(e.reponse.choix)) + '</b>' + (s.qcm.revele ? (nb(e.reponse.choix) === s.qcm.r ? ' ✅' : ' ❌') : '') + '</div>' : '')
+      + (prof ? '<div class="row" style="margin-top:6px"><button class="btn sm sec" onclick="EL.designer(\'' + esc(k) + '\',\'lire\')">🗣️ Lis</button><button class="btn sm sec" onclick="EL.designer(\'' + esc(k) + '\',\'ecrire\')">✍️ Écris</button><button class="btn sm ok" onclick="EL.corriger(\'' + esc(k) + '\')">✔ Corriger</button></div>' : '') + '</div>'; }).join('') + (keys.length ? '' : '<div class="mut">Les élèves apparaissent ici quand ils rejoignent la séance.</div>') + '</div></div>';
+  var pos = null; var ta = $('lv_ecr'); if(ta && actif === 'lv_ecr') pos = ta.selectionStart;
+  z.innerHTML = h;
+  if(prof){ var t2 = $('lv_tab'); if(t2){ t2.oninput = function(){ LIVE.texteT = t2.value; }; if(actif === 'lv_tab'){ t2.focus(); t2.selectionStart = t2.selectionEnd = t2.value.length; } } }
+  var ta2 = $('lv_ecr');
+  if(ta2){ if(actif === 'lv_ecr'){ ta2.focus(); if(pos !== null){ ta2.selectionStart = ta2.selectionEnd = pos; } } var tm = null; ta2.oninput = function(){ LIVE.brouillon = ta2.value; LIVE.brouillonTs = des && des.ts; clearTimeout(tm); tm = setTimeout(function(){ D.maj(D.R(LIVE.chemin + '/eleves/' + moi), { texte: ta2.value, vu: Date.now() }); }, 300); }; }
+}
+function qcmHtml(s, prof){
+  var q = s.qcm; if(!q) return '';
+  var el = s.eleves || {}, cpt = q.choix.map(function(){ return 0; }), n = 0;
+  Object.keys(el).forEach(function(k){ var r = el[k].reponse; if(r && r.ts === q.ts){ cpt[nb(r.choix)]++; n++; } });
+  var mien = !prof && el[EL.s.pid] && el[EL.s.pid].reponse && el[EL.s.pid].reponse.ts === q.ts ? nb(el[EL.s.pid].reponse.choix) : -1;
+  return '<div style="margin-top:12px;background:#fff;color:#0f172a;border-radius:14px;padding:12px"><div style="font-weight:900;margin-bottom:6px">❓ ' + esc(q.q) + '</div>' + (q.v && EL.C.visuel ? '<div class="sign">' + EL.C.visuel(q.v) + '</div>' : '')
+    + q.choix.map(function(c, j){ var cls = q.revele ? (j === q.r ? ' bon' : (j === mien ? ' faux' : '')) : (j === mien ? ' sel' : ''); return '<button class="ch' + cls + '" ' + (prof || q.revele ? 'disabled' : 'onclick="EL.repondreQcm(' + j + ')"') + '>' + String.fromCharCode(65 + j) + '. ' + esc(c) + (prof || q.revele ? ' <b style="float:right">' + cpt[j] + '</b>' : '') + '</button>'; }).join('')
+    + (q.revele && q.expl ? '<div class="expl">💡 ' + esc(q.expl) + '</div>' : '') + (prof ? '<div class="row" style="margin-top:6px"><span class="mut">' + n + ' réponse(s)</span>' + (q.revele ? '' : '<button class="btn sm ok" onclick="EL.revelerQcm()">Révéler la bonne réponse</button>') + '<button class="btn sm sec" onclick="EL.finQcm()">Terminer la question</button></div>' : '') + '</div>';
+}
+EL.tableau = function(son){ var t = String(($('lv_tab') || {}).value || ''); LIVE.texteT = null; var o = { 'tableau/texte': t, 'tableau/ts': Date.now() }; if(son) o['tableau/son'] = Date.now(); D.maj(D.R(LIVE.chemin), o); };
+EL.designer = function(pid, mode){
+  if(!pid){ D.maj(D.R(LIVE.chemin), { designe: null }); return; }
+  var consigne = mode === 'lire' ? ((LIVE.s.tableau || {}).texte || '') : prompt('Consigne pour l\'élève (laisser vide : répondre au tableau) :', '');
+  if(consigne === null) return; consigne = consigne || '';
+  var o = { designe: { eleve: pid, mode: mode, consigne: consigne, ts: Date.now() } };
+  o['eleves/' + pid + '/main'] = false; o['eleves/' + pid + '/correction'] = null;
+  if(mode === 'ecrire') o['eleves/' + pid + '/texte'] = '';
+  if(!(LIVE.s.eleves || {})[pid]) o['eleves/' + pid + '/nom'] = (DATA.pers[pid] || {}).nom || '';
+  D.maj(D.R(LIVE.chemin), o);
+};
+EL.corriger = function(pid){
+  var e = (LIVE.s.eleves || {})[pid] || {};
+  var t = prompt('Correction de « ' + (e.texte || '') + ' » :', (e.correction && e.correction.texte) || e.texte || ''); if(t === null) return;
+  var n = prompt('Appréciation ou note (facultatif, ex. 4/5, Très bien) :', (e.correction && e.correction.note) || ''); if(n === null) n = '';
+  D.maj(D.R(LIVE.chemin + '/eleves/' + pid), { correction: { texte: t, note: n, le: Date.now() } });
+};
+EL.fermerSeance = function(){ if(!confirm('Fermer la classe en direct ?')) return; D.maj(D.R(LIVE.chemin), { ouverte: false, fin: Date.now(), designe: null }).then(function(){ EL.quitterDirect(); location.hash = '#/prof'; }); };
+EL.main = function(){ var e = ((LIVE.s || {}).eleves || {})[EL.s.pid] || {}; D.maj(D.R(LIVE.chemin + '/eleves/' + EL.s.pid), { main: !e.main, vu: Date.now() }); };
+EL.lireMicro = function(){
+  var m = $('lv_mic'); if(m) m.textContent = '🎙️ Lisez maintenant…';
+  var des = (LIVE.s || {}).designe || {}, cible = des.consigne || (LIVE.s.tableau || {}).texte || '';
+  V.micro(CFG.langueTTS).then(function(a){ var best = 0, dit = a[0] || ''; a.forEach(function(x){ var s = V.ressemblance(x, cible); if(s >= best){ best = s; dit = x; } }); D.maj(D.R(LIVE.chemin + '/eleves/' + EL.s.pid), { texte: '🗣️ ' + dit + '  (' + best + ' %)', vu: Date.now() }); }, function(){ if(m) m.textContent = 'Rien entendu : réessayez.'; });
+};
+EL.poserQcm = function(){
+  var B = EL.C.banqueDirect(), q = B[Math.floor(Math.random() * B.length)];
+  var ov = u.modale('<div class="h2">❓ Question pour toute la classe</div><div class="mut">Une question tirée du programme (vous pouvez en tirer une autre).</div><div class="q" style="margin-top:8px"><div class="qt" id="pq_q"></div><div id="pq_c"></div></div><div class="row"><button class="btn sec" id="pq_aut">↻ Autre question</button><button class="btn ok" id="pq_go">Poser à tous</button></div>');
+  function voir(){ $('pq_q').innerHTML = (q.v && EL.C.visuel ? '<div class="sign">' + EL.C.visuel(q.v) + '</div>' : '') + esc(q.q); $('pq_c').innerHTML = q.choix.map(function(c, j){ return '<div>' + String.fromCharCode(65 + j) + '. ' + esc(c) + (j === q.r ? ' ✔' : '') + '</div>'; }).join(''); }
+  voir(); $('pq_aut').onclick = function(){ q = B[Math.floor(Math.random() * B.length)]; voir(); };
+  $('pq_go').onclick = function(){ ov.remove(); D.maj(D.R(LIVE.chemin), { qcm: { q: q.q, choix: q.choix, r: q.r, expl: q.expl || '', v: q.v || null, ts: Date.now(), revele: false } }); };
+};
+EL.repondreQcm = function(j){ var q = (LIVE.s || {}).qcm; if(!q || q.revele) return; D.maj(D.R(LIVE.chemin + '/eleves/' + EL.s.pid), { reponse: { choix: j, ts: q.ts }, vu: Date.now() }); };
+EL.revelerQcm = function(){ D.maj(D.R(LIVE.chemin + '/qcm'), { revele: true }); };
+EL.finQcm = function(){ D.maj(D.R(LIVE.chemin), { qcm: null }); };
+window.addEventListener('beforeunload', function(){ try{ EL.quitterDirect(); }catch(e){} });
+})();
+
+EL.demarrer();
+
+</script>
+</body>
+</html>
