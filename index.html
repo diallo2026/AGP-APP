@@ -2362,6 +2362,10 @@ function agpDevImPayer(btn){
       <button onclick="showSection('axEmbauche')" id="axBtnEmbauche" class="menuBtn" style="display:none">📑 Contrats d'embauche</button>
       <button onclick="showSection('axAutoEcole')" id="axBtnAutoEcole" class="menuBtn" style="display:none">🚗 Auto-école</button>
       <button onclick="showSection('axAnglais')" id="axBtnAnglais" class="menuBtn" style="display:none">🇬🇧 Anglais</button>
+      <button onclick="showSection('axArabe')" id="axBtnArabe" class="menuBtn" style="display:none">🕌 Arabe</button>
+      <button onclick="showSection('axIA')" id="axBtnIA" class="menuBtn" style="display:none">🤖 Intelligence artificielle</button>
+      <button onclick="showSection('axMaint')" id="axBtnMaint" class="menuBtn" style="display:none">🛠️ Maintenance informatique</button>
+      <button onclick="showSection('axDemos')" id="axBtnDemos" class="menuBtn" style="display:none">🎬 Démo de cours</button>
       <button onclick="showSection('historique')" class="menuBtn">📜 Historique</button>
       <button onclick="showSection('attente')" id="attenteBtn" class="menuBtn">⏳ Formations en attente</button>
       <button onclick="showSection('rapport')" id="rapportBtn" class="menuBtn">📈 Rapports</button>
@@ -3259,6 +3263,26 @@ function agpDevImPayer(btn){
       <section id="axAnglais" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
         <div class="ax-top"><div><h2 class="ax-h2">🇬🇧 Anglais</h2><p class="ax-sub">Apprenants, groupes par niveau (A1 à C2), séances et présences, évaluations et paiements</p></div></div>
         <div id="axENContenu"></div>
+      </section>
+      <!-- [AGP-70] ARABE -->
+      <section id="axArabe" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
+        <div class="ax-top"><div><h2 class="ax-h2">🕌 Arabe</h2><p class="ax-sub">Apprenants, groupes par niveau (N1 à N4), séances et présences, évaluations, paiements et site des élèves</p></div></div>
+        <div id="axARContenu"></div>
+      </section>
+      <!-- [AGP-70] INTELLIGENCE ARTIFICIELLE -->
+      <section id="axIA" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
+        <div class="ax-top"><div><h2 class="ax-h2">🤖 Intelligence artificielle</h2><p class="ax-sub">Cours de A à Z (modules M1 à M4) : apprenants, groupes, séances, évaluations, paiements et site des élèves</p></div></div>
+        <div id="axIAContenu"></div>
+      </section>
+      <!-- [AGP-70] MAINTENANCE INFORMATIQUE -->
+      <section id="axMaint" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
+        <div class="ax-top"><div><h2 class="ax-h2">🛠️ Maintenance informatique</h2><p class="ax-sub">Cours complet (modules M1 à M4) : apprenants, groupes, séances et TP, évaluations, paiements et site des élèves</p></div></div>
+        <div id="axMIContenu"></div>
+      </section>
+      <!-- [AGP-70] DEMO DE COURS -->
+      <section id="axDemos" class="section bg-white rounded-3xl shadow-xl p-6 ax-wrap">
+        <div class="ax-top"><div><h2 class="ax-h2">🎬 Démo de cours</h2><p class="ax-sub">Initiation en vraies vidéos à projeter en classe : Tap touche, Windows, Word et Excel</p></div></div>
+        <div id="axDemosContenu"></div>
       </section>
     </main>
   </div>
@@ -11059,7 +11083,7 @@ AX.sigAutoriser=function(cle, inp){
   var a=cfg('acces'), m=Object.assign({}, a.signatures||{}); if(inp.checked) m[cle]=true; else delete m[cle];
   majCfg('acces',{signatures:m}).then(function(){ toast(inp.checked?'Accès accordé ✓':'Accès retiré ✓'); });
 };
-var ONGLETS_CTRL=[['axBadgesP','🪪 Badges Personnel'],['axBadgesE','🎫 Badges Élèves'],['axAttestations','📜 Attestations'],['axSatisfecit','🏅 Satisfecit'],['axContrats','🤝 Formations sur contrat'],['axDecodage','🔓 Décodage'],['axEvaluations','📝 Évaluations'],['axProduits','📦 Produits consommables'],['axAchats','🛒 Achat de commandes'],['axInventaire','🧮 Inventaire'],['axDettes','💳 Dettes'],['axVersements','💵 Versements'],['axDocs','🧾 Bons & factures'],['axMensuel','📊 Entrées & sorties mensuelles'],['axAutoEcole','🚗 Auto-école'],['axAnglais','🇬🇧 Anglais']];
+var ONGLETS_CTRL=[['axBadgesP','🪪 Badges Personnel'],['axBadgesE','🎫 Badges Élèves'],['axAttestations','📜 Attestations'],['axSatisfecit','🏅 Satisfecit'],['axContrats','🤝 Formations sur contrat'],['axDecodage','🔓 Décodage'],['axEvaluations','📝 Évaluations'],['axProduits','📦 Produits consommables'],['axAchats','🛒 Achat de commandes'],['axInventaire','🧮 Inventaire'],['axDettes','💳 Dettes'],['axVersements','💵 Versements'],['axDocs','🧾 Bons & factures'],['axMensuel','📊 Entrées & sorties mensuelles'],['axAutoEcole','🚗 Auto-école'],['axAnglais','🇬🇧 Anglais'],['axArabe','🕌 Arabe'],['axIA','🤖 Intelligence artificielle'],['axMaint','🛠️ Maintenance informatique'],['axDemos','🎬 Démo de cours']];
 function matriceOnglets(){
   if(!estFondateur()) return '';
   var ger=lesUsers().filter(function(u){return u&&u.role==='GERANT'&&!u.bloque;});
@@ -23010,7 +23034,12 @@ var ONGLETS={
   axMensuel:{ btn:'axBtnMensuel', rendre:function(){ G.rendreMensuel(); }, zone:'axMensContenu' },
   axEmbauche:{ btn:'axBtnEmbauche', rendre:function(){ G.rendreEmbauche(); }, zone:'axEmbContenu', toujours:true },
   axAutoEcole:{ btn:'axBtnAutoEcole', rendre:function(){ G.rendreAutoEcole(); }, zone:'axAEContenu', option:'autoEcole' },
-  axAnglais:{ btn:'axBtnAnglais', rendre:function(){ G.rendreAnglais(); }, zone:'axENContenu', option:'anglais' }
+  axAnglais:{ btn:'axBtnAnglais', rendre:function(){ G.rendreAnglais(); }, zone:'axENContenu', option:'anglais' },
+  /* AGP-70 */
+  axArabe:{ btn:'axBtnArabe', rendre:function(){ G.rendreArabe(); }, zone:'axARContenu', option:'arabe' },
+  axIA:{ btn:'axBtnIA', rendre:function(){ G.rendreIA(); }, zone:'axIAContenu', option:'ia' },
+  axMaint:{ btn:'axBtnMaint', rendre:function(){ G.rendreMaintenance(); }, zone:'axMIContenu', option:'maintenance' },
+  axDemos:{ btn:'axBtnDemos', rendre:function(){ G.rendreDemos(); }, zone:'axDemosContenu' }
 };
 function autorise(id){ try{ return _.connecte() && G.actif() && (!ONGLETS[id].option || G.optionActive(ONGLETS[id].option))
   /* Contrats d'embauche : toujours ouvert, chaque gerant n'y voit que SON contrat (lecture seule) */
@@ -23196,7 +23225,7 @@ var ONGLETS=[
   ['rapportJournalier','📋 Rapport Journalier'],['salaires','💰 Salaires'],
   ['axBadgesP','🪪 Badges Personnel'],['axBadgesE','🎫 Badges Élèves'],['axAttestations','📜 Attestations'],['axSatisfecit','🏅 Satisfecit'],
   ['axContrats','🤝 Formations sur contrat'],['axDecodage','🔓 Décodage'],['axEvaluations','📝 Évaluations'],
-  ['axMensuel','📊 Entrées & sorties mensuelles'],['axAutoEcole','🚗 Auto-école'],['axAnglais','🇬🇧 Anglais']
+  ['axMensuel','📊 Entrées & sorties mensuelles'],['axAutoEcole','🚗 Auto-école'],['axAnglais','🇬🇧 Anglais'],['axArabe','🕌 Arabe'],['axIA','🤖 Intelligence artificielle'],['axMaint','🛠️ Maintenance informatique'],['axDemos','🎬 Démo de cours']
 ];
 /* « Contrats d'embauche » n'est pas dans cette liste : chaque gerant y lit toujours SON contrat */
 var IDS={}; ONGLETS.forEach(function(o){ IDS[o[0]]=o[1]; });
@@ -24357,10 +24386,10 @@ function appliquer(){
   if(b && b.textContent!==l[0]) b.textContent=l[0];
   if(h && h.textContent!==l[1]) h.textContent=l[1];
   /* un onglet du nouveau programme ouvert alors qu'il vient d'etre desactive : on revient a l'accueil */
-  if(!on && _.connecte()){ var ids=['axProduits','axAchats','axInventaire','axMensuel','axDettes','axVersements','axDocs','axEmbauche','axAutoEcole','axAnglais'];
+  if(!on && _.connecte()){ var ids=['axProduits','axAchats','axInventaire','axMensuel','axDettes','axVersements','axDocs','axEmbauche','axAutoEcole','axAnglais','axArabe','axIA','axMaint','axDemos'];
     if(ids.some(function(id){ return AX.sectionActive(id); })){ try{ showSection(_.estFondateur()?'dashboard':'formations'); }catch(e){} } }
   /* un module desactive pendant qu'on est dans son onglet : retour a l'accueil */
-  if(on && _.connecte() && ((AX.sectionActive('axAutoEcole') && !G.optionActive('autoEcole')) || (AX.sectionActive('axAnglais') && !G.optionActive('anglais')))){ try{ showSection(_.estFondateur()?'dashboard':'formations'); }catch(e){} }
+  if(on && _.connecte() && [['axAutoEcole','autoEcole'],['axAnglais','anglais'],['axArabe','arabe'],['axIA','ia'],['axMaint','maintenance']].some(function(x){ return AX.sectionActive(x[0]) && !G.optionActive(x[1]); })){ try{ showSection(_.estFondateur()?'dashboard':'formations'); }catch(e){} }
   carte();
 }
 G.appliquerDimension=appliquer;
@@ -24384,6 +24413,9 @@ function carte(){
       +opt('portail', '🏢 Afficher le bouton Portail (menu + bouton flottant)', G.portailBoutonActif(), 'AX.G.reglerPortailBouton(this.checked)')
       +opt('ae', '🚗 Onglet Auto-école', !!m.autoEcole, 'AX.G.reglerModule(\'autoEcole\', this.checked)')
       +opt('en', '🇬🇧 Onglet Anglais', !!m.anglais, 'AX.G.reglerModule(\'anglais\', this.checked)')
+      +opt('ar', '🕌 Onglet Arabe', !!m.arabe, 'AX.G.reglerModule(\'arabe\', this.checked)')
+      +opt('ia', '🤖 Onglet Intelligence artificielle', !!m.ia, 'AX.G.reglerModule(\'ia\', this.checked)')
+      +opt('mi', '🛠️ Onglet Maintenance informatique', !!m.maintenance, 'AX.G.reglerModule(\'maintenance\', this.checked)')
       +'</div>'
       +(G.portailBoutonActif()?'<div class="ax-row" style="margin-top:10px"><button class="ax-btn b" type="button" onclick="AX.G.portail(\'blocs\')">🏢 Ouvrir le portail (blocs, direction, administration)</button></div>':'');
   }
@@ -24403,7 +24435,7 @@ G.basculerDimension=function(){
     .then(function(){ _.toast(on?'Ancien format rétabli ✓':'🚀 Nouvelle dimension activée ✓'); appliquer(); try{ G.majBoutons&&G.majBoutons(); AX.majNav(); }catch(e){} }, function(){});
 };
 G.reglerPortailBouton=function(v){ if(!peut()) return; AX.majCfg('portailBouton', { visible:!!v }).then(function(){ _.toast(v?'Bouton Portail affiché ✓':'Bouton Portail masqué ✓'); try{ G.majBoutonPortail&&G.majBoutonPortail(); }catch(e){} }); };
-G.reglerModule=function(k, v){ if(!peut()) return; var o={}; o[k]=!!v; AX.majCfg('modules', o).then(function(){ _.toast((k==='autoEcole'?'Auto-école':'Anglais')+(v?' activé ✓ — onglet ajouté au menu':' désactivé ✓ (données conservées)')); try{ G.majBoutons&&G.majBoutons(); appliquer(); }catch(e){} }); };
+G.reglerModule=function(k, v){ if(!peut()) return; var o={}; o[k]=!!v; AX.majCfg('modules', o).then(function(){ _.toast(({autoEcole:'Auto-école',anglais:'Anglais',arabe:'Arabe',ia:'Intelligence artificielle',maintenance:'Maintenance informatique'}[k]||k)+(v?' activé ✓ — onglet ajouté au menu':' désactivé ✓ (données conservées)')); try{ G.majBoutons&&G.majBoutons(); appliquer(); }catch(e){} }); };
 
 /* ---------- espace concepteur : meme interrupteur sur chaque prestation de la liste ---------- */
 function Fx(){ return { db:window._agpDb, ref:window._agpRef, get:window._agpGet, set:window._agpSet }; }
@@ -24800,7 +24832,7 @@ G.imprimerContratEmb=function(id){
 
 (function(){
 'use strict';
-/* AGP-X9 (16) — LOT 5 : PROGRAMMES « AUTO-ÉCOLE » et « ANGLAIS »
+/* AGP-X9 (16) — LOT 5 : PROGRAMMES « AUTO-ÉCOLE », « ANGLAIS » (+ AGP-70 : « ARABE », « IA », « MAINTENANCE »)
    Chaque programme s'active par le Fondateur (ou le Concepteur) dans Paramètres, quand la prestation
    est passée à la nouvelle dimension. Moteur commun : fiches (candidats / apprenants), séances,
    examens / évaluations, véhicules / groupes, paiements (recette en caisse + reçu), fiche et
@@ -24816,7 +24848,7 @@ function v(id){ var e=el(id); return e ? String(e.value||'').trim() : ''; }
 
 /* ---------- définitions ---------- */
 var P={
-  autoEcole:{ titre:'🚗 Auto-école', nomCourt:'Auto-école', zone:'axAEContenu', option:'autoEcole', personne:'cand', paiement:'pay',
+  autoEcole:{ titre:'🚗 Auto-école', nomCourt:'Auto-école', zone:'axAEContenu', option:'autoEcole', personne:'cand', paiement:'pay', pref:'ae',
     ents:{
       cand:{ coll:'aeCandidats', t:'Candidats', i:'👤', un:'candidat', num:'AE', champs:[
         {k:'nom',l:'Nom et prénom',req:1},{k:'tel',l:'Téléphone'},{k:'naissance',l:'Date de naissance',t:'date'},{k:'adresse',l:'Adresse'},{k:'piece',l:'Pièce d\'identité (n°)'},
@@ -24861,7 +24893,7 @@ var P={
         cols:colsPaiement('autoEcole','cand') }
     },
     vues:[['tab','📊 Tableau'],['cand','👤 Candidats'],['seance','📅 Leçons'],['exam','🎓 Examens'],['veh','🚙 Véhicules'],['pay','💵 Paiements']] },
-  anglais:{ titre:'🇬🇧 Anglais', nomCourt:'Anglais', zone:'axENContenu', option:'anglais', personne:'app', paiement:'pay',
+  anglais:{ titre:'🇬🇧 Anglais', nomCourt:'Anglais', zone:'axENContenu', option:'anglais', personne:'app', paiement:'pay', pref:'en', matiere:'langue anglaise', titreAtt:'DE FORMATION EN ANGLAIS', objet:'Formation en anglais', referentiel:'Cadre européen commun de référence', NIV:NIVEAUX,
     ents:{
       app:{ coll:'enApprenants', t:'Apprenants', i:'👤', un:'apprenant', num:'EN', champs:[
         {k:'nom',l:'Nom et prénom',req:1},{k:'tel',l:'Téléphone'},{k:'naissance',l:'Date de naissance',t:'date'},{k:'profession',l:'Profession / école'},
@@ -24901,8 +24933,66 @@ var P={
     },
     vues:[['tab','📊 Tableau'],['app','👤 Apprenants'],['grp','👥 Groupes'],['seance','📅 Séances & présences'],['eval','📝 Évaluations'],['pay','💵 Paiements']] }
 };
+/* AGP-70 : programmes ARABE, IA et MAINTENANCE — même moteur que l'anglais, collections ar*, ia*, mi* */
+function progEleves(o){
+  var cle=o.cle, NV=o.NIV, pre=o.pre;
+  function ref(k,id){ return nomRef(cle,k,id); }
+  return { titre:o.titre, nomCourt:o.nomCourt, zone:o.zone, option:cle, personne:'app', paiement:'pay', pref:pre, matiere:o.matiere, titreAtt:o.titreAtt, objet:o.objet, referentiel:o.referentiel, NIV:NV,
+    ents:{
+      app:{ coll:pre+'Apprenants', t:'Apprenants', i:'👤', un:'apprenant', num:o.num, champs:[
+        {k:'nom',l:'Nom et prénom',req:1},{k:'tel',l:'Téléphone'},{k:'naissance',l:'Date de naissance',t:'date'},{k:'profession',l:'Profession / école'},
+        {k:'niveauInitial',l:'Niveau à l\'entrée',t:'select',o:NV,def:NV[0]},{k:'niveau',l:'Niveau actuel',t:'select',o:NV,def:NV[0]},
+        {k:'groupe',l:'Groupe / classe',t:'ref',ref:'grp'},{k:'formule',l:'Formule',t:'select',o:o.formules,def:o.formules[0]},
+        {k:'tarif',l:'Montant de la formation (GNF)',t:'number',req:1},{k:'inscription',l:'Date d\'inscription',t:'date',def:'auj'},
+        {k:'statut',l:'Statut',t:'select',o:['Actif','Terminé','Suspendu','Abandon'],def:'Actif'},{k:'note',l:'Observations',t:'area',span:3}],
+        cols:[['N°',function(r){ return '<b>'+esc(r.numero||'')+'</b>'; }],['Apprenant',function(r){ return '<b>'+esc(r.nom)+'</b><div class="ax-note">'+esc(r.tel||'')+'</div>'; }],
+          ['Niveau',function(r){ return '<b>'+esc(niv(r.niveau))+'</b><div class="ax-note">entrée '+esc(niv(r.niveauInitial))+'</div>'; }],['Groupe',function(r){ return esc(ref('grp',r.groupe)||'—'); }],
+          ['Paiement',function(r){ return finance(cle, r).html; }],['Statut',function(r){ return pill(r.statut); }]] },
+      grp:{ coll:pre+'Groupes', t:'Groupes', i:'👥', un:'groupe', champs:[
+        {k:'nom',l:'Nom du groupe',req:1},{k:'niveau',l:'Niveau',t:'select',o:NV,def:NV[0]},{k:'formateur',l:'Formateur',dl:'moniteurs'},
+        {k:'jours',l:'Jours',def:'Lundi, Mercredi, Vendredi'},{k:'horaire',l:'Horaire',def:'17h – 19h'},{k:'salle',l:'Salle'},
+        {k:'capacite',l:'Capacité',t:'number',def:20},{k:'debut',l:'Début',t:'date'},{k:'fin',l:'Fin prévue',t:'date'}],
+        cols:[['Groupe',function(r){ return '<b>'+esc(r.nom)+'</b>'; }],['Niveau',function(r){ return esc(r.niveau||''); }],['Formateur',function(r){ return esc(r.formateur||'—'); }],
+          ['Horaires',function(r){ return esc(r.jours||'')+'<div class="ax-note">'+esc(r.horaire||'')+(r.salle?' — '+esc(r.salle):'')+'</div>'; }],
+          ['Effectif',function(r){ var n=membres(r.id, cle).length; return '<b>'+n+'</b> / '+sep(r.capacite||0); }],['Période',function(r){ return esc(_.frDe(r.debut)||'')+(r.fin?' → '+esc(_.frDe(r.fin)):''); }]] },
+      seance:{ coll:pre+'Seances', t:'Séances', i:'📅', un:'séance', champs:[
+        {k:'groupe',l:'Groupe',t:'ref',ref:'grp',req:1},{k:'date',l:'Date',t:'date',def:'auj',req:1},{k:'heure',l:'Heure',t:'time'},{k:'duree',l:'Durée (heures)',t:'number',def:2},
+        {k:'theme',l:'Thème / leçon du jour',span:2},{k:'formateur',l:'Formateur',dl:'moniteurs'},{k:'presences',l:'Présences',t:'pres',span:3},{k:'devoirs',l:'Devoirs donnés',t:'area',span:3}],
+        cols:[['Date',function(r){ return esc(_.frDe(r.date))+' '+esc(r.heure||''); }],['Groupe',function(r){ return '<b>'+esc(ref('grp',r.groupe))+'</b>'; }],['Thème',function(r){ return esc(r.theme||''); }],
+          ['Présents',function(r){ var p=r.presences||{}, ids=Object.keys(p); return '<b>'+ids.filter(function(k){ return p[k]; }).length+'</b> / '+ids.length; }],['Formateur',function(r){ return esc(r.formateur||''); }]] },
+      eval:{ coll:pre+'Evaluations', t:'Évaluations', i:'📝', un:'évaluation', champs:[
+        {k:'personne',l:'Apprenant',t:'ref',ref:'app',req:1},{k:'date',l:'Date',t:'date',def:'auj',req:1},{k:'type',l:'Type',t:'select',o:['Test de niveau','Contrôle continu','Examen de fin de module','Examen final'],def:'Contrôle continu'}]
+        .concat(o.notes.map(function(n){ return {k:n[0],l:n[1]+' /20',t:'number'}; }))
+        .concat([{k:'niveauAtteint',l:'Niveau validé (facultatif)',t:'select',o:[''].concat(NV),def:''},{k:'obs',l:'Appréciation',t:'area',span:3}]),
+        cols:[['Date',function(r){ return esc(_.frDe(r.date)); }],['Apprenant',function(r){ return '<b>'+esc(ref('app',r.personne))+'</b>'; }],['Type',function(r){ return esc(r.type)+(r.origine==='site'?' <span class="ax-pill bl">site</span>':''); }],
+          ['Moyenne',function(r){ var m=moyenne(r); return m===null?'—':'<b style="color:'+(m>=10?'#15803d':'#b91c1c')+'">'+String(m).replace('.',',')+' / 20</b>'; }],
+          ['Niveau validé',function(r){ return r.niveauAtteint?'<span class="ax-pill ok">'+esc(niv(r.niveauAtteint))+'</span>':'—'; }],['Appréciation',function(r){ return esc(r.obs||''); }]],
+        apres:function(r){ if(!r.niveauAtteint) return; var a=_.item(pre+'Apprenants', r.personne); if(!a || a.niveau===r.niveauAtteint) return;
+          if(NV.indexOf(r.niveauAtteint)>NV.indexOf(a.niveau)){ _.ecrire(pre+'Apprenants/'+a.id, Object.assign({}, a, { niveau:r.niveauAtteint, majLe:Date.now() })); _.toast(a.nom+' passe au niveau '+niv(r.niveauAtteint)+' 🎉'); } } },
+      pay:{ coll:pre+'Versements', t:'Paiements', i:'💵', un:'paiement', num:'R'+o.num, paiement:1, champs:[
+        {k:'personne',l:'Apprenant',t:'ref',ref:'app',req:1},{k:'montant',l:'Montant versé (GNF)',t:'number',req:1},{k:'date',l:'Date',t:'date',def:'auj',req:1},
+        {k:'mode',l:'Mode de paiement',t:'select',o:_.MODES,def:_.MODES[0]},{k:'reference',l:'Référence (n° de transaction…)'},{k:'note',l:'Note'}],
+        cols:colsPaiement(cle,'app') }
+    },
+    vues:[['tab','📊 Tableau'],['app','👤 Apprenants'],['grp','👥 Groupes'],['seance','📅 Séances & présences'],['eval','📝 Évaluations'],['pay','💵 Paiements']] };
+}
+P.arabe=progEleves({ cle:'arabe', titre:'🕌 Arabe', nomCourt:'Arabe', zone:'axARContenu', pre:'ar', num:'AR',
+  NIV:['N1 — Lire et écrire','N2 — Premiers échanges','N3 — Vie quotidienne','N4 — Communiquer'],
+  formules:['Module complet','Mensuel','Trimestriel','Cours particulier','Arabe coranique et usuel'],
+  matiere:'langue arabe', titreAtt:'DE FORMATION EN LANGUE ARABE', objet:'Formation en langue arabe', referentiel:'programme du centre (niveaux N1 à N4)',
+  notes:[['oral','Expression orale'],['ecrit','Expression écrite'],['comprehension','Compréhension'],['grammaire','Lecture, grammaire & vocabulaire']] });
+P.ia=progEleves({ cle:'ia', titre:'🤖 Intelligence artificielle', nomCourt:'Intelligence artificielle', zone:'axIAContenu', pre:'ia', num:'IA',
+  NIV:['M1 — Découvrir l\'IA','M2 — Comment fonctionne l\'IA','M3 — Utiliser l\'IA au travail','M4 — IA responsable et projets'],
+  formules:['Module complet','Mensuel','Formation accélérée','Formation entreprise'],
+  matiere:'intelligence artificielle', titreAtt:'DE FORMATION EN INTELLIGENCE ARTIFICIELLE', objet:'Formation en intelligence artificielle', referentiel:'programme du centre (modules M1 à M4)',
+  notes:[['theorie','Connaissances (QCM, exercices)'],['comprehension','Compréhension'],['pratique','Travaux pratiques'],['ecrit','Rédaction / projet']] });
+P.maintenance=progEleves({ cle:'maintenance', titre:'🛠️ Maintenance informatique', nomCourt:'Maintenance informatique', zone:'axMIContenu', pre:'mi', num:'MI',
+  NIV:['M1 — Le matériel','M2 — Systèmes et logiciels','M3 — Dépannage','M4 — Réseaux, sécurité et métier'],
+  formules:['Module complet','Mensuel','Formation accélérée','Stage pratique'],
+  matiere:'maintenance informatique', titreAtt:'DE FORMATION EN MAINTENANCE INFORMATIQUE', objet:'Formation en maintenance informatique', referentiel:'programme du centre (modules M1 à M4)',
+  notes:[['theorie','Connaissances (QCM, exercices)'],['comprehension','Compréhension'],['pratique','Travaux pratiques (atelier)'],['ecrit','Rédaction / fiche d\'intervention']] });
 G.PROGRAMMES=P;
-var S={ autoEcole:{ vue:'tab', q:'', f:'' }, anglais:{ vue:'tab', q:'', f:'' } };
+var S={ autoEcole:{ vue:'tab', q:'', f:'' }, anglais:{ vue:'tab', q:'', f:'' }, arabe:{ vue:'tab', q:'', f:'' }, ia:{ vue:'tab', q:'', f:'' }, maintenance:{ vue:'tab', q:'', f:'' } };
 
 /* ---------- calculs ---------- */
 function E(p,k){ return P[p].ents[k]; }
@@ -24914,9 +25004,9 @@ function finance(p, r){
   return { tarif:t, paye:pa, reste:re, html:money(pa)+' / '+money(t)+'<div style="font-weight:800;color:'+(re>0?'#b91c1c':'#15803d')+'">'+(re>0?'Reste '+money(re):'Soldé ✓')+'</div>' };
 }
 function heuresAE(cid){ var h={ Code:0, Conduite:0 }; _.coll('aeSeances').forEach(function(s){ if(s.personne===cid && s.presence!=='Absent') h[s.type==='Code'?'Code':'Conduite']+=nb(s.duree); }); return h; }
-function membres(gid){ return _.coll('enApprenants').filter(function(a){ return a.groupe===gid && a.statut!=='Abandon' && a.statut!=='Terminé'; }); }
-function assiduite(aid){ var n=0, p=0; _.coll('enSeances').forEach(function(s){ var x=s.presences||{}; if(Object.prototype.hasOwnProperty.call(x, aid)){ n++; if(x[aid]) p++; } }); return { n:n, p:p }; }
-function moyenne(r){ var t=0, n=0; ['oral','ecrit','comprehension','grammaire'].forEach(function(k){ if(r[k]!==undefined && r[k]!=='' && r[k]!==null){ t+=nb(r[k]); n++; } }); return n ? Math.round(t/n*100)/100 : null; }
+function membres(gid, p){ return _.coll(E(p||'anglais','app').coll).filter(function(a){ return a.groupe===gid && a.statut!=='Abandon' && a.statut!=='Terminé'; }); }
+function assiduite(aid, pg){ var n=0, p=0; _.coll(E(pg||'anglais','seance').coll).forEach(function(s){ var x=s.presences||{}; if(Object.prototype.hasOwnProperty.call(x, aid)){ n++; if(x[aid]) p++; } }); return { n:n, p:p }; }
+function moyenne(r){ var t=0, n=0; ['oral','ecrit','comprehension','grammaire','theorie','pratique'].forEach(function(k){ if(r[k]!==undefined && r[k]!=='' && r[k]!==null){ t+=nb(r[k]); n++; } }); return n ? Math.round(t/n*100)/100 : null; }
 function pill(s){ var c={ 'En formation':'bl','Actif':'bl','Code obtenu':'ok','Permis obtenu':'ok','Admis':'ok','Présent':'ok','En service':'ok','Terminé':'gr','En attente':'part','Suspendu':'part','En panne':'part','Ajourné':'ko','Absent':'ko','Abandon':'ko','Hors service':'ko' }[s]||'gr'; return s?'<span class="ax-pill '+c+'">'+esc(s)+'</span>':''; }
 function echeance(d){ if(!d) return '—'; var j=Math.round((new Date(d+'T00:00:00')-new Date(_.isoJour()+'T00:00:00'))/864e5);
   return esc(_.frDe(d))+(j<0?' <span class="ax-pill ko">expirée</span>':(j<=30?' <span class="ax-pill part">'+j+' j</span>':'')); }
@@ -24925,7 +25015,7 @@ function numero(coll, pref, iso){ var an=String(iso||_.isoJour()).slice(0,4), ma
 function colsPaiement(p, pk){ return [['N°',function(r){ return '<b>'+esc(r.numero||'')+'</b>'; }],['Date',function(r){ return esc(_.frDe(r.date)); }],['Nom',function(r){ return '<b>'+esc(nomRef(p,pk,r.personne))+'</b>'; }],
   ['Montant',function(r){ return '<b style="color:#15803d">'+money(r.montant)+'</b>'; }],['Mode',function(r){ return esc(r.mode||'')+(r.reference?'<div class="ax-note">'+esc(r.reference)+'</div>':''); }],['Reçu par',function(r){ return esc(r.par||''); }]]; }
 function suggestions(){ var s={}; _.lesUsers().forEach(function(u){ if(u&&u.nom) s[u.nom]=1; });
-  ['aeCandidats','aeSeances','aeVehicules','enGroupes','enSeances'].forEach(function(c){ _.coll(c).forEach(function(x){ if(x.moniteur) s[x.moniteur]=1; if(x.formateur) s[x.formateur]=1; }); }); return Object.keys(s).sort(); }
+  ['aeCandidats','aeSeances','aeVehicules','enGroupes','enSeances','arGroupes','arSeances','iaGroupes','iaSeances','miGroupes','miSeances'].forEach(function(c){ _.coll(c).forEach(function(x){ if(x.moniteur) s[x.moniteur]=1; if(x.formateur) s[x.formateur]=1; }); }); return Object.keys(s).sort(); }
 
 /* ---------- rendu ---------- */
 G.programme=function(p, k, val){ S[p][k]=val; if(k==='vue'){ S[p].q=''; S[p].f=''; } G.rendreProgramme(p); };
@@ -24939,6 +25029,9 @@ G.rendreProgramme=function(p){
 };
 G.rendreAutoEcole=function(){ G.rendreProgramme('autoEcole'); };
 G.rendreAnglais=function(){ G.rendreProgramme('anglais'); };
+G.rendreArabe=function(){ G.rendreProgramme('arabe'); };
+G.rendreIA=function(){ G.rendreProgramme('ia'); };
+G.rendreMaintenance=function(){ G.rendreProgramme('maintenance'); };
 
 function tableau(p){
   var D=P[p], pk=D.personne, pers=liste(p,pk), mois=_.moisCourant(), actifs=pers.filter(function(r){ return ['Abandon','Terminé','Permis obtenu'].indexOf(r.statut)<0; });
@@ -24957,11 +25050,11 @@ function tableau(p){
     var av=_.coll('aeExamens').filter(function(x){ return x.resultat==='En attente' && x.date>=_.isoJour(); }).sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
     h+='<div class="ax-sec">🎓 Examens à venir</div>'+(av.length?'<div class="ax-scroll"><table class="ax-table"><tbody>'+av.map(function(x){ return '<tr><td>'+esc(_.frDe(x.date))+'</td><td><b>'+esc(nomRef(p,'cand',x.personne))+'</b></td><td>'+esc(x.type)+'</td><td>'+esc(x.lieu||'')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="ax-note">Aucun examen programmé.</div>');
   } else {
-    var grp=_.coll('enGroupes');
+    var grp=_.coll(E(p,'grp').coll);
     h+=kpi('Groupes', grp.length, '#c2410c', '#fff7ed')+'</div>';
     var par={}; pers.filter(function(r){ return r.statut==='Actif'; }).forEach(function(r){ var n=niv(r.niveau)||'?'; par[n]=(par[n]||0)+1; });
     h+='<div class="ax-sec">Apprenants actifs par niveau</div><div class="ax-row" style="margin-bottom:10px">'+(Object.keys(par).sort().map(function(n){ return '<span class="ax-pill bl" style="font-size:13px">'+esc(n)+' : '+par[n]+'</span>'; }).join(' ')||'<span class="ax-note">—</span>')+'</div>';
-    h+='<div class="ax-sec">👥 Groupes</div>'+(grp.length?'<div class="ax-scroll"><table class="ax-table"><tbody>'+grp.map(function(g){ return '<tr><td><b>'+esc(g.nom)+'</b></td><td>'+esc(niv(g.niveau))+'</td><td>'+esc(g.jours||'')+' '+esc(g.horaire||'')+'</td><td>'+membres(g.id).length+' / '+sep(g.capacite||0)+'</td><td>'+esc(g.formateur||'')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="ax-note">Aucun groupe.</div>');
+    h+='<div class="ax-sec">👥 Groupes</div>'+(grp.length?'<div class="ax-scroll"><table class="ax-table"><tbody>'+grp.map(function(g){ return '<tr><td><b>'+esc(g.nom)+'</b></td><td>'+esc(niv(g.niveau))+'</td><td>'+esc(g.jours||'')+' '+esc(g.horaire||'')+'</td><td>'+membres(g.id, p).length+' / '+sep(g.capacite||0)+'</td><td>'+esc(g.formateur||'')+'</td></tr>'; }).join('')+'</tbody></table></div>':'<div class="ax-note">Aucun groupe.</div>');
   }
   var dus=pers.filter(function(r){ return r.statut!=='Abandon' && finance(p,r).reste>0; }).sort(function(a,b){ return finance(p,b).reste-finance(p,a).reste; }).slice(0,10);
   h+='<div class="ax-sec">💰 Restes à payer</div>'+(dus.length?'<div class="ax-scroll"><table class="ax-table"><tbody>'+dus.map(function(r){ var f=finance(p,r); return '<tr><td><b>'+esc(r.nom)+'</b><div class="ax-note">'+esc(r.tel||'')+'</div></td><td style="text-align:right">'+money(f.paye)+' / '+money(f.tarif)+'</td><td style="text-align:right;color:#b91c1c;font-weight:900">'+money(f.reste)+'</td><td><button class="ax-btn sm g" onclick="AX.G.editerProg(\''+p+'\',\'pay\',null,{personne:\''+esc(r.id)+'\'})">💵 Encaisser</button></td></tr>'; }).join('')+'</tbody></table></div>':'<div class="ax-note">Tout est soldé ✓</div>');
@@ -25034,7 +25127,7 @@ G.editerProg=function(p, k, id, preset){
         var dup=_.coll(e.coll).find(function(x){ return x.id!==rec.id && _.norm(x.nom)===_.norm(rec.nom) && (!rec.tel || !x.tel || x.tel===rec.tel); });
         if(dup && !confirm('« '+rec.nom+' » existe déjà ('+(dup.numero||dup.tel||'')+'). Enregistrer quand même ?')) return;
       }
-      var nid=r ? r.id : _.nouvelId(p==='autoEcole'?'ae':'en');
+      var nid=r ? r.id : _.nouvelId(D.pref||(p==='autoEcole'?'ae':'en'));
       rec.id=nid; rec.majLe=Date.now(); rec.majPar=_.nomCourant();
       if(!r){ rec.ts=Date.now(); rec.par=_.nomCourant(); rec.parKey=_.maCle(); if(e.num) rec.numero=numero(e.coll, e.num, rec.date||rec.inscription); }
       api.fermer();
@@ -25044,7 +25137,7 @@ G.editerProg=function(p, k, id, preset){
         if(e.paiement && !r && confirm('Imprimer le reçu (2 exemplaires) ?')) G.recuProg(p, nid);
       }, function(){});
       if(e.paiement){ /* recette en caisse, comme les versements des contrats */
-        var cle=(p==='autoEcole'?'ae-v-':'en-v-')+nid;
+        var cle=(D.pref||(p==='autoEcole'?'ae':'en'))+'-v-'+nid;
         if(r) _.retirerRecette(cle);
         _.ajouterRecette(cle, D.nomCourt+' — '+rec.nom+' ('+(r?'paiement modifié':'paiement')+')', rec.montant, rec.date, { programme:p, paiementId:nid, modePaiement:rec.mode });
         _.apresMouvement(D.nomCourt+' : paiement '+rec.nom+'  '+money(rec.montant));
@@ -25054,15 +25147,15 @@ G.editerProg=function(p, k, id, preset){
     if(e.paiement){ var b=el('gxpf_ap'), pe=_.item(E(p,D.personne).coll, v('gxpf_personne')); if(!b) return;
       if(!pe){ b.innerHTML=''; return; } var f=finance(p,pe), dispo=f.reste+(r?nb(r.montant):0), m=Math.round(nb(v('gxpf_montant')));
       b.innerHTML='Formation : <b>'+money(f.tarif)+'</b> — déjà payé : <b>'+money(f.paye-(r?nb(r.montant):0))+'</b> — reste : <b style="color:#b91c1c">'+money(dispo)+'</b>'+(m>0?' → après ce paiement : <b style="color:'+(dispo-m>0?'#b91c1c':'#15803d')+'">'+(dispo-m>0?money(dispo-m):'SOLDÉ ✓')+'</b>':''); }
-    var pr=el('gxpf_presences'); if(pr){ var g=v('gxpf_groupe'), cur=(r&&r.presences)||{}, ms=g?_.coll('enApprenants').filter(function(a){ return a.groupe===g && (a.statut==='Actif' || Object.prototype.hasOwnProperty.call(cur,a.id)); }).sort(function(a,b){ return String(a.nom).localeCompare(String(b.nom),'fr'); }):[];
+    var pr=el('gxpf_presences'); if(pr){ var g=v('gxpf_groupe'), cur=(r&&r.presences)||{}, ms=g?_.coll(E(p,'app').coll).filter(function(a){ return a.groupe===g && (a.statut==='Actif' || Object.prototype.hasOwnProperty.call(cur,a.id)); }).sort(function(a,b){ return String(a.nom).localeCompare(String(b.nom),'fr'); }):[];
       var deja={}; M.qa('.gxpp_c').forEach(function(x){ deja[x.getAttribute('data-id')]=x.checked; });
       pr.innerHTML=!g?'<span class="ax-note">Choisissez le groupe pour cocher les présents.</span>':(!ms.length?'<span class="ax-note">Aucun apprenant actif dans ce groupe.</span>':
         '<div class="ax-row" style="gap:6px 14px">'+ms.map(function(a){ var ch=deja[a.id]!==undefined?deja[a.id]:(cur[a.id]!==undefined?cur[a.id]:true); return '<label class="ax-chk"><input type="checkbox" class="gxpp_c" data-id="'+esc(a.id)+'"'+(ch?' checked':'')+'><span>'+esc(a.nom)+'</span></label>'; }).join('')+'</div>'); }
   }
   M.qa('#gxpf_personne,#gxpf_montant').forEach(function(x){ x.addEventListener('input', apercu); x.addEventListener('change', apercu); });
   var gs=M.q('#gxpf_groupe'); if(gs && k==='seance') gs.addEventListener('change', function(){ var pr=el('gxpf_presences'); if(pr) pr.innerHTML=''; apercu(); });
-  if(k==='seance' && p==='anglais'){ var gf=M.q('#gxpf_formateur'); if(gs && gf) gs.addEventListener('change', function(){ var g=_.item('enGroupes', gs.value); if(g && g.formateur && !gf.value) gf.value=g.formateur; }); }
-  if(p==='anglais' && k==='app'){ var ni=M.q('#gxpf_niveauInitial'), na=M.q('#gxpf_niveau'); if(ni&&na&&!r) ni.addEventListener('change', function(){ na.value=ni.value; }); }
+  if(k==='seance' && D.personne==='app'){ var gf=M.q('#gxpf_formateur'); if(gs && gf) gs.addEventListener('change', function(){ var g=_.item(E(p,'grp').coll, gs.value); if(g && g.formateur && !gf.value) gf.value=g.formateur; }); }
+  if(D.personne==='app' && k==='app'){ var ni=M.q('#gxpf_niveauInitial'), na=M.q('#gxpf_niveau'); if(ni&&na&&!r) ni.addEventListener('change', function(){ na.value=ni.value; }); }
   apercu();
 };
 G.supprimerProg=function(p, k, id){
@@ -25072,10 +25165,10 @@ G.supprimerProg=function(p, k, id){
     var lie=['seance','exam','eval','pay'].filter(function(x){ return D.ents[x]; }).reduce(function(s,x){ return s+_.coll(D.ents[x].coll).filter(function(y){ return y.personne===id; }).length; },0);
     if(lie){ alert(r.nom+' a '+lie+' enregistrement(s) lié(s) (leçons, examens, paiements…). Passez plutôt son statut à « Abandon » ou « Terminé ».'); return; }
   }
-  if(k==='grp' && membres(id).length){ alert('Ce groupe a encore des apprenants. Changez-les de groupe d\'abord.'); return; }
+  if(k==='grp' && membres(id, p).length){ alert('Ce groupe a encore des apprenants. Changez-les de groupe d\'abord.'); return; }
   if(!confirm('Supprimer '+(r.numero||r.nom||('ce '+e.un))+' ?'+(e.paiement?'\nLe paiement de '+money(r.montant)+' sera retiré de la caisse.':''))) return;
   _.effacer(e.coll+'/'+id).then(function(){ _.toast('Supprimé ✓'); }, function(){});
-  if(e.paiement){ if(_.retirerRecette((p==='autoEcole'?'ae-v-':'en-v-')+id)) _.apresMouvement(D.nomCourt+' : paiement supprimé '+(r.nom||'')+'  '+money(r.montant)); }
+  if(e.paiement){ if(_.retirerRecette((D.pref||(p==='autoEcole'?'ae':'en'))+'-v-'+id)) _.apresMouvement(D.nomCourt+' : paiement supprimé '+(r.nom||'')+'  '+money(r.montant)); }
 };
 
 /* ---------- fiche, reçu, attestation ---------- */
@@ -25090,7 +25183,7 @@ G.ficheProg=function(p, id){
       +'<div class="ax-sec">Examens ('+ex.length+')</div>'+(ex.map(function(x){ return '<div>'+esc(_.frDe(x.date))+' — '+esc(x.type)+' '+pill(x.resultat)+'</div>'; }).join('')||'<div class="ax-note">—</div>')
       +'<div class="ax-sec">Leçons ('+se.length+')</div>'+(se.slice(0,15).map(function(x){ return '<div>'+esc(_.frDe(x.date))+' — '+esc(x.type)+' '+_.decimal(x.duree||0)+' h '+pill(x.presence)+(x.obs?' <span class="ax-note">'+esc(x.obs)+'</span>':'')+'</div>'; }).join('')||'<div class="ax-note">—</div>');
   } else {
-    var a=assiduite(id), ev=_.coll('enEvaluations').filter(function(s){ return s.personne===id; }).sort(function(x,y){ return String(y.date).localeCompare(String(x.date)); });
+    var a=assiduite(id, p), ev=_.coll(E(p,'eval').coll).filter(function(s){ return s.personne===id; }).sort(function(x,y){ return String(y.date).localeCompare(String(x.date)); });
     h+='<div class="ax-sec">Assiduité</div><div class="ax-note">'+(a.n?'<b>'+Math.round(100*a.p/a.n)+' %</b> ('+a.p+' présences sur '+a.n+' séances)':'Aucune séance')+'</div>'
       +'<div class="ax-sec">Évaluations ('+ev.length+')</div>'+(ev.map(function(x){ var m=moyenne(x); return '<div>'+esc(_.frDe(x.date))+' — '+esc(x.type)+' : <b>'+(m===null?'—':String(m).replace('.',',')+'/20')+'</b>'+(x.niveauAtteint?' <span class="ax-pill ok">'+esc(niv(x.niveauAtteint))+'</span>':'')+'</div>'; }).join('')||'<div class="ax-note">—</div>');
   }
@@ -25109,13 +25202,13 @@ G.attestationProg=function(p, id){
     corps='Je soussigné(e), <b>'+esc((F&&F.nom)||'')+'</b>, Fondateur de <b>'+esc(Pc.nom||'')+'</b>, atteste que <b>'+esc(r.nom)+'</b>'+(r.naissance?', né(e) le '+esc(_.frDe(r.naissance)):'')
       +', est inscrit(e) dans notre auto-école depuis le '+esc(_.frDe(r.inscription||''))+' sous le n° <b>'+esc(r.numero||'')+'</b> pour la préparation du permis de conduire catégorie <b>'+esc(r.categorie||'')+'</b> (formule « '+esc(r.formule||'')+' »).'
       +'<br><br>À ce jour, il/elle a suivi <b>'+_.decimal(hh.Code)+' h</b> de code et <b>'+_.decimal(hh.Conduite)+' h</b> de conduite.'+(adm.length?' Épreuve(s) réussie(s) : <b>'+esc(adm.map(function(x){ return x.type+' ('+_.frDe(x.date)+')'; }).join(', '))+'</b>.':'')+' Statut : <b>'+esc(r.statut||'')+'</b>.'; }
-  else { var a=assiduite(id), ev=_.coll('enEvaluations').filter(function(x){ return x.personne===id; }).sort(function(x,y){ return String(y.date).localeCompare(String(x.date)); })[0];
+  else { var a=assiduite(id, p), ev=_.coll(E(p,'eval').coll).filter(function(x){ return x.personne===id; }).sort(function(x,y){ return String(y.date).localeCompare(String(x.date)); })[0];
     corps='Je soussigné(e), <b>'+esc((F&&F.nom)||'')+'</b>, Fondateur de <b>'+esc(Pc.nom||'')+'</b>, atteste que <b>'+esc(r.nom)+'</b>'+(r.naissance?', né(e) le '+esc(_.frDe(r.naissance)):'')
-      +', inscrit(e) le '+esc(_.frDe(r.inscription||''))+' sous le n° <b>'+esc(r.numero||'')+'</b>, suit notre formation en <b>langue anglaise</b> (formule « '+esc(r.formule||'')+' »).'
-      +'<br><br>Niveau à l\'entrée : <b>'+esc(r.niveauInitial||'')+'</b>. Niveau atteint : <b>'+esc(r.niveau||'')+'</b> (Cadre européen commun de référence).'
+      +', inscrit(e) le '+esc(_.frDe(r.inscription||''))+' sous le n° <b>'+esc(r.numero||'')+'</b>, suit notre formation en <b>'+esc(D.matiere||'langue anglaise')+'</b> (formule « '+esc(r.formule||'')+' »).'
+      +'<br><br>Niveau à l\'entrée : <b>'+esc(r.niveauInitial||'')+'</b>. Niveau atteint : <b>'+esc(r.niveau||'')+'</b> ('+esc(D.referentiel||'Cadre européen commun de référence')+').'
       +(a.n?' Assiduité : <b>'+Math.round(100*a.p/a.n)+' %</b>.':'')+(ev&&moyenne(ev)!==null?' Dernière évaluation ('+esc(ev.type)+', '+esc(_.frDe(ev.date))+') : <b>'+String(moyenne(ev)).replace('.',',')+' / 20</b>.':''); }
   var html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Attestation '+esc(r.nom)+'</title><style>@page{size:A4 portrait;margin:18mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Georgia,"Times New Roman",serif;color:#0f172a;font-size:12.5pt;line-height:1.7}</style></head><body>'
-    +entete(Pc)+'<h1 style="text-align:center;color:#172554;letter-spacing:.06em;font-size:20pt;margin:18mm 0 4mm">ATTESTATION '+(p==='autoEcole'?'D\'INSCRIPTION ET DE FORMATION':'DE FORMATION EN ANGLAIS')+'</h1>'
+    +entete(Pc)+'<h1 style="text-align:center;color:#172554;letter-spacing:.06em;font-size:20pt;margin:18mm 0 4mm">ATTESTATION '+(p==='autoEcole'?'D\'INSCRIPTION ET DE FORMATION':(D.titreAtt||'DE FORMATION EN ANGLAIS'))+'</h1>'
     +'<p style="text-align:justify">'+corps+'</p><p>La présente attestation lui est délivrée pour servir et valoir ce que de droit.</p>'
     +'<p style="text-align:right;margin-top:10mm">Fait à '+esc(Pc.adresse||'…')+', le '+esc(_.frDe(_.isoJour()))+'</p>'
     +'<div style="margin-top:6mm">'+AX.rangeeSignaturesHtml([b],{h:'40mm',hz:'28mm',hs:'22mm',hc:'30mm',max:'75mm',ft:'11pt',fn:'11pt'})+'</div>'+AX.SCRIPT_IMPRESSION+'</body></html>';
@@ -25132,7 +25225,7 @@ G.recuProg=function(p, id){
       +'<div class="id"><div class="nm">'+esc(Pc.nom)+'</div><div class="ad">'+esc(Pc.adresse||'')+(Pc.tel?' — Tél : '+esc(Pc.tel):'')+'</div><div class="tt">REÇU DE PAIEMENT — '+esc(D.nomCourt.toUpperCase())+'</div></div>'
       +'<div class="rt"><div class="ex">'+esc(lib)+'</div><div class="no">'+esc(x.numero||'')+'</div><div class="dt">Imprimé le '+esc(new Date().toLocaleDateString('fr-FR'))+'</div></div></div>'
       +'<div class="g3"><div><span>Reçu de</span><b>'+esc(pe.nom||'')+'</b></div><div><span>Date</span><b>'+esc(_.frDe(x.date))+'</b></div><div><span>Mode</span><b>'+esc(x.mode||'—')+'</b></div>'
-      +'<div style="grid-column:1/-1"><span>Objet</span><b>'+esc(p==='autoEcole'?'Formation au permis '+(pe.categorie||'')+' — '+(pe.formule||''):'Formation en anglais — '+(pe.formule||'')+(pe.niveau?' ('+niv(pe.niveau)+')':''))+(pe.numero?' — dossier '+esc(pe.numero):'')+'</b></div>'
+      +'<div style="grid-column:1/-1"><span>Objet</span><b>'+esc(p==='autoEcole'?'Formation au permis '+(pe.categorie||'')+' — '+(pe.formule||''):(D.objet||'Formation en anglais')+' — '+(pe.formule||'')+(pe.niveau?' ('+niv(pe.niveau)+')':''))+(pe.numero?' — dossier '+esc(pe.numero):'')+'</b></div>'
       +(x.reference?'<div style="grid-column:1/-1"><span>Référence</span><b>'+esc(x.reference)+'</b></div>':'')+'</div>'
       +'<div style="border:.5mm solid #15803d;border-radius:2mm;padding:3mm;text-align:center;margin:2mm 0"><div style="font-size:8pt;color:#64748b;text-transform:uppercase;font-weight:800">Montant reçu</div>'
       +'<div style="font-size:20pt;font-weight:900;color:#15803d">'+money(x.montant)+'</div><div style="font-size:8.5pt;font-style:italic;color:#334155">('+esc(AX.enLettresGNF(x.montant))+')</div></div>'
@@ -25190,7 +25283,9 @@ var JOURS=[['lun','Lundi'],['mar','Mardi'],['mer','Mercredi'],['jeu','Jeudi'],['
 function proprietaire(){ return _.estFondateur() || (G.estCofondateur && G.estCofondateur()); }
 function gerantSimple(){ return _.connecte() && _.role()==='GERANT' && !(G.estCofondateur && G.estCofondateur()); }
 function gerants(){ return _.lesUsers().filter(function(u){ return u && u.role==='GERANT'; }); }
-function autresNoms(){ var moi=_.norm(_.nomCourant()); return _.lesUsers().filter(Boolean).map(function(u){ return String(u.nom||''); }).filter(function(n){ return n && _.norm(n)!==moi; }); }
+function autresNoms(){ var moi=_.norm(_.nomCourant()); return _.lesUsers().filter(Boolean).map(function(u){ return String(u.nom||''); })
+  .concat(_.coll('elProfs').map(function(c){ return String((c&&c.nom)||''); }))   /* AGP-70 : salaires des professeurs / moniteurs aussi confidentiels */
+  .filter(function(n){ return n && _.norm(n)!==moi; }); }
 function concerneAutrui(txt){
   var t=_.norm(txt||''), moi=_.norm(_.nomCourant());
   if(moi && t.indexOf(moi)>=0) return false;
@@ -25307,7 +25402,7 @@ function tableLecture(e){
     +JOURS.map(function(x){ var j=(e.jours||{})[x[0]]||{}; return '<tr><td style="font-weight:800">'+x[1]+'</td><td>'+(j.repos?'<span class="ax-pill part">Repos</span>':esc(j.debut||'')+' – '+esc(j.fin||'')+' <span class="ax-note">('+fmtH(heures(j))+')</span>')+'</td><td>'+esc(j.repos?'':(j.taches||''))+'</td></tr>'; }).join('')
     +'<tr style="background:#f1f5f9;font-weight:900"><td>Total</td><td>'+fmtH(totalH(e))+'</td><td></td></tr></tbody></table></div>';
 }
-G.rendreEdt=rendreEdt;
+G.rendreEdt=function(){ rendreEdt(); try{ if(G.rendreFormateurs) G.rendreFormateurs(); }catch(e){} };   /* AGP-70 : + section des formateurs (Fondateur) */
 
 G.editerEdt=function(k){
   var fond=proprietaire(), u=_.userParCle(k);
@@ -25413,16 +25508,24 @@ var AX=window.AX; if(!AX||!AX.G||!AX.G._||!AX.G.PROGRAMMES) return;
 var G=AX.G, _=G._, esc=_.esc, el=_.el, nb=_.nb;
 
 var SITE={
-  anglais:{ fichier:'anglais.html', pref:'EN', titre:'Anglais', prof:'Professeur', niveaux:['A1','A2','B1','B2','C1','C2'], lecons:[6,6,6,6,6,6],
+  anglais:{ fichier:'anglais.html', pref:'EN', titre:'Anglais', prof:'Professeur', icone:'🇬🇧', plus:'phonétique', niveaux:['A1','A2','B1','B2','C1','C2'], lecons:[8,8,8,8,8,8],
     pfx:function(i){ return ['A1','A2','B1','B2','C1','C2'][i]+'-'; } },
-  autoEcole:{ fichier:'autoecole.html', pref:'AE', titre:'Auto-école', prof:'Moniteur', niveaux:['Niveau 1','Niveau 2','Niveau 3','Examen blanc'], lecons:[4,4,4,0],
-    pfx:function(i){ return 'AE'+(i+1)+'-'; } }
+  autoEcole:{ fichier:'autoecole.html', pref:'AE', titre:'Auto-école', prof:'Moniteur', icone:'🚗', plus:'examens blancs du code', niveaux:['Niveau 1','Niveau 2','Niveau 3','Examen blanc'], lecons:[4,4,4,0],
+    pfx:function(i){ return 'AE'+(i+1)+'-'; } },
+  /* AGP-70 */
+  arabe:{ fichier:'arabe.html', pref:'AR', titre:'Arabe', prof:'Professeur', icone:'🕌', plus:'alphabet et prononciation', niveaux:['N1','N2','N3','N4'], lecons:[5,5,5,5],
+    pfx:function(i){ return 'AR'+(i+1)+'-'; } },
+  ia:{ fichier:'ia.html', pref:'IA', titre:'Intelligence artificielle', prof:'Formateur', icone:'🤖', plus:'projet final', niveaux:['M1','M2','M3','M4'], lecons:[4,4,4,4],
+    pfx:function(i){ return 'IA'+(i+1)+'-'; } },
+  maintenance:{ fichier:'maintenance.html', pref:'MI', titre:'Maintenance informatique', prof:'Formateur', icone:'🛠️', plus:'travaux pratiques', niveaux:['M1','M2','M3','M4'], lecons:[4,4,4,4],
+    pfx:function(i){ return 'MI'+(i+1)+'-'; } }
 };
-var VUE={ autoEcole:'', anglais:'' };
+G.SITES_ELEVES=SITE;
+var VUE={ autoEcole:'', anglais:'', arabe:'', ia:'', maintenance:'' };
 var MDP={};                                    /* mots de passe en clair de cette session seulement (jamais enregistrés) */
 
 /* ---------- onglet supplémentaire dans les deux programmes ---------- */
-['autoEcole','anglais'].forEach(function(p){ var v=G.PROGRAMMES[p].vues; if(!v.some(function(x){ return x[0]==='site'; })) v.push(['site','🌐 Site des élèves']); });
+Object.keys(SITE).forEach(function(p){ if(!G.PROGRAMMES[p]) return; var v=G.PROGRAMMES[p].vues; if(!v.some(function(x){ return x[0]==='site'; })) v.push(['site','🌐 Site des élèves']); });
 var origProg=G.programme, origRendre=G.rendreProgramme;
 G.programme=function(p, k, val){
   if(k==='vue'){ VUE[p]=val; if(val==='site'){ G.rendreProgramme(p); return; } }
@@ -25480,7 +25583,7 @@ function profs(p){ return _.coll('elProfs').filter(function(c){ return c.prog===
 function progres(p, pid){ return (((AX.EXT.d||{}).elProgres||{})[p]||{})[pid]||null; }
 function niveauDe(p, pr, perso){
   if(pr && pr.niveau!==undefined && pr.niveau!==null) return nb(pr.niveau);
-  if(p==='anglais'){ var i=SITE.anglais.niveaux.indexOf(String((perso&&perso.niveau)||'').slice(0,2)); return i<0?0:i; }
+  if(p!=='autoEcole'){ var i=SITE[p].niveaux.indexOf(String((perso&&perso.niveau)||'').slice(0,2).toUpperCase()); return i<0?0:i; }
   return 0;
 }
 function resume(p, pid, perso){
@@ -25509,7 +25612,7 @@ function vueSite(p){
   var semaine=rs.filter(function(x){ return x.vu && Date.now()-x.vu<7*864e5; }).length, dem=rs.filter(function(x){ return x.demande; }).length, ecr=rs.reduce(function(s,x){ return s+x.ecrits; },0);
   var h='<div class="ax-card" style="margin-bottom:12px;border-color:#93c5fd;background:#eff6ff"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'
     +'<div style="font-size:34px">🌐</div><div style="flex:1;min-width:240px"><div style="font-weight:900;font-size:16px">Site des élèves — '+esc(S.titre)+'</div>'
-    +'<div class="ax-note">Cours animés avec voix, vidéos, exercices et tests notés. Accès réservé aux élèves inscrits, avec l\'identifiant et le mot de passe délivrés ici : un identifiant ou un mot de passe incorrect est refusé. Les notes arrivent directement dans l\'onglet '+(p==='anglais'?'« Évaluations »':'« Examens »')+'.</div>'
+    +'<div class="ax-note">Cours animés avec voix, vidéos, exercices et tests notés. Accès réservé aux élèves inscrits, avec l\'identifiant et le mot de passe délivrés ici : un identifiant ou un mot de passe incorrect est refusé. Les notes arrivent directement dans l\'onglet '+(p!=='autoEcole'?'« Évaluations »':'« Examens »')+'.</div>'
     +'<input class="ax-inp" readonly value="'+esc(url)+'" onclick="this.select()" style="margin-top:6px;width:100%;font-size:12px"></div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ax-btn b" onclick="AX.G.elOuvrir(\''+p+'\')">↗️ Ouvrir le site</button><button class="ax-btn w" onclick="AX.G.elCopier(\''+p+'\')">📋 Copier le lien</button>'
     +'<button class="ax-btn w" onclick="AX.G.elOuvrir(\''+p+'\',\'prof\')">👨‍🏫 Espace '+esc(S.prof.toLowerCase())+'</button><button class="ax-btn w" onclick="AX.G.elAffiche(\''+p+'\')">🖨️ Affiche avec QR code</button></div></div>'
@@ -25519,26 +25622,26 @@ function vueSite(p){
   if(dem||ecr) h+='<div class="ax-card" style="background:#fff7ed;border-color:#fdba74;margin-bottom:12px">📌 La validation des passages de niveau et la correction des écrits se font dans l\'<a href="#" onclick="AX.G.elOuvrir(\''+p+'\',\'prof\');return false"><b>espace '+esc(S.prof.toLowerCase())+'</b></a> du site : toutes les notes du niveau doivent être validées, sinon le passage est refusé et l\'élève reprend le niveau.</div>';
   /* professeurs / moniteurs */
   h+='<div class="ax-sec">👨‍🏫 Comptes '+esc(S.prof.toLowerCase())+'s ('+Pf.length+')'+(m?' <button class="ax-btn sm b" style="margin-left:8px" onclick="AX.G.elProfAjouter(\''+p+'\')">➕ Ajouter</button>':'')+'</div>';
-  h+=Pf.length?'<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Nom</th><th>Identifiant</th><th>État</th><th>Dernière connexion</th><th></th></tr></thead><tbody>'+Pf.map(function(c){
-      return '<tr><td><b>'+esc(c.nom||'')+'</b></td><td><code>'+esc(c.id)+'</code></td><td>'+(c.actif===false?'<span class="ax-pill ko">Désactivé</span>':'<span class="ax-pill ok">Actif</span>')+'</td><td>'+esc(quand(c.derniereConnexion))+'</td>'
-        +'<td style="white-space:nowrap">'+(m?'<button class="ax-btn sm w" onclick="AX.G.elReinit(\''+p+'\',\''+esc(c.id)+'\',1)">🔑 Nouveau mot de passe</button> <button class="ax-btn sm w" onclick="AX.G.elBasculer(\''+p+'\',\''+esc(c.id)+'\',1)">'+(c.actif===false?'✅ Réactiver':'⛔ Désactiver')+'</button>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+  h+=Pf.length?'<div class="ax-scroll"><table class="ax-table"><thead><tr><th></th><th>Nom</th><th>Identifiant</th><th>État</th><th>Dernière connexion</th><th></th></tr></thead><tbody>'+Pf.map(function(c){
+      return '<tr><td>'+(G.elAvatar?G.elAvatar(c.photoMini||c.photo, c.nom, 38):'')+'</td><td><b>'+esc(c.nom||'')+'</b></td><td><code>'+esc(c.id)+'</code></td><td>'+(c.actif===false?'<span class="ax-pill ko">Désactivé</span>':'<span class="ax-pill ok">Actif</span>')+'</td><td>'+esc(quand(c.derniereConnexion))+'</td>'
+        +'<td style="white-space:nowrap">'+(m?'<button class="ax-btn sm w" title="Photo" onclick="AX.G.elPhoto(\'elProfs\',\''+esc(c.id)+'\',\''+p+'\')">📷</button> <button class="ax-btn sm w" onclick="AX.G.elReinit(\''+p+'\',\''+esc(c.id)+'\',1)">🔑 Nouveau mot de passe</button> <button class="ax-btn sm w" onclick="AX.G.elBasculer(\''+p+'\',\''+esc(c.id)+'\',1)">'+(c.actif===false?'✅ Réactiver':'⛔ Désactiver')+'</button>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
     :'<div class="ax-note" style="margin-bottom:10px">Aucun compte. Ajoutez un compte pour chaque '+esc(S.prof.toLowerCase())+' qui suit les élèves en ligne et anime la classe en direct.</div>';
   /* élèves */
   var sans=L.filter(function(r){ return !C[r.id]; }).length;
   h+='<div class="ax-sec" style="margin-top:14px">🎓 Accès des élèves'+(m&&sans?' <button class="ax-btn sm b" style="margin-left:8px" onclick="AX.G.elCreerTous(\''+p+'\')">➕ Créer les '+sans+' accès manquants</button>':'')
     +(actifs?' <button class="ax-btn sm w" style="margin-left:6px" onclick="AX.G.elCartes(\''+p+'\')">🖨️ Cartes d\'accès</button>':'')+'</div>';
-  if(!L.length) return h+'<div class="ax-empty">Aucun '+(p==='anglais'?'apprenant':'candidat')+' inscrit. Inscrivez d\'abord les élèves dans l\'onglet '+(p==='anglais'?'« Apprenants »':'« Candidats »')+'.</div>';
+  if(!L.length) return h+'<div class="ax-empty">Aucun '+(p!=='autoEcole'?'apprenant':'candidat')+' inscrit. Inscrivez d\'abord les élèves dans l\'onglet '+(p!=='autoEcole'?'« Apprenants »':'« Candidats »')+'.</div>';
   h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Élève</th><th>Identifiant</th><th>Niveau en ligne</th><th>Progression</th><th>Suivi</th><th>Connexion</th><th></th></tr></thead><tbody>';
   L.forEach(function(r, k){
     var c=C[r.id], x=rs[k], act=c&&c.actif!==false;
-    h+='<tr><td><b>'+esc(r.nom||'')+'</b>'+(r.numero?'<div class="ax-note">'+esc(r.numero)+'</div>':'')+'</td>'
+    h+='<tr><td><div style="display:flex;gap:8px;align-items:center">'+(G.elAvatar?G.elAvatar(c&&(c.photoMini||c.photo), r.nom, 34):'')+'<div><b>'+esc(r.nom||'')+'</b>'+(r.numero?'<div class="ax-note">'+esc(r.numero)+'</div>':'')+'</div></div></td>'
       +'<td>'+(c?'<code>'+esc(c.id)+'</code>'+(act?'':' <span class="ax-pill ko">désactivé</span>'):'<span class="ax-note">aucun accès</span>')+'</td>'
       +'<td>'+esc(x.niveau)+'</td>'
       +'<td>'+(x.fini?'<span class="ax-pill ok">✔ terminé</span>':(x.tot?'<div style="min-width:110px"><div style="height:7px;background:#e2e8f0;border-radius:9px;overflow:hidden"><div style="height:100%;width:'+Math.round(100*x.ok/x.tot)+'%;background:#16a34a"></div></div><div class="ax-note">'+x.ok+' / '+x.tot+' validé(e)s</div></div>':'<span class="ax-note">examen final</span>'))+'</td>'
       +'<td>'+(x.demande?'<span class="ax-pill part">passage à valider</span> ':'')+(x.ecrits?'<span class="ax-pill bl">'+x.ecrits+' écrit(s)</span>':'')+(!x.demande&&!x.ecrits?'—':'')+'</td>'
       +'<td>'+(c?esc(quand(c.derniereConnexion)):'—')+'</td>'
       +'<td style="white-space:nowrap">'+(!m?'':!c?'<button class="ax-btn sm b" onclick="AX.G.elCreer(\''+p+'\',\''+esc(r.id)+'\')">➕ Créer l\'accès</button>'
-        :'<button class="ax-btn sm w" title="Carte d\'accès" onclick="AX.G.elCarte(\''+p+'\',\''+esc(c.id)+'\')">🪪</button> <button class="ax-btn sm w" title="Nouveau mot de passe" onclick="AX.G.elReinit(\''+p+'\',\''+esc(c.id)+'\')">🔑</button> <button class="ax-btn sm w" title="'+(act?'Désactiver':'Réactiver')+'" onclick="AX.G.elBasculer(\''+p+'\',\''+esc(c.id)+'\')">'+(act?'⛔':'✅')+'</button>')+'</td></tr>';
+        :'<button class="ax-btn sm w" title="Photo de l\'élève" onclick="AX.G.elPhoto(\'elComptes\',\''+esc(c.id)+'\',\''+p+'\')">📷</button> <button class="ax-btn sm w" title="Carte d\'accès" onclick="AX.G.elCarte(\''+p+'\',\''+esc(c.id)+'\')">🪪</button> <button class="ax-btn sm w" title="Nouveau mot de passe" onclick="AX.G.elReinit(\''+p+'\',\''+esc(c.id)+'\')">🔑</button> <button class="ax-btn sm w" title="'+(act?'Désactiver':'Réactiver')+'" onclick="AX.G.elBasculer(\''+p+'\',\''+esc(c.id)+'\')">'+(act?'⛔':'✅')+'</button>')+'</td></tr>';
   });
   return h+'</tbody></table></div><div class="ax-note" style="margin-top:6px">🔒 Seule l\'empreinte du mot de passe est enregistrée : le mot de passe n\'est visible qu\'au moment de sa création (pensez à imprimer ou noter la carte). En cas d\'oubli, créez un nouveau mot de passe.</div>';
 }
@@ -25581,11 +25684,11 @@ G.elBasculer=function(p, ident, prof){
 G.elProfAjouter=function(p){
   if(!exiger()) return; var S=SITE[p];
   var M=AX.modale({ titre:'👨‍🏫 Nouveau compte '+esc(S.prof.toLowerCase()), corps:'<label class="ax-lbl">Nom complet</label><input class="ax-inp" id="elp_nom" style="width:100%" placeholder="Ex. : M. Diallo">'
-    +'<div class="ax-note" style="margin-top:8px">Un identifiant et un mot de passe seront générés. Le '+esc(S.prof.toLowerCase())+' pourra suivre tous les élèves du programme, corriger les écrits, valider ou refuser les passages de niveau, ajouter des vidéos et animer la classe en direct.</div>',
+    +'<div class="ax-note" style="margin-top:8px">Il apparaîtra automatiquement dans l\'onglet Gérants (mode de paiement, bulletins de paie) et dans les badges du personnel. Un identifiant et un mot de passe seront générés. Le '+esc(S.prof.toLowerCase())+' pourra suivre tous les élèves du programme, corriger les écrits, valider ou refuser les passages de niveau, ajouter des vidéos et animer la classe en direct.</div>',
     boutons:[{ txt:'Annuler', cls:'w' },{ txt:'Créer le compte', cls:'g', action:function(api){
       var nom=String(api.q('#elp_nom').value||'').trim(); if(!nom){ _.toast('Indiquez le nom.'); return; }
       var ident=nouvelIdent('P'+S.pref, 'elProfs'), mdp=nouveauMdp(); MDP[ident]=mdp;
-      _.ecrire('elProfs/'+ident, { prog:p, nom:nom, hash:empreinte(ident, mdp), actif:true, creeLe:Date.now(), creePar:_.nomCourant() }).then(function(){ api.fermer(); G.rendreProgramme(p); montrerMdpProf(p, ident, nom, mdp); }, function(){ _.toast('Enregistrement impossible.','err'); });
+      _.ecrire('elProfs/'+ident, { prog:p, nom:nom, hash:empreinte(ident, mdp), actif:true, creeLe:Date.now(), creePar:_.nomCourant() }).then(function(){ api.fermer(); G.rendreProgramme(p); montrerMdpProf(p, ident, nom, mdp); if(G.formateurBadge) setTimeout(function(){ G.formateurBadge(ident, true); }, 300); }, function(){ _.toast('Enregistrement impossible.','err'); });
     } }] });
   setTimeout(function(){ var i=M.q('#elp_nom'); if(i) i.focus(); }, 50);
 };
@@ -25604,7 +25707,7 @@ function qr(texte, taille){
 function enteteCentre(){ var c=_.centre(); return (c.logo?'<img src="'+esc(c.logo)+'" style="height:34px;max-width:70px;object-fit:contain">':'')+'<div><div style="font-weight:900;font-size:13px">'+esc(c.nom||'')+'</div>'+(c.tel?'<div style="font-size:10px;color:#475569">'+esc(c.tel)+'</div>':'')+'</div>'; }
 function carteHtml(p, c, prof){
   var S=SITE[p], mdp=MDP[c.id], u=lien(p, c.id, prof?'prof':'');
-  return '<div class="carte"><div class="haut">'+enteteCentre()+'<div class="prog">'+(p==='anglais'?'🇬🇧':'🚗')+' '+esc(S.titre)+'</div></div>'
+  return '<div class="carte"><div class="haut">'+enteteCentre()+'<div class="prog">'+(S.icone||'🎓')+' '+esc(S.titre)+'</div></div>'
     +'<div class="corps"><div class="txt"><div class="lab">'+(prof?esc(S.prof):'Élève')+'</div><div class="nom">'+esc(c.nom||'')+'</div>'
     +'<div class="lab">Identifiant</div><div class="val">'+esc(c.id)+'</div><div class="lab">Mot de passe</div><div class="val mdp">'+(mdp?esc(mdp):'••••••')+'</div>'
     +(mdp?'':'<div class="petit">Mot de passe communiqué à la création</div>')+'</div><div class="qr">'+qr(u, 2)+'<div class="petit">Scannez pour ouvrir</div></div></div>'
@@ -25627,9 +25730,287 @@ G.elAffiche=function(p){
   AX.ouvrirImpression('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Affiche — site des élèves</title><style>@page{size:A4;margin:15mm}body{font-family:Arial,Helvetica,sans-serif;text-align:center;color:#0f172a}'
     +'.t{font-size:30px;font-weight:900;color:#1e3a8a;margin:18px 0 6px}.s{font-size:16px;color:#334155}.qr svg{width:95mm;height:95mm;margin:18px auto}.l{font-size:13px;word-break:break-all;color:#1e3a8a}.e{display:flex;gap:12px;justify-content:center;align-items:center}</style></head><body>'
     +'<div class="e">'+(c.logo?'<img src="'+esc(c.logo)+'" style="height:60px">':'')+'<div style="font-size:20px;font-weight:900">'+esc(c.nom||'')+'</div></div>'
-    +'<div class="t">'+(p==='anglais'?'🇬🇧':'🚗')+' '+esc(S.titre)+' — cours en ligne</div><div class="s">Cours animés avec voix et vidéos, exercices, tests et '+(p==='anglais'?'phonétique':'examens blancs du code')+'.<br>Connectez-vous avec l\'identifiant et le mot de passe de votre carte d\'accès.</div>'
+    +'<div class="t">'+(S.icone||'🎓')+' '+esc(S.titre)+' — cours en ligne</div><div class="s">Cours animés avec voix et vidéos, exercices, tests et '+(S.plus||'exercices')+'.<br>Connectez-vous avec l\'identifiant et le mot de passe de votre carte d\'accès.</div>'
     +'<div class="qr">'+qr(u, 6)+'</div><div class="l">'+esc(u)+'</div><p class="s" style="margin-top:16px">Accès strictement réservé aux élèves inscrits au programme.</p>'+AX.SCRIPT_IMPRESSION+'</body></html>');
 };
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (20) — AGP-70 : FORMATEURS DES SITES DES ÉLÈVES (professeurs, moniteurs, formateurs)
+   1. Chaque compte « professeur / moniteur / formateur » créé dans un « Site des élèves » apparaît
+      automatiquement dans l'onglet Gérants (Fondateur et co-fondateurs seulement) :
+      photo, programme, MODE DE PAIEMENT configurable (fixe mensuel, à l'heure, pourcentage des
+      encaissements du programme), paiement avec BULLETIN DE PAIE, liste et impression des bulletins.
+      Le formateur, lui, n'a accès qu'à son espace professeur du site, où il voit ses bulletins.
+   2. Badges : une fiche « personnel » (source « externe ») est créée automatiquement pour chaque
+      formateur ; son badge apparaît donc avec les badges du personnel de la prestation.
+   3. Photos : photo des élèves et des formateurs (ajoutée ici ou par l'intéressé sur le site).
+   Données : elProfs/<id>/paie, elPaie/<id>/<bulletin>, personnel/EL_<id>, elComptes/<id>/photo —
+   toutes nouvelles ; le salaire versé est inscrit dans les Dépenses comme les autres salaires.
+   Aucune donnée existante n'est modifiée. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._, esc=_.esc, el=_.el, nb=_.nb, money=_.money;
+
+var MODES_PAIE={ fixe:'Salaire fixe mensuel', heure:'Paiement à l\'heure', pourcentage:'Pourcentage des encaissements du programme' };
+function proprietaire(){ return _.estFondateur() || (G.estCofondateur && G.estCofondateur()); }
+function sites(){ return G.SITES_ELEVES||{}; }
+function titreProg(p){ var S=sites()[p]; return S ? S.titre : p; }
+function motProf(p){ var S=sites()[p]; return S ? S.prof : 'Formateur'; }
+function formateurs(){ return _.coll('elProfs').filter(function(c){ return c && c.prog; }).sort(function(a,b){ return String(a.prog).localeCompare(String(b.prog)) || String(a.nom||'').localeCompare(String(b.nom||''),'fr'); }); }
+function bulletins(ident){ var o=((AX.EXT.d||{}).elPaie||{})[ident]||{}; return Object.keys(o).map(function(k){ var b=Object.assign({}, o[k]); b.id=k; return b; }).sort(function(a,b){ return String(b.mois).localeCompare(String(a.mois)) || nb(b.payeLe)-nb(a.payeLe); }); }
+function sansId(o){ var c=Object.assign({}, o); delete c.id; return c; }
+function moisLib(m){ var t=String(m||'').split('-'); var N=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre']; return t.length===2 ? N[(+t[1]||1)-1]+' '+t[0] : String(m||''); }
+function initiales(n){ return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(w){ return w.charAt(0); }).join('').toUpperCase(); }
+function avatar(src, nom, t){ t=t||44; return src ? '<img src="'+esc(src)+'" style="width:'+t+'px;height:'+t+'px;border-radius:50%;object-fit:cover;border:2px solid #c7d2fe">'
+  : '<div style="width:'+t+'px;height:'+t+'px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:'+Math.round(t/2.6)+'px">'+esc(initiales(nom))+'</div>'; }
+G.elAvatar=avatar;
+
+/* ---------- photos (réduites avant l'enregistrement) ---------- */
+function choisirImage(){
+  return new Promise(function(ok){
+    var i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.style.display='none';
+    i.onchange=function(){ var f=i.files&&i.files[0]; i.remove(); if(!f){ ok(null); return; } var r=new FileReader(); r.onload=function(){ ok(String(r.result||'')); }; r.onerror=function(){ ok(null); }; r.readAsDataURL(f); };
+    document.body.appendChild(i); i.click();
+  });
+}
+function reduire(src, cote, q){
+  return new Promise(function(ok){
+    var im=new Image(); im.onload=function(){ var s=Math.min(1, cote/Math.max(im.width, im.height)), w=Math.max(1,Math.round(im.width*s)), h=Math.max(1,Math.round(im.height*s));
+      var c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(im,0,0,w,h); try{ ok(c.toDataURL('image/jpeg', q||0.82)); }catch(e){ ok(''); } };
+    im.onerror=function(){ ok(''); }; im.src=src;
+  });
+}
+G.elPhoto=function(coll, ident, p){
+  if(!_.peutModif()){ _.toast('Action réservée au Fondateur (ou aux personnes autorisées à modifier).','warn'); return; }
+  var c=_.item(coll, ident); if(!c) return;
+  choisirImage().then(function(src){ if(!src) return null; return Promise.all([reduire(src, 240, 0.82), reduire(src, 72, 0.75)]); }).then(function(r){
+    if(!r || !r[0]) return;
+    var o=sansId(c); o.photo=r[0]; o.photoMini=r[1]; o.majLe=Date.now(); o.majPar=_.nomCourant();
+    _.ecrire(coll+'/'+ident, o).then(function(){
+      _.toast('Photo enregistrée ✓');
+      if(coll==='elProfs'){ var pe=_.item('personnel', 'EL_'+_.cleFb(ident)); if(pe && pe.elProf===ident){ var x=sansId(pe); x.photo=r[0]; x.majLe=new Date().toISOString(); x.majPar=_.nomCourant(); _.ecrire('personnel/EL_'+_.cleFb(ident), x); } }
+      if(p && G.rendreProgramme) G.rendreProgramme(p); rendre();
+    }, function(){ _.toast('Enregistrement impossible.','err'); });
+  });
+};
+
+/* ---------- badge : fiche « personnel » externe créée automatiquement ---------- */
+function ficheBadge(ident){ return _.item('personnel', 'EL_'+_.cleFb(ident)); }
+function homonyme(nom){ var n=_.norm(nom); return _.coll('personnel').some(function(x){ return x && x.source==='externe' && !x.elProf && _.norm([x.prenom, x.nom].filter(Boolean).join(' '))===n || (x && x.source==='externe' && !x.elProf && _.norm(x.nom)===n); }); }
+G.formateurBadge=function(ident, silencieux){
+  var c=_.item('elProfs', ident); if(!c) return Promise.resolve(false);
+  if(ficheBadge(ident) || homonyme(c.nom)) return Promise.resolve(false);
+  var mots=String(c.nom||'').trim().split(/\s+/), nom=mots.length>1?mots.slice(1).join(' '):mots[0], prenom=mots.length>1?mots[0]:'';
+  var o={ source:'externe', elProf:ident, nom:nom||c.nom||'', prenom:prenom, fonction:motProf(c.prog)+(c.prog==='autoEcole'?' d\'auto-école':' — '+titreProg(c.prog)), service:titreProg(c.prog),
+    matricule:ident, tel:c.tel||'', email:c.email||'', photo:c.photo||'', creeLe:new Date().toISOString(), creePar:_.nomCourant(), majLe:new Date().toISOString(), majPar:_.nomCourant() };
+  return _.ecrire('personnel/EL_'+_.cleFb(ident), o).then(function(){ if(!silencieux) _.toast('Badge ajouté aux badges du personnel ✓'); return true; }, function(){ return false; });
+};
+/* formateurs créés avant cette version : leur fiche de badge est ajoutée à l'ouverture de l'onglet Gérants */
+var syncFait={};
+function synchroniserBadges(){
+  if(!proprietaire() || !AX.EXT.pret) return;
+  formateurs().forEach(function(c){ if(syncFait[c.id]) return; syncFait[c.id]=1; if(c.actif!==false && !ficheBadge(c.id)) G.formateurBadge(c.id, true); });
+}
+
+/* ---------- calcul de la paie ---------- */
+function collSeances(p){ var D=(G.PROGRAMMES||{})[p]; return D && D.ents.seance ? D.ents.seance.coll : ''; }
+function collPaiements(p){ var D=(G.PROGRAMMES||{})[p]; return D && D.ents.pay ? D.ents.pay.coll : ''; }
+function heuresDuMois(c, mois){
+  var cs=collSeances(c.prog); if(!cs) return 0; var n=_.norm(c.nom);
+  return _.coll(cs).filter(function(s){ return String(s.date||'').slice(0,7)===mois && _.norm(s.formateur||s.moniteur||'')===n && s.presence!=='Absent'; }).reduce(function(t,s){ return t+nb(s.duree); },0);
+}
+function encaisseDuMois(p, mois){ var cp=collPaiements(p); return cp ? _.coll(cp).filter(function(x){ return String(x.date||'').slice(0,7)===mois; }).reduce(function(t,x){ return t+nb(x.montant); },0) : 0; }
+function brutDe(c, mois, heures){
+  var pa=c.paie||{};
+  if(pa.mode==='heure') return { brut:Math.round(nb(heures)*nb(pa.taux)), detail:String(heures).replace('.',',')+' h × '+money(pa.taux) };
+  if(pa.mode==='pourcentage'){ var e=encaisseDuMois(c.prog, mois); return { brut:Math.round(e*nb(pa.pourcentage)/100), detail:nb(pa.pourcentage)+' % de '+money(e)+' encaissés ('+titreProg(c.prog)+')' }; }
+  return { brut:Math.round(nb(pa.montant)), detail:'Salaire mensuel' };
+}
+function libMode(pa){ pa=pa||{}; if(!pa.mode) return '<span class="ax-pill part">à configurer</span>';
+  return esc(MODES_PAIE[pa.mode]||pa.mode)+'<div class="ax-note">'+(pa.mode==='heure'?money(pa.taux)+' / heure':pa.mode==='pourcentage'?nb(pa.pourcentage)+' %':money(pa.montant)+' / mois')+(pa.modePaiement?' — '+esc(pa.modePaiement):'')+'</div>'; }
+
+/* ---------- section dans l'onglet Gérants ---------- */
+function rendre(){
+  var sec=el('gerants'); if(!sec) return;
+  var z=el('gxFormateurs');
+  if(!_.connecte() || !G.actif() || !AX.EXT.pret || !proprietaire()){ if(z) z.innerHTML=''; return; }
+  if(!z){ z=document.createElement('div'); z.id='gxFormateurs'; z.style.margin='0 0 16px'; var ref=el('gxEdt')||el('managerList'); if(ref && ref.parentNode) ref.parentNode.insertBefore(z, ref.nextSibling); else sec.appendChild(z); }
+  synchroniserBadges();
+  var L=formateurs(), mois=_.moisCourant();
+  var h='<div class="ax-card" style="border:2px solid #ddd6fe;background:#faf5ff"><div class="ax-row" style="justify-content:space-between"><div class="ax-sec" style="margin:0">👨‍🏫 Professeurs, moniteurs et formateurs des sites des élèves</div></div>'
+    +'<div class="ax-note" style="margin:6px 0 10px">Ils sont ajoutés automatiquement dès la création de leur compte dans un « 🌐 Site des élèves ». Ils n\'ont accès qu\'à leur espace professeur sur le site (où ils voient leurs bulletins), jamais à l\'application. Leur badge figure dans « 🪪 Badges Personnel ».</div>';
+  if(!L.length) h+='<div class="ax-empty">Aucun compte pour le moment. Créez-les dans l\'onglet du programme → « 🌐 Site des élèves » → « Comptes professeurs ».</div>';
+  else h+='<div class="ax-scroll"><table class="ax-table"><thead><tr><th></th><th>Nom</th><th>Programme</th><th>Mode de paiement</th><th>Dernier bulletin</th><th>Badge</th><th></th></tr></thead><tbody>'
+    +L.map(function(c){ var B=bulletins(c.id), dern=B[0], payeMois=B.some(function(b){ return b.mois===mois; }), id=esc(c.id);
+      return '<tr><td>'+avatar(c.photoMini||c.photo, c.nom)+'</td><td><b>'+esc(c.nom||'')+'</b><div class="ax-note"><code>'+id+'</code>'+(c.actif===false?' <span class="ax-pill ko">désactivé</span>':'')+'</div></td>'
+        +'<td>'+esc((sites()[c.prog]||{}).icone||'🎓')+' '+esc(titreProg(c.prog))+'<div class="ax-note">'+esc(motProf(c.prog))+'</div></td>'
+        +'<td>'+libMode(c.paie)+'</td>'
+        +'<td>'+(dern?'<b>'+esc(dern.moisLib||dern.mois)+'</b><div class="ax-note">'+money(dern.net)+'</div>':'—')+(payeMois?' <span class="ax-pill ok">payé ce mois</span>':'')+'</td>'
+        +'<td>'+(ficheBadge(c.id)?'<span class="ax-pill ok">✔ badge</span>':'<button class="ax-btn sm w" onclick="AX.G.formateurBadge(\''+id+'\')">🪪 Ajouter</button>')+'</td>'
+        +'<td style="white-space:nowrap"><button class="ax-btn sm w" title="Photo" onclick="AX.G.elPhoto(\'elProfs\',\''+id+'\')">📷</button> '
+        +'<button class="ax-btn sm b" title="Configurer le paiement" onclick="AX.G.formateurPaieConfig(\''+id+'\')">⚙️ Paiement</button> '
+        +'<button class="ax-btn sm g" title="Payer et établir le bulletin" onclick="AX.G.formateurPayer(\''+id+'\')">💵 Payer</button> '
+        +'<button class="ax-btn sm w" title="Bulletins de paie" onclick="AX.G.formateurBulletins(\''+id+'\')">📄 Bulletins ('+B.length+')</button></td></tr>'; }).join('')+'</tbody></table></div>';
+  h+='</div>';
+  if(z.getAttribute('data-h')!==h){ z.setAttribute('data-h', h); AX.rendreZone(z, h); }
+}
+G.rendreFormateurs=rendre;
+
+G.formateurPaieConfig=function(ident){
+  if(!proprietaire()) return; var c=_.item('elProfs', ident); if(!c) return; var pa=c.paie||{};
+  var opts=function(o, v){ return o.map(function(x){ return '<option value="'+esc(x[0])+'"'+(x[0]===v?' selected':'')+'>'+esc(x[1])+'</option>'; }).join(''); };
+  var M=AX.modale({ titre:'⚙️ Mode de paiement — '+esc(c.nom||''), corps:
+      '<div class="ax-f"><label class="ax-lbl">Mode</label><select class="ax-inp" id="fp_mode">'+opts([['fixe',MODES_PAIE.fixe],['heure',MODES_PAIE.heure],['pourcentage',MODES_PAIE.pourcentage]], pa.mode||'fixe')+'</select></div>'
+      +'<div class="ax-f" id="fp_b_fixe"><label class="ax-lbl">Salaire mensuel (GNF)</label><input class="ax-inp" id="fp_montant" type="number" min="0" value="'+esc(pa.montant||'')+'"></div>'
+      +'<div class="ax-f" id="fp_b_heure"><label class="ax-lbl">Taux horaire (GNF / heure)</label><input class="ax-inp" id="fp_taux" type="number" min="0" value="'+esc(pa.taux||'')+'"><div class="ax-note">Les heures sont proposées à partir des séances du programme où il est indiqué comme formateur ; vous pouvez les corriger au moment du paiement.</div></div>'
+      +'<div class="ax-f" id="fp_b_pourcentage"><label class="ax-lbl">Pourcentage des encaissements du programme (%)</label><input class="ax-inp" id="fp_pct" type="number" min="0" max="100" step="0.5" value="'+esc(pa.pourcentage||'')+'"></div>'
+      +'<div class="ax-f"><label class="ax-lbl">Moyen de paiement habituel</label><select class="ax-inp" id="fp_mp">'+opts((_.MODES||['Espèces']).map(function(x){ return [x,x]; }), pa.modePaiement||(_.MODES||['Espèces'])[0])+'</select></div>',
+    boutons:[{ txt:'Annuler', cls:'w' },{ txt:'💾 Enregistrer', cls:'g', action:function(api){
+      var mode=api.q('#fp_mode').value, o=sansId(c);
+      o.paie={ mode:mode, montant:Math.round(nb(api.q('#fp_montant').value)), taux:Math.round(nb(api.q('#fp_taux').value)), pourcentage:nb(api.q('#fp_pct').value), modePaiement:api.q('#fp_mp').value, majLe:Date.now(), majPar:_.nomCourant() };
+      if(mode==='fixe' && !(o.paie.montant>0)){ alert('Indiquez le salaire mensuel.'); return; }
+      if(mode==='heure' && !(o.paie.taux>0)){ alert('Indiquez le taux horaire.'); return; }
+      if(mode==='pourcentage' && !(o.paie.pourcentage>0 && o.paie.pourcentage<=100)){ alert('Indiquez un pourcentage entre 0 et 100.'); return; }
+      _.ecrire('elProfs/'+ident, o).then(function(){ api.fermer(); _.toast('Mode de paiement enregistré ✓'); rendre(); }, function(){ _.toast('Enregistrement impossible.','err'); });
+    } }] });
+  function voir(){ var m=M.q('#fp_mode').value; ['fixe','heure','pourcentage'].forEach(function(k){ var b=M.q('#fp_b_'+k); if(b) b.style.display=k===m?'':'none'; }); }
+  M.q('#fp_mode').addEventListener('change', voir); voir();
+};
+
+G.formateurPayer=function(ident){
+  if(!proprietaire()) return; var c=_.item('elProfs', ident); if(!c) return;
+  if(!c.paie || !c.paie.mode){ _.toast('Configurez d\'abord son mode de paiement.','warn'); G.formateurPaieConfig(ident); return; }
+  var mois=_.moisCourant(), h0=heuresDuMois(c, mois);
+  var M=AX.modale({ titre:'💵 Paiement — '+esc(c.nom||''), corps:
+      '<div class="ax-grid3"><div class="ax-f"><label class="ax-lbl">Mois payé</label><input class="ax-inp" type="month" id="fy_mois" value="'+esc(mois)+'"></div>'
+      +(c.paie.mode==='heure'?'<div class="ax-f"><label class="ax-lbl">Heures effectuées</label><input class="ax-inp" type="number" step="0.5" min="0" id="fy_h" value="'+esc(String(h0))+'"></div>':'<div></div>')
+      +'<div class="ax-f"><label class="ax-lbl">Date du paiement</label><input class="ax-inp" type="date" id="fy_date" value="'+esc(_.isoJour())+'"></div></div>'
+      +'<div class="ax-grid3"><div class="ax-f"><label class="ax-lbl">Primes (GNF)</label><input class="ax-inp" type="number" min="0" id="fy_pr" value="0"></div><div class="ax-f"><label class="ax-lbl">Motif des primes</label><input class="ax-inp" id="fy_prl"></div><div></div>'
+      +'<div class="ax-f"><label class="ax-lbl">Retenues (GNF)</label><input class="ax-inp" type="number" min="0" id="fy_re" value="0"></div><div class="ax-f"><label class="ax-lbl">Motif des retenues</label><input class="ax-inp" id="fy_rel"></div>'
+      +'<div class="ax-f"><label class="ax-lbl">Moyen de paiement</label><select class="ax-inp" id="fy_mp">'+(_.MODES||['Espèces']).map(function(x){ return '<option'+(x===c.paie.modePaiement?' selected':'')+'>'+esc(x)+'</option>'; }).join('')+'</select></div></div>'
+      +'<div class="ax-card" id="fy_ap" style="background:#f0fdf4;border-color:#86efac"></div>',
+    boutons:[{ txt:'Annuler', cls:'w' },{ txt:'✅ Payer et établir le bulletin', cls:'g', action:function(api){
+      var r=calc(); if(!r) return;
+      if(!(r.net>0)){ alert('Le net à payer doit être supérieur à 0.'); return; }
+      if(bulletins(ident).some(function(b){ return b.mois===r.mois; }) && !confirm('Un bulletin existe déjà pour '+moisLib(r.mois)+'. Enregistrer un second paiement ?')) return;
+      var id='B'+Date.now().toString(36), iso=api.q('#fy_date').value||_.isoJour();
+      var b={ mois:r.mois, moisLib:moisLib(r.mois), modeLib:MODES_PAIE[c.paie.mode], detail:r.detail, brut:r.brut, primes:r.primes, primesLib:api.q('#fy_prl').value||'', retenues:r.retenues, retenuesLib:api.q('#fy_rel').value||'',
+        net:r.net, payeLe:new Date(iso+'T12:00:00').getTime(), date:iso, par:_.nomCourant(), modePaiement:api.q('#fy_mp').value, nom:c.nom||'', prog:c.prog, ident:ident };
+      _.ecrire('elPaie/'+ident+'/'+id, b).then(function(){
+        _.ajouterDepense('paie-'+ident+'-'+id, 'Salaire '+(c.nom||ident)+' ('+motProf(c.prog)+' — '+titreProg(c.prog)+', '+b.moisLib+')', 'Salaires', b.net, iso);
+        _.apresMouvement('Salaire versé : '+(c.nom||ident)+'  '+money(b.net));
+        api.fermer(); _.toast('Paiement enregistré, bulletin établi ✓'); rendre();
+        if(confirm('Imprimer le bulletin de paie ?')) G.formateurImprimerBulletin(ident, id);
+      }, function(){ _.toast('Enregistrement impossible.','err'); });
+    } }] });
+  function calc(){
+    var mois=M.q('#fy_mois').value||_.moisCourant(), hh=M.q('#fy_h') ? nb(M.q('#fy_h').value) : 0, x=brutDe(c, mois, hh);
+    var pr=Math.round(nb(M.q('#fy_pr').value)), re=Math.round(nb(M.q('#fy_re').value)), net=x.brut+pr-re;
+    M.q('#fy_ap').innerHTML='<div class="ax-note">'+esc(MODES_PAIE[c.paie.mode])+' — '+esc(x.detail)+'</div><div>Brut : <b>'+money(x.brut)+'</b> + primes <b>'+money(pr)+'</b> − retenues <b>'+money(re)+'</b></div><div style="font-size:18px;font-weight:900;color:#15803d">Net à payer : '+money(net)+'</div>';
+    return { mois:mois, brut:x.brut, detail:x.detail, primes:pr, retenues:re, net:net };
+  }
+  M.qa('#fy_mois,#fy_h,#fy_pr,#fy_re').forEach(function(x){ x.addEventListener('input', function(){ if(x.id==='fy_mois' && M.q('#fy_h')) M.q('#fy_h').value=String(heuresDuMois(c, M.q('#fy_mois').value)); calc(); }); });
+  calc();
+};
+
+G.formateurBulletins=function(ident){
+  if(!proprietaire()) return; var c=_.item('elProfs', ident); if(!c) return; var B=bulletins(ident);
+  AX.modale({ titre:'📄 Bulletins de paie — '+esc(c.nom||''), taille:'lg', corps:B.length ? '<div class="ax-scroll"><table class="ax-table"><thead><tr><th>Mois</th><th>Mode</th><th>Brut</th><th>Primes</th><th>Retenues</th><th>Net</th><th>Payé le</th><th></th></tr></thead><tbody>'
+      +B.map(function(b){ return '<tr><td><b>'+esc(b.moisLib||b.mois)+'</b></td><td>'+esc(b.modeLib||'')+'</td><td>'+money(b.brut)+'</td><td>'+money(b.primes)+'</td><td>'+money(b.retenues)+'</td><td><b style="color:#15803d">'+money(b.net)+'</b></td><td>'+esc(_.frDe(b.date||''))+'</td>'
+        +'<td><button class="ax-btn sm b" onclick="AX.G.formateurImprimerBulletin(\''+esc(ident)+'\',\''+esc(b.id)+'\')">🖨️</button></td></tr>'; }).join('')+'</tbody></table></div>'
+      : '<div class="ax-empty">Aucun bulletin pour le moment.</div>', boutons:[{ txt:'Fermer', cls:'w' }] });
+};
+G.formateurImprimerBulletin=function(ident, bid){
+  var c=_.item('elProfs', ident)||{ nom:'' }, b=bulletins(ident).filter(function(x){ return x.id===bid; })[0]; if(!b) return;
+  var Pc=_.centre(), F=_.fondateur(), sig=null; try{ sig=_.blocSignature(F, 'Le Fondateur'); }catch(e){}
+  var lig=function(a, d, m){ return '<tr><td>'+esc(a)+'</td><td>'+esc(d||'')+'</td><td style="text-align:right">'+money(m)+'</td></tr>'; };
+  var html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Bulletin de paie '+esc(c.nom||'')+'</title><style>@page{size:A4;margin:16mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;font-size:11pt}'
+    +'h1{text-align:center;color:#172554;font-size:17pt;margin:10mm 0 4mm}table{width:100%;border-collapse:collapse;margin-top:8px}td,th{border:1px solid #cbd5e1;padding:7px}th{background:#eef2ff;text-align:left}.net td{font-weight:900;font-size:13pt;background:#f0fdf4}</style></head><body>'
+    +'<div style="display:flex;gap:12px;align-items:center;border-bottom:2px solid #172554;padding-bottom:8px">'+(Pc.logo?'<img src="'+Pc.logo+'" style="height:56px">':'')+'<div><div style="font-size:16pt;font-weight:900">'+esc(Pc.nom||'')+'</div><div style="font-size:9.5pt;color:#475569">'+esc(Pc.adresse||'')+(Pc.tel?' — Tél : '+esc(Pc.tel):'')+'</div></div></div>'
+    +'<h1>BULLETIN DE PAIE — '+esc(String(b.moisLib||b.mois).toUpperCase())+'</h1>'
+    +'<table><tr><th>Bénéficiaire</th><td>'+esc(b.nom||c.nom||'')+'</td><th>Identifiant</th><td>'+esc(ident)+'</td></tr><tr><th>Fonction</th><td>'+esc(motProf(c.prog||b.prog))+'</td><th>Programme</th><td>'+esc(titreProg(c.prog||b.prog))+'</td></tr></table>'
+    +'<table><tr><th>Élément</th><th>Détail</th><th style="text-align:right">Montant</th></tr>'+lig('Salaire de base', (b.modeLib||'')+(b.detail?' — '+b.detail:''), b.brut)+lig('Primes', b.primesLib, b.primes)+lig('Retenues', b.retenuesLib, -nb(b.retenues))
+    +'<tr class="net"><td colspan="2">NET PAYÉ</td><td style="text-align:right">'+money(b.net)+'</td></tr></table>'
+    +'<p style="margin-top:10px">Somme payée en lettres : <i>'+esc(AX.enLettresGNF ? AX.enLettresGNF(b.net) : '')+'</i></p>'
+    +'<p>Payé le '+esc(_.frDe(b.date||''))+(b.par?' par '+esc(b.par):'')+(b.modePaiement?' ('+esc(b.modePaiement)+')':'')+'.</p>'
+    +'<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:14mm"><div style="text-align:center;width:45%">Le bénéficiaire<div style="height:22mm"></div></div><div style="width:45%">'
+    +(sig && AX.rangeeSignaturesHtml ? AX.rangeeSignaturesHtml([sig],{h:'36mm',hz:'26mm',hs:'20mm',hc:'28mm',max:'70mm',ft:'10pt',fn:'10pt'}) : '<div style="text-align:center">Le Fondateur<div style="height:22mm"></div>'+esc((F&&F.nom)||'')+'</div>')+'</div></div>'
+    +(AX.SCRIPT_IMPRESSION||'')+'</body></html>';
+  AX.ouvrirImpression(html);
+};
+
+/* ---------- branchements ---------- */
+if(typeof AX.surChangement==='function') AX.surChangement(function(){ try{ if(AX.sectionActive('gerants')) rendre(); }catch(e){} });
+/* ouverture de l'onglet Gérants : appelé par G.rendreEdt (18_gerants) */
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (21) — AGP-70 : ONGLET « 🎬 DÉMO DE COURS »
+   Démonstrations d'initiation en vraies vidéos (YouTube, chaînes de formation vérifiées) pour les
+   modules Tap touche (dactylographie), Windows, Word et Excel : la prestation les projette en classe
+   (plein écran) pour initier les élèves. Ce n'est pas un cours complet : une démo par module.
+   Le centre peut ajouter ses propres liens de vidéos (collection demosCours, nouvelle).
+   Aucune donnée existante n'est modifiée. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._, esc=_.esc, el=_.el;
+var VIDEOS={"tap": [{"y": "dRdP358qqQ0", "t": "Apprendre à taper sans regarder le clavier", "c": "Formation en dactylographie"}, {"y": "Zi-Prh_SAhg", "t": "1er cours de dactylographie : saisir à 10 doigts sans regarder le clavier", "c": "Formation en dactylographie"}], "word": [{"y": "Z_LRkvpUEBI", "t": "Word débutants : cours 1", "c": "samir elachouri"}, {"y": "e8Kii-fbSDQ", "t": "Microsoft Word : la formation complète pour débutants", "c": "TekkiLab"}, {"y": "Q_NLy_NQ86M", "t": "Les bases de Word - formation pour débutant", "c": "Bertrand Tech"}], "excel": [{"y": "xnXO6GN21Jo", "t": "Excel : les bases - formation Excel pour débutant", "c": "Bertrand Tech"}, {"y": "_u02TisoSGA", "t": "Débuter sur Excel : les bases indispensables (Tuto 1)", "c": "Formation Excel & VBA par Joël GARBE"}, {"y": "7XvFoOo_wU8", "t": "Prise en main d'Excel - Formation complète Partie 1", "c": "L'Ingénieur Y"}], "windows": [{"y": "cHe-rweI324", "t": "Les bases de Windows 11 (cours informatique débutant)", "c": "Initiation Informatique"}, {"y": "CP91QHtSBiY", "t": "Windows 11 : les éléments du bureau", "c": "Les Tutos des Breeks"}, {"y": "chOFZOe2TeE", "t": "Windows 11 : les bases (débutant)", "c": "IDGN"}]};
+var MODULES=[
+  { k:'tap', t:'⌨️ Tap touche (dactylographie)', d:'Placer ses dix doigts sur la rangée de repos (F et J), taper sans regarder le clavier, gagner en vitesse et en précision.',
+    points:['Posture : dos droit, poignets souples, écran à hauteur des yeux.','Index sur F et J (les petits reliefs), chaque doigt a ses touches.','Regarder l\'écran, jamais le clavier ; la précision avant la vitesse.','10 à 15 minutes d\'exercice par jour valent mieux qu\'une longue séance.'] },
+  { k:'windows', t:'🪟 Windows', d:'Découvrir le bureau, le menu Démarrer, la barre des tâches, les fenêtres, l\'explorateur de fichiers et les dossiers.',
+    points:['Allumer, ouvrir sa session et éteindre correctement.','Ouvrir, réduire, agrandir et fermer une fenêtre.','Créer un dossier, renommer, copier, déplacer et supprimer un fichier.','Retrouver un fichier avec la recherche ; vider la corbeille.'] },
+  { k:'word', t:'📝 Word', d:'Saisir et mettre en forme un texte, enregistrer, imprimer : les bases du traitement de texte.',
+    points:['Saisir un texte, corriger, sélectionner.','Gras, italique, souligné, taille et police, alignement.','Listes à puces, titres, insertion d\'image et de tableau.','Enregistrer (Ctrl+S), exporter en PDF, imprimer.'] },
+  { k:'excel', t:'📊 Excel', d:'Comprendre les cellules, saisir des données, faire des calculs simples et présenter un tableau.',
+    points:['Classeur, feuille, cellule (colonne + ligne : A1).','Saisir, recopier, ajuster les colonnes, mettre en forme.','Formules : =A1+B1, =SOMME(A1:A10), =MOYENNE(…).','Créer un tableau propre et un graphique simple.'] }
+];
+var ETAT={ module:'tap' };
+function idYt(u){ var m=String(u||'').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m?m[1]:''; }
+function propres(k){ return _.coll('demosCours').filter(function(x){ return x && x.module===k && idYt(x.url); }).sort(function(a,b){ return String(a.titre||'').localeCompare(String(b.titre||''),'fr'); }); }
+function carte(v, perso){
+  var id=v.y||idYt(v.url);
+  return '<div class="ax-card" style="padding:10px"><div style="font-weight:900;margin-bottom:6px">'+esc(v.t||v.titre||'Vidéo')+'</div>'
+    +'<div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#0f172a"><iframe src="https://www.youtube-nocookie.com/embed/'+esc(id)+'?rel=0" title="'+esc(v.t||v.titre||'')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>'
+    +'<div class="ax-row" style="justify-content:space-between;margin-top:6px"><span class="ax-note">'+(v.c?'📺 '+esc(v.c):(perso?'🏫 Ajoutée par le centre':''))+'</span><span>'
+    +'<button class="ax-btn sm b" onclick="AX.G.demoProjeter(\''+esc(id)+'\')">🎦 Projeter</button> <a class="ax-btn sm w" href="https://www.youtube.com/watch?v='+esc(id)+'" target="_blank" rel="noopener">↗️ YouTube</a>'
+    +(perso&&_.peutSupp()?' <button class="ax-btn sm r" title="Retirer" onclick="AX.G.demoRetirer(\''+esc(v.id)+'\')">🗑</button>':'')+'</span></div></div>';
+}
+function rendre(){
+  var z=el('axDemosContenu'); if(!z) return;
+  if(!AX.EXT.pret){ z.innerHTML='<div class="ax-empty">Chargement…</div>'; return; }
+  if(AX.erreurLecture && AX.erreurLecture(z)) return;
+  var M=MODULES.filter(function(m){ return m.k===ETAT.module; })[0]||MODULES[0], L=VIDEOS[M.k]||[], P=propres(M.k);
+  var h='<div class="ax-card" style="margin-bottom:12px;background:#f8faff;border-color:#c7d2fe"><div class="ax-note">🎬 Démonstrations d\'initiation en vraies vidéos, à projeter en classe pour présenter le module aux élèves avant la pratique. Touchez « 🎦 Projeter » pour l\'afficher en plein écran (vidéoprojecteur ou téléviseur). Une connexion Internet est nécessaire.</div></div>'
+    +'<div class="ax-tabs">'+MODULES.map(function(m){ return '<button class="ax-tab'+(m.k===M.k?' on':'')+'" onclick="AX.G.demoModule(\''+m.k+'\')">'+esc(m.t)+'</button>'; }).join('')+'</div>'
+    +'<div class="ax-card" style="margin:10px 0"><div style="font-weight:900;font-size:16px">'+esc(M.t)+'</div><div class="ax-note" style="margin:4px 0 8px">'+esc(M.d)+'</div>'
+    +'<div class="ax-sec" style="margin:4px 0">🎯 Ce que la démo fait découvrir</div><ul style="margin:4px 0 0 18px">'+M.points.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>'
+    +'<div class="ax-grid3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">'+L.map(function(v){ return carte(v); }).join('')+P.map(function(v){ return carte(v, true); }).join('')+'</div>'
+    +(_.peutModif()?'<div class="ax-row" style="margin-top:12px"><button class="ax-btn g" onclick="AX.G.demoAjouter(\''+M.k+'\')">➕ Ajouter une vidéo du centre (lien YouTube)</button></div>':'');
+  AX.rendreZone(z, h);
+}
+G.rendreDemos=rendre;
+G.demoModule=function(k){ ETAT.module=k; rendre(); };
+G.demoProjeter=function(id){
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';
+  ov.innerHTML='<div style="display:flex;justify-content:flex-end;padding:6px"><button style="background:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:900;cursor:pointer">✕ Fermer</button></div>'
+    +'<iframe src="https://www.youtube-nocookie.com/embed/'+esc(id)+'?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen style="flex:1;width:100%;border:0"></iframe>';
+  ov.querySelector('button').onclick=function(){ try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} ov.remove(); };
+  document.body.appendChild(ov);
+  try{ if(ov.requestFullscreen) ov.requestFullscreen().catch(function(){}); }catch(e){}
+};
+G.demoAjouter=function(k){
+  if(!_.peutModif()){ _.toast('Action réservée au Fondateur (ou aux personnes autorisées à modifier).','warn'); return; }
+  AX.modale({ titre:'➕ Vidéo du centre — '+esc((MODULES.filter(function(m){ return m.k===k; })[0]||{}).t||''), corps:'<label class="ax-lbl">Titre</label><input class="ax-inp" id="dm_t" style="width:100%"><label class="ax-lbl" style="margin-top:8px">Lien YouTube</label><input class="ax-inp" id="dm_u" style="width:100%" placeholder="https://www.youtube.com/watch?v=…">',
+    boutons:[{ txt:'Annuler', cls:'w' },{ txt:'Ajouter', cls:'g', action:function(api){
+      var t=String(api.q('#dm_t').value||'').trim(), u=String(api.q('#dm_u').value||'').trim();
+      if(!idYt(u)){ alert('Lien YouTube non reconnu.'); return; }
+      var id=_.nouvelId('dm'); _.ecrire('demosCours/'+id, { module:k, titre:t||'Vidéo du centre', url:u, ts:Date.now(), par:_.nomCourant() }).then(function(){ api.fermer(); _.toast('Vidéo ajoutée ✓'); rendre(); }, function(){ _.toast('Enregistrement impossible.','err'); });
+    } }] });
+};
+G.demoRetirer=function(id){ if(!_.peutSupp()) return; if(!confirm('Retirer cette vidéo de la démo ?')) return; _.effacer('demosCours/'+id).then(function(){ _.toast('Retirée ✓'); rendre(); }, function(){}); };
 })();
 
 </script>

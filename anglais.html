@@ -200,6 +200,62 @@ table.t td{padding:8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
 .sign svg{width:84px;height:84px}
 .foot{text-align:center;color:var(--mut);font-size:12px;padding:20px}
 @media(max-width:640px){.hdr .t2{display:none}.wrap{padding:12px 10px 60px}.card{padding:14px}.h1{font-size:20px}}
+/* ===== AGP-70 : vraies vidéos, leçon animée enrichie, répétition, cartes mémoire, photos ===== */
+.vcard .vid{border-radius:12px;overflow:hidden}
+.stage .scene{display:flex;align-items:flex-end;gap:18px;margin-top:10px}
+.stage .pers{display:flex;flex-direction:column;align-items:center;min-width:90px}
+.stage .pers.d{order:2}
+.stage .ava2{font-size:clamp(48px,8vw,86px);line-height:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45));animation:respire 2.4s ease-in-out infinite}
+.stage .nom2{font-weight:900;margin-top:6px;font-size:clamp(12px,1.6vw,15px);color:#fde68a}
+.stage .bul2{flex:1;background:#fff;color:#0f172a;border-radius:20px 20px 20px 4px;padding:14px 18px;font-size:clamp(16px,2.6vw,28px);font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.stage .bul2.d{border-radius:20px 20px 4px 20px}
+.stage .bul2 .trad,.stage .gi .trad{font-size:.62em;font-weight:600;color:#475569;margin-top:6px}
+.stage .bigimg{font-size:clamp(60px,12vw,140px);text-align:center;margin-top:8px}
+.stage .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:8px}
+.stage .gi{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:8px;text-align:center}
+.stage .gi .gimg{font-size:clamp(30px,5vw,52px)}
+.stage .gi .cib{font-weight:900;color:#fde68a;font-size:clamp(13px,1.8vw,18px)}
+.stage .gi .trad{color:#e2e8f0}
+.stage .lit{outline:3px solid #fde68a;outline-offset:3px;border-radius:12px}
+.arep{position:relative;height:30px;margin-top:10px;border-radius:99px;overflow:hidden}
+.arep:empty{display:none}
+.arep span{position:relative;z-index:1;display:block;text-align:center;line-height:30px;font-weight:900;color:#fff}
+.arep i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f59e0b,#ef4444);transition:width .1s linear}
+.card .arep{background:#e2e8f0}
+.card .arep span{color:#0f172a}
+@keyframes respire{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.vimg{font-size:38px;width:52px;text-align:center;flex-shrink:0}
+.flash{border:2px solid var(--a);border-radius:18px;padding:16px;text-align:center;background:#fffbeb;margin:10px 0}
+.flash .fimg{font-size:64px}
+.flash .ffr{font-size:20px;font-weight:800;color:#334155;margin:6px 0}
+.maitrise{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:14px;padding:10px 12px;margin:10px 0}
+.dletat{width:100%;font-weight:800;color:var(--p2)}
+.dletat:empty{display:none}
+.ava3{font-size:30px;line-height:1}
+.dl.lit .bulle{background:#fef9c3;border-color:#fde047}
+.dl.cache .bulle .cib{filter:blur(7px)}
+.dl .trad{display:none}
+.avectrad .dl .trad,.dl:hover .trad{display:block}
+.duo{display:flex;align-items:center;gap:14px;margin:14px 0;flex-wrap:wrap}
+.duo .pp{display:flex;flex-direction:column;align-items:center;opacity:.45;transition:all .3s}
+.duo .pp.on{opacity:1;transform:scale(1.08)}
+.duo .ava2{font-size:56px}
+.duo .nom2{font-weight:900;color:var(--p2)}
+.duo-txt{flex:1;min-width:200px;background:#f8fafc;border:1px solid var(--bord);border-radius:16px;padding:14px;text-align:center}
+.rplist{margin-top:12px;max-height:260px;overflow:auto;border-top:1px dashed var(--bord);padding-top:8px}
+.rpl{padding:6px 8px;border-radius:10px;font-size:14px}
+.rpl.e{margin-left:24px}
+.rpl.lit{background:#fef9c3}
+.ozone{min-height:46px;border:2px dashed var(--bord);border-radius:12px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;background:#f8fafc}
+.ochips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--p2);background:#eff6ff;color:var(--p);border-radius:99px;padding:7px 12px;font-weight:800;font-size:15px;cursor:pointer}
+.ozone .chip{background:#fff}
+img.mini{width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px}
+.hdr .who .av img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.qt,.ch,.en,.w,.bulle,.board,.tx,.cib,.duo-txt,.rpl,.ozone,.ochips{unicode-bidi:plaintext}
+
+/* AGP-70 : formes d'une lettre arabe */
+.formes .fgrid{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;direction:ltr}.formes .fgrid div{border:1px solid #e2e8f0;border-radius:12px;padding:6px 12px;text-align:center;min-width:64px;background:#fff}.formes .fgrid b{display:block;font-size:32px;line-height:1.5}.formes .fgrid span{font-size:11px;color:#64748b;font-weight:700}
 
 </style>
 <script type="module">
@@ -1096,6 +1152,404 @@ EL_CONTENU.phonetique = {
 };
 
 /* =====================================================================
+   AGP-70 — LEÇONS SUPPLÉMENTAIRES (7 et 8 de chaque niveau A1 → C2)
+   Chaque leçon a son dialogue, sa répétition guidée (« apprendre » :
+   le professeur enseigne, l'élève reprend) et ses exercices notés.
+   ===================================================================== */
+function AJOUTER(nid, lecons){ var n = EL_CONTENU.niveaux.filter(function(x){ return x.id === nid; })[0]; if(n) n.lecons = n.lecons.concat(lecons); }
+/* répétition guidée : [explication du professeur, phrase anglaise, traduction] → réplique du professeur puis reprise de l'élève */
+function AP(liste){ var r = []; liste.forEach(function(x){ r.push(['P', x[0] + ' : ' + x[1], '', { intro: x[0], cible: x[1] }]); r.push(['E', x[1], x[2]]); }); return r; }
+window.AP = AP;
+
+AJOUTER('A1', [
+{ id: "A1-7", titre: "Colours and clothes — Couleurs et vêtements", sousTitre: "Adjectifs de couleur, this / that / these / those",
+  objectifs: ["Nommer les couleurs et les vêtements", "Placer l'adjectif avant le nom", "Demander le prix et la taille"],
+  diapos: [
+    S("Les couleurs", ["En anglais, l'adjectif se place AVANT le nom.", "Il ne s'accorde jamais : pas de « s » au pluriel."], [["a red car", "une voiture rouge"], ["a blue shirt", "une chemise bleue"], ["two green cars", "deux voitures vertes"]]),
+    S("Les vêtements", ["Certains vêtements sont toujours au pluriel : trousers, jeans, shorts."], [["I'm wearing a white shirt.", "Je porte une chemise blanche."], ["These trousers are black.", "Ce pantalon est noir."]]),
+    S("This, that, these, those", ["this : proche, singulier — that : loin, singulier.", "these : proche, pluriel — those : loin, pluriel."], [["This dress is beautiful.", "Cette robe est belle."], ["Those shoes are expensive.", "Ces chaussures-là sont chères."]]),
+    S("Au magasin", ["Pour acheter un vêtement, trois phrases suffisent."], [["How much is this T-shirt?", "Combien coûte ce T-shirt ?"], ["What size are you? — Medium.", "Quelle taille faites-vous ? — M."], ["Can I try it on?", "Puis-je l'essayer ?"]])
+  ],
+  vocabulaire: [V("red", "red", "rouge"), V("blue", "bluː", "bleu"), V("green", "ɡriːn", "vert"), V("yellow", "ˈjeləʊ", "jaune"), V("black", "blæk", "noir"), V("white", "waɪt", "blanc"), V("shirt", "ʃɜːt", "chemise"), V("dress", "dres", "robe"), V("shoes", "ʃuːz", "chaussures"), V("trousers", "ˈtraʊzəz", "pantalon"), V("hat", "hæt", "chapeau"), V("size", "saɪz", "taille")],
+  grammaire: { titre: "Adjectifs et démonstratifs", intro: "Deux règles simples : l'adjectif se place avant le nom, et le démonstratif dépend de la distance et du nombre.",
+    points: [G("L'adjectif de couleur se place avant le nom et reste invariable.", [["two red cars", "deux voitures rouges"]]), G("this / these = ici ; that / those = là-bas.", [["this hat / these hats", "ce chapeau / ces chapeaux"], ["that car / those cars", "cette voiture-là / ces voitures-là"]]), G("Pour décrire ce qu'on porte maintenant : I'm wearing…", [["She's wearing a yellow dress.", "Elle porte une robe jaune."]])],
+    tableau: [["", "Singulier", "Pluriel"], ["Proche", "this", "these"], ["Loin", "that", "those"]],
+    attention: "On dit « a red car », jamais « a car red ». « reds cars » n'existe pas : l'adjectif ne prend jamais de s." },
+  dialogue: { titre: "At the clothes shop", lignes: [["Seller", "Good afternoon! Can I help you?", "Bon après-midi ! Je peux vous aider ?"], ["Fatou", "Yes, please. How much is this blue dress?", "Oui, s'il vous plaît. Combien coûte cette robe bleue ?"], ["Seller", "It's two hundred thousand francs.", "Deux cent mille francs."], ["Fatou", "Can I try it on?", "Puis-je l'essayer ?"], ["Seller", "Of course. What size are you?", "Bien sûr. Quelle taille faites-vous ?"], ["Fatou", "Medium, I think. Do you have it in green?", "M, je pense. Vous l'avez en vert ?"], ["Seller", "Yes, we do. Here you are.", "Oui. Tenez."], ["Fatou", "Thank you! I'll take the green one.", "Merci ! Je prends la verte."]] },
+  apprendre: AP([["L'adjectif se place avant le nom. Une voiture rouge se dit", "a red car", "une voiture rouge"], ["Une chemise blanche", "a white shirt", "une chemise blanche"], ["Pour demander un prix", "How much is this dress?", "Combien coûte cette robe ?"], ["Pour essayer un vêtement", "Can I try it on?", "Puis-je l'essayer ?"], ["Pour dire ce qu'on porte", "I'm wearing black shoes.", "Je porte des chaussures noires."], ["Ces chaussures-là, au loin", "those shoes", "ces chaussures-là"]]),
+  lecture: { titre: "Market day", texte: "Today is Saturday. Mariama is at the big market in Conakry. She wants a new dress for a wedding. She likes yellow and green. The seller shows her a yellow dress with green flowers. It is beautiful, but it is expensive. Mariama also buys black shoes and a white hat for her brother. She is very happy.",
+    questions: [Q("Where is Mariama?", ["At school", "At the market", "At home"], 1), Q("What colour is the dress?", ["Blue and red", "Yellow and green", "Black and white"], 1), Q("What does she buy for her brother?", ["A white hat", "Black shoes", "A green shirt"], 0)] },
+  qcm: [Q("Une voiture rouge :", ["a car red", "a red car", "a reds car"], 1, "L'adjectif se place avant le nom."), Q("___ shoes here are new.", ["This", "These", "That"], 1, "Pluriel et proche → these."), Q("___ house over there is big.", ["That", "Those", "These"], 0, "Singulier et loin → that."), Q("She ___ a white dress today.", ["wear", "is wearing", "are wearing"], 1, "Ce qu'on porte en ce moment → présent continu."), Q("« Combien coûte… ? » :", ["How many is…?", "How much is…?", "What price…?"], 1), Q("« pantalon » se dit :", ["a trouser", "trousers", "pant"], 1, "Toujours au pluriel en anglais britannique.")],
+  trous: [T("I'm wearing a ___ shirt. (blanc)", [["white"]]), T("___ shoes are black. (ces, proches)", [["These"]]), T("How ___ is this hat?", [["much"]]), T("Can I try it ___?", [["on"]])],
+  dictee: ["This dress is blue.", "I like those black shoes."],
+  oral: ["How much is this shirt?", "I am wearing a green hat."],
+  ecriture: { consigne: "Décrivez en anglais ce que vous portez aujourd'hui (vêtements et couleurs) et ce que porte un(e) ami(e).", min: 30, modele: "Today I'm wearing a … My friend is wearing …" } },
+
+{ id: "A1-8", titre: "My house — La maison", sousTitre: "There is / there are, les prépositions de lieu",
+  objectifs: ["Décrire sa maison pièce par pièce", "Utiliser there is / there are", "Situer un objet : in, on, under, next to"],
+  diapos: [
+    S("Les pièces de la maison", ["Une maison (house) ou un appartement (flat) a plusieurs pièces (rooms)."], [["the kitchen", "la cuisine"], ["the bedroom", "la chambre"], ["the living room", "le salon"], ["the bathroom", "la salle de bain"]]),
+    S("There is / there are", ["There is + singulier ; there are + pluriel.", "En français : « il y a »."], [["There is a big kitchen.", "Il y a une grande cuisine."], ["There are three bedrooms.", "Il y a trois chambres."]]),
+    S("Question et négation", ["Question : Is there…? / Are there…?", "Négation : there isn't / there aren't."], [["Is there a garden? — Yes, there is.", "Y a-t-il un jardin ? — Oui."], ["There aren't any chairs.", "Il n'y a pas de chaises."]]),
+    S("Où est-ce ?", ["in (dans), on (sur), under (sous), next to (à côté de), between (entre)."], [["The phone is on the table.", "Le téléphone est sur la table."], ["The cat is under the bed.", "Le chat est sous le lit."]])
+  ],
+  vocabulaire: [V("house", "haʊs", "maison"), V("kitchen", "ˈkɪtʃɪn", "cuisine"), V("bedroom", "ˈbedruːm", "chambre"), V("bathroom", "ˈbɑːθruːm", "salle de bain"), V("living room", "ˈlɪvɪŋ ruːm", "salon"), V("table", "ˈteɪbl", "table"), V("chair", "tʃeə", "chaise"), V("bed", "bed", "lit"), V("door", "dɔː", "porte"), V("window", "ˈwɪndəʊ", "fenêtre"), V("garden", "ˈɡɑːdn", "jardin"), V("key", "kiː", "clé")],
+  grammaire: { titre: "There is / there are + prépositions", intro: "« There is / there are » annonce ce qui existe dans un lieu.",
+    points: [G("There is (there's) + nom singulier.", [["There's a table in the kitchen.", "Il y a une table dans la cuisine."]]), G("There are + nom pluriel. Avec la négation et la question : any.", [["Are there any windows?", "Y a-t-il des fenêtres ?"]]), G("Prépositions : in, on, under, next to, between, behind, in front of.", [["The key is next to the door.", "La clé est à côté de la porte."]])],
+    tableau: [["", "Singulier", "Pluriel"], ["Affirmatif", "There is", "There are"], ["Négatif", "There isn't", "There aren't any"], ["Question", "Is there…?", "Are there any…?"]],
+    attention: "Ne confondez pas « there is » (il y a) et « it is » (c'est). « There is a car » = il y a une voiture ; « It is a car » = c'est une voiture." },
+  dialogue: { titre: "A new flat", lignes: [["Ibrahima", "Hi Aïcha! Is this your new flat?", "Salut Aïcha ! C'est ton nouvel appartement ?"], ["Aïcha", "Yes, it is. Come in!", "Oui. Entre !"], ["Ibrahima", "It's nice. How many rooms are there?", "C'est joli. Il y a combien de pièces ?"], ["Aïcha", "There are four rooms: two bedrooms, a living room and a kitchen.", "Il y a quatre pièces : deux chambres, un salon et une cuisine."], ["Ibrahima", "Is there a garden?", "Il y a un jardin ?"], ["Aïcha", "No, there isn't, but there is a big window in the living room.", "Non, mais il y a une grande fenêtre dans le salon."], ["Ibrahima", "Where are your books?", "Où sont tes livres ?"], ["Aïcha", "They're on the table, next to the window.", "Ils sont sur la table, à côté de la fenêtre."]] },
+  apprendre: AP([["Pour dire « il y a » au singulier", "There is a kitchen.", "Il y a une cuisine."], ["Au pluriel, on dit", "There are two bedrooms.", "Il y a deux chambres."], ["Pour poser la question", "Is there a garden?", "Y a-t-il un jardin ?"], ["Sur la table", "on the table", "sur la table"], ["Sous le lit", "under the bed", "sous le lit"], ["À côté de la porte", "next to the door", "à côté de la porte"]]),
+  lecture: { titre: "My home in Kindia", texte: "I live in a small house in Kindia with my family. There are five rooms. There is a living room with a TV and six chairs. There are two bedrooms: one for my parents and one for my sister and me. The kitchen is small but clean. There is a mango tree in the garden. In the evening, we sit under the tree and talk.",
+    questions: [Q("How many rooms are there?", ["Three", "Five", "Six"], 1), Q("What is in the garden?", ["A car", "A mango tree", "A table"], 1), Q("Where do they sit in the evening?", ["In the kitchen", "Under the tree", "In the bedroom"], 1)] },
+  qcm: [Q("___ a table in the kitchen.", ["There are", "There is", "It are"], 1), Q("___ three chairs.", ["There is", "There are", "There be"], 1), Q("Are there ___ windows?", ["some", "any", "a"], 1, "Dans une question : any."), Q("The cat is ___ the bed. (sous)", ["on", "under", "in"], 1), Q("« La cuisine » :", ["the kitchen", "the chicken", "the bedroom"], 0, "Attention : chicken = poulet !"), Q("« Il n'y a pas de jardin » :", ["There isn't a garden.", "There aren't a garden.", "It isn't garden."], 0)],
+  trous: [T("___ there a bathroom? — Yes, there is.", [["Is"]]), T("There ___ two beds in my room.", [["are"]]), T("The phone is ___ the table. (sur)", [["on"]]), T("The key is next ___ the door.", [["to"]])],
+  dictee: ["There is a big kitchen.", "The book is on the table."],
+  oral: ["There are three bedrooms.", "Is there a garden?"],
+  ecriture: { consigne: "Décrivez votre maison : le nombre de pièces, ce qu'il y a dans chaque pièce et où se trouvent quelques objets.", min: 35, modele: "I live in … There are … rooms. In the kitchen there is …" } }
+]);
+
+AJOUTER('A2', [
+{ id: "A2-7", titre: "Getting around — Les transports", sousTitre: "by car, by bus, on foot ; how long / how far",
+  objectifs: ["Nommer les moyens de transport", "Dire comment on se déplace", "Demander la durée et la distance d'un trajet"],
+  diapos: [
+    S("Les moyens de transport", ["On utilise « by » + moyen de transport, sans article.", "Exception : on foot (à pied)."], [["I go to work by bus.", "Je vais au travail en bus."], ["She travels by car.", "Elle voyage en voiture."], ["We walk to school. / We go on foot.", "Nous allons à l'école à pied."]]),
+    S("Prendre un transport", ["take a taxi, catch a bus, get on / get off (monter / descendre)."], [["Let's take a taxi.", "Prenons un taxi."], ["Get off at the next stop.", "Descends au prochain arrêt."]]),
+    S("Durée et distance", ["How long does it take? — It takes twenty minutes.", "How far is it? — It's ten kilometres."], [["How long does it take to get to Kindia?", "Combien de temps faut-il pour aller à Kindia ?"], ["It takes about three hours by car.", "Il faut environ trois heures en voiture."]]),
+    S("À la gare routière", ["Pour acheter un billet : a ticket ; aller simple : a single ; aller-retour : a return."], [["A return ticket to Labé, please.", "Un aller-retour pour Labé, s'il vous plaît."], ["What time does the bus leave?", "À quelle heure part le bus ?"]])
+  ],
+  vocabulaire: [V("car", "kɑː", "voiture"), V("bus", "bʌs", "bus"), V("taxi", "ˈtæksi", "taxi"), V("motorbike", "ˈməʊtəbaɪk", "moto"), V("bicycle", "ˈbaɪsɪkl", "vélo"), V("truck", "trʌk", "camion"), V("train", "treɪn", "train"), V("plane", "pleɪn", "avion"), V("boat", "bəʊt", "bateau"), V("ticket", "ˈtɪkɪt", "billet"), V("driver", "ˈdraɪvə", "chauffeur"), V("road", "rəʊd", "route")],
+  grammaire: { titre: "by + transport, how long, how far", intro: "Trois structures pour parler de ses trajets.",
+    points: [G("by + moyen de transport (sans article) ; on foot.", [["by taxi, by plane, by boat", "en taxi, en avion, en bateau"]]), G("It takes + durée (+ to + verbe).", [["It takes ten minutes to walk there.", "Il faut dix minutes pour y aller à pied."]]), G("How far is it from A to B? — It's … kilometres.", [["How far is it from Conakry to Kindia?", "Quelle distance entre Conakry et Kindia ?"]])],
+    attention: "On ne dit pas « by the car » ni « by foot » : by car, on foot." },
+  dialogue: { titre: "At the bus station", lignes: [["Alpha", "Excuse me, is there a bus to Kindia today?", "Excusez-moi, il y a un bus pour Kindia aujourd'hui ?"], ["Agent", "Yes, there's one at ten o'clock.", "Oui, il y en a un à dix heures."], ["Alpha", "How long does it take?", "Combien de temps dure le trajet ?"], ["Agent", "It takes about three hours.", "Environ trois heures."], ["Alpha", "How much is a return ticket?", "Combien coûte un aller-retour ?"], ["Agent", "It's one hundred and fifty thousand francs.", "Cent cinquante mille francs."], ["Alpha", "OK, one return ticket, please.", "D'accord, un aller-retour, s'il vous plaît."], ["Agent", "Here you are. The bus leaves from gate two.", "Voici. Le bus part de la porte deux."]] },
+  apprendre: AP([["En voiture se dit", "by car", "en voiture"], ["En bus", "by bus", "en bus"], ["Mais à pied, on dit", "on foot", "à pied"], ["Pour demander la durée", "How long does it take?", "Combien de temps faut-il ?"], ["La réponse", "It takes three hours.", "Il faut trois heures."], ["Pour acheter un billet", "A return ticket, please.", "Un aller-retour, s'il vous plaît."]]),
+  lecture: { titre: "My journey to work", texte: "Every morning, Sékou goes to work in Conakry. First, he walks to the main road. It takes five minutes. Then he takes a taxi to the market. After that, he catches a bus to his office. The journey takes about one hour because the traffic is heavy. On Fridays, his brother drives him to work by car. It is faster and more comfortable.",
+    questions: [Q("How does Sékou go to the main road?", ["By taxi", "On foot", "By bus"], 1), Q("How long is the journey?", ["Five minutes", "About one hour", "Three hours"], 1), Q("Who drives him on Fridays?", ["His brother", "His friend", "A taxi driver"], 0)] },
+  qcm: [Q("I go to school ___ bus.", ["in", "by", "with"], 1), Q("We go ___ foot.", ["by", "on", "with"], 1), Q("How ___ does it take?", ["long", "far", "much"], 0), Q("How ___ is it? — Ten kilometres.", ["long", "far", "many"], 1), Q("« Descendre du bus » :", ["get on", "get off", "get up"], 1), Q("« un aller-retour » :", ["a single ticket", "a return ticket", "a double ticket"], 1)],
+  trous: [T("She goes to work ___ motorbike.", [["by"]]), T("It ___ two hours to get there.", [["takes"]]), T("How ___ is it from here? — 5 km.", [["far"]]), T("Let's ___ a taxi.", [["take"]])],
+  dictee: ["I go to work by bus.", "How long does it take?"],
+  oral: ["A return ticket, please.", "It takes about one hour."],
+  ecriture: { consigne: "Racontez votre trajet habituel (maison → travail ou école) : moyens de transport, durée, distance, et ce que vous aimez ou n'aimez pas.", min: 45, modele: "Every day I go to … by … It takes …" } },
+
+{ id: "A2-8", titre: "Jobs — Les métiers", sousTitre: "Parler de son métier ; want to / would like to",
+  objectifs: ["Nommer les métiers courants", "Décrire ce que fait une personne au travail", "Exprimer un souhait professionnel"],
+  diapos: [
+    S("Les métiers", ["On met « a / an » devant le métier : She's a nurse. He's an engineer."], [["She's a doctor.", "Elle est médecin."], ["He's an engineer.", "Il est ingénieur."], ["I'm a tailor.", "Je suis tailleur."]]),
+    S("Que fait-il ?", ["What do you do? = Quel est ton métier ?", "On décrit les tâches au présent simple."], [["What do you do? — I'm a driver.", "Que fais-tu dans la vie ? — Je suis chauffeur."], ["A nurse looks after patients.", "Un infirmier s'occupe des patients."]]),
+    S("Où travaille-t-on ?", ["work in / at / for"], [["I work in a hospital.", "Je travaille dans un hôpital."], ["She works for a bank.", "Elle travaille pour une banque."]]),
+    S("Projets et souhaits", ["want to + verbe ; would like to + verbe (plus poli)."], [["I want to be a teacher.", "Je veux être enseignant."], ["I'd like to work in a hotel.", "J'aimerais travailler dans un hôtel."]])
+  ],
+  vocabulaire: [V("doctor", "ˈdɒktə", "médecin"), V("nurse", "nɜːs", "infirmier, infirmière"), V("teacher", "ˈtiːtʃə", "enseignant"), V("engineer", "ˌendʒɪˈnɪə", "ingénieur"), V("farmer", "ˈfɑːmə", "agriculteur"), V("tailor", "ˈteɪlə", "tailleur"), V("weaver", "ˈwiːvə", "tisserand"), V("driver", "ˈdraɪvə", "chauffeur"), V("police officer", "pəˈliːs ˈɒfɪsə", "policier"), V("hospital", "ˈhɒspɪtl", "hôpital"), V("office", "ˈɒfɪs", "bureau"), V("salary", "ˈsæləri", "salaire")],
+  grammaire: { titre: "a / an + métier ; want to / would like to", intro: "En anglais, l'article est obligatoire devant un métier.",
+    points: [G("He's a farmer. She's an engineer. (an devant un son voyelle)", [["She's an English teacher.", "Elle est professeure d'anglais."]]), G("What does he do? — He's a driver. He drives a truck.", [["What does your mother do?", "Que fait ta mère ?"]]), G("want to / would like to + verbe à la base.", [["I'd like to become a nurse.", "J'aimerais devenir infirmière."]])],
+    attention: "Ne dites pas « She is doctor » : l'article est obligatoire → She is a doctor." },
+  dialogue: { titre: "What do you do?", lignes: [["Mariam", "What do you do, Moussa?", "Que fais-tu dans la vie, Moussa ?"], ["Moussa", "I'm a weaver. I make cloth in a workshop.", "Je suis tisserand. Je fabrique du tissu dans un atelier."], ["Mariam", "That's interesting! Do you like your job?", "C'est intéressant ! Tu aimes ton métier ?"], ["Moussa", "Yes, I do. And you? What do you do?", "Oui. Et toi ? Que fais-tu ?"], ["Mariam", "I'm a student nurse. I work at the hospital on Saturdays.", "Je suis élève infirmière. Je travaille à l'hôpital le samedi."], ["Moussa", "What would you like to do in the future?", "Que voudrais-tu faire plus tard ?"], ["Mariam", "I'd like to work for an international organisation.", "J'aimerais travailler pour une organisation internationale."], ["Moussa", "Good luck!", "Bonne chance !"]] },
+  apprendre: AP([["Pour demander le métier de quelqu'un", "What do you do?", "Que fais-tu dans la vie ?"], ["L'article est obligatoire", "I'm a teacher.", "Je suis enseignant."], ["Devant une voyelle, on dit an", "She's an engineer.", "Elle est ingénieure."], ["Pour dire où l'on travaille", "I work in a hospital.", "Je travaille dans un hôpital."], ["Pour un souhait poli", "I'd like to be a nurse.", "J'aimerais être infirmière."]]),
+  lecture: { titre: "A family of workers", texte: "In my family, everyone works. My father is a farmer. He grows rice and cassava near Kindia. My mother is a tailor. She makes beautiful clothes for weddings. My older brother is an engineer. He works for a mining company in Boké. My sister wants to be a doctor. She studies very hard. And me? I would like to be an English teacher.",
+    questions: [Q("What does the father grow?", ["Coffee and tea", "Rice and cassava", "Mangoes"], 1), Q("Where does the brother work?", ["In a hospital", "For a mining company", "In a school"], 1), Q("What would the writer like to be?", ["A doctor", "An engineer", "An English teacher"], 2)] },
+  qcm: [Q("She is ___ engineer.", ["a", "an", "—"], 1), Q("He is ___ driver.", ["a", "an", "—"], 0), Q("What ___ your father do?", ["do", "does", "is"], 1), Q("I would like ___ a doctor.", ["be", "to be", "being"], 1), Q("« un agriculteur » :", ["a farmer", "a former", "a farm"], 0), Q("She works ___ a bank.", ["for", "at the", "on"], 0)],
+  trous: [T("My mother is ___ nurse.", [["a"]]), T("What do you ___? — I'm a tailor.", [["do"]]), T("I'd like ___ work in a hotel.", [["to"]]), T("He works ___ a hospital.", [["in"]])],
+  dictee: ["She is an engineer.", "I would like to be a teacher."],
+  oral: ["What do you do?", "I want to be a nurse."],
+  ecriture: { consigne: "Présentez le métier de deux membres de votre famille, puis le métier que vous aimeriez exercer et pourquoi.", min: 45, modele: "My father is a … He … I would like to be … because …" } }
+]);
+
+AJOUTER('B1', [
+{ id: "B1-7", titre: "On the phone — Au téléphone", sousTitre: "Appeler, laisser un message, will pour décider",
+  objectifs: ["Passer et recevoir un appel", "Laisser et prendre un message", "Utiliser will pour une décision immédiate"],
+  diapos: [
+    S("Répondre au téléphone", ["On se présente avec « This is… » (et non « I am… »)."], [["Hello, this is Aminata speaking.", "Allô, c'est Aminata à l'appareil."], ["Who's calling, please?", "Qui est à l'appareil ?"]]),
+    S("Demander quelqu'un", ["Could I speak to… ? est la formule polie."], [["Could I speak to Mr Camara, please?", "Pourrais-je parler à M. Camara ?"], ["Hold on, please. / Hang on a minute.", "Ne quittez pas."]]),
+    S("Laisser un message", ["He's not available. Can I take a message?"], [["Could you ask him to call me back?", "Pourriez-vous lui demander de me rappeler ?"], ["Can I leave a message?", "Puis-je laisser un message ?"]]),
+    S("Will : la décision immédiate", ["Quand on décide au moment où l'on parle, on utilise will."], [["I'll call you back later.", "Je te rappellerai plus tard."], ["I'll tell him you called.", "Je lui dirai que vous avez appelé."]])
+  ],
+  vocabulaire: [V("call", "kɔːl", "appeler, appel"), V("call back", "kɔːl bæk", "rappeler"), V("message", "ˈmesɪdʒ", "message"), V("hold on", "həʊld ɒn", "patienter"), V("hang up", "hæŋ ʌp", "raccrocher"), V("available", "əˈveɪləbl", "disponible"), V("phone number", "fəʊn ˈnʌmbə", "numéro de téléphone"), V("signal", "ˈsɪɡnəl", "réseau, signal"), V("battery", "ˈbætri", "batterie"), V("voicemail", "ˈvɔɪsmeɪl", "messagerie vocale")],
+  grammaire: { titre: "Formules polies et will", intro: "Au téléphone, on ne voit pas la personne : la politesse passe par could et would.",
+    points: [G("Could I…? / Could you…? pour demander poliment.", [["Could you spell your name, please?", "Pourriez-vous épeler votre nom ?"]]), G("will + verbe : décision prise au moment où l'on parle.", [["The line is bad. I'll call you back.", "La ligne est mauvaise. Je te rappelle."]]), G("Verbes à particule du téléphone : call back, hold on, hang up, pick up.", [["Please don't hang up.", "Ne raccrochez pas, s'il vous plaît."]])],
+    attention: "Au téléphone, on dit « This is Fatou » et non « I am Fatou » ; et « Is that Moussa? » pour demander à qui l'on parle." },
+  dialogue: { titre: "Calling the training centre", lignes: [["Secretary", "Good morning, NEINDI training centre. How can I help you?", "Bonjour, centre de formation NEINDI. Que puis-je pour vous ?"], ["Kadiatou", "Hello, this is Kadiatou Barry. Could I speak to the English teacher, please?", "Bonjour, c'est Kadiatou Barry. Pourrais-je parler au professeur d'anglais ?"], ["Secretary", "I'm sorry, he's in class at the moment. Can I take a message?", "Désolée, il est en cours. Puis-je prendre un message ?"], ["Kadiatou", "Yes, please. Could you ask him to call me back?", "Oui. Pourriez-vous lui demander de me rappeler ?"], ["Secretary", "Of course. What's your phone number?", "Bien sûr. Quel est votre numéro ?"], ["Kadiatou", "It's six two two, four five, eight one, three nine.", "C'est le 622 45 81 39."], ["Secretary", "Thank you. I'll give him the message.", "Merci. Je lui transmettrai le message."], ["Kadiatou", "Thanks a lot. Goodbye!", "Merci beaucoup. Au revoir !"]] },
+  apprendre: AP([["Au téléphone, pour se présenter", "Hello, this is Kadiatou.", "Allô, c'est Kadiatou."], ["Pour demander quelqu'un poliment", "Could I speak to Mr Bah, please?", "Pourrais-je parler à M. Bah ?"], ["Pour dire « ne quittez pas »", "Hold on, please.", "Ne quittez pas."], ["Pour proposer de prendre un message", "Can I take a message?", "Puis-je prendre un message ?"], ["Pour demander qu'on rappelle", "Could you ask him to call me back?", "Pourriez-vous lui demander de me rappeler ?"], ["Une décision immédiate avec will", "I'll call you back later.", "Je te rappelle plus tard."]]),
+  lecture: { titre: "A missed call", texte: "Last Tuesday, Oumar missed an important call from a company. He was on a bus and his phone battery was dead. When he got home, he listened to his voicemail. A woman from the company wanted to invite him to an interview. Oumar called back immediately, but the line was busy. He tried again ten minutes later and finally spoke to her. The interview is next Monday.",
+    questions: [Q("Why did Oumar miss the call?", ["He was asleep", "His battery was dead", "He had no signal"], 1), Q("What did the woman want?", ["To sell him a phone", "To invite him to an interview", "To ask for money"], 1), Q("When is the interview?", ["Next Monday", "Last Tuesday", "Today"], 0)] },
+  qcm: [Q("Au téléphone : « C'est Moussa » :", ["I am Moussa.", "This is Moussa.", "Here Moussa."], 1), Q("___ I speak to Mrs Diallo, please?", ["Could", "Will", "Must"], 0), Q("Sorry, the line is bad. I ___ call you back.", ["'ll", "am", "would"], 0, "Décision immédiate → will."), Q("« Raccrocher » :", ["hang up", "hold on", "call back"], 0), Q("Can I ___ a message?", ["do", "leave", "let"], 1), Q("« Disponible » :", ["available", "valuable", "able"], 0)],
+  trous: [T("Hold ___, please.", [["on"]]), T("Could you ask her to call me ___?", [["back"]]), T("I'___ tell him you called.", [["ll"]]), T("___ is Aminata speaking.", [["This"]])],
+  dictee: ["Could I speak to the manager, please?", "I will call you back later."],
+  oral: ["Can I take a message?", "Could you ask him to call me back?"],
+  ecriture: { consigne: "Écrivez le message que vous laissez sur la messagerie d'une entreprise : qui vous êtes, pourquoi vous appelez, comment vous joindre.", min: 50, modele: "Hello, this is … I'm calling about … Could you call me back on …" } },
+
+{ id: "B1-8", titre: "Technology — La technologie au quotidien", sousTitre: "Le present perfect avec just, already, yet",
+  objectifs: ["Parler d'Internet, du téléphone et de l'ordinateur", "Utiliser just, already, yet", "Donner des instructions simples"],
+  diapos: [
+    S("Le vocabulaire numérique", ["Beaucoup de mots sont proches du français : computer, internet, application."], [["I've downloaded the app.", "J'ai téléchargé l'application."], ["Click on the link.", "Cliquez sur le lien."]]),
+    S("just, already, yet", ["just : à l'instant ; already : déjà ; yet : déjà (question) / pas encore (négation)."], [["I've just sent the email.", "Je viens d'envoyer l'e-mail."], ["Have you charged your phone yet?", "As-tu déjà chargé ton téléphone ?"], ["I haven't finished yet.", "Je n'ai pas encore fini."]]),
+    S("Donner des instructions", ["L'impératif : verbe à la base. Les mots d'ordre : first, then, finally."], [["First, turn on the computer.", "D'abord, allume l'ordinateur."], ["Then, type your password.", "Ensuite, tape ton mot de passe."]]),
+    S("Les bons réflexes", ["Protégez vos comptes et vos données."], [["Never share your password.", "Ne partage jamais ton mot de passe."], ["Always back up your files.", "Sauvegarde toujours tes fichiers."]])
+  ],
+  vocabulaire: [V("computer", "kəmˈpjuːtə", "ordinateur"), V("keyboard", "ˈkiːbɔːd", "clavier"), V("screen", "skriːn", "écran"), V("password", "ˈpɑːswɜːd", "mot de passe"), V("download", "ˌdaʊnˈləʊd", "télécharger"), V("link", "lɪŋk", "lien"), V("email", "ˈiːmeɪl", "e-mail"), V("file", "faɪl", "fichier"), V("backup", "ˈbækʌp", "sauvegarde"), V("charge", "tʃɑːdʒ", "charger (batterie)"), V("update", "ˈʌpdeɪt", "mise à jour"), V("wifi", "ˈwaɪfaɪ", "wifi")],
+  grammaire: { titre: "Present perfect + just / already / yet", intro: "Le present perfect relie une action passée au moment présent.",
+    points: [G("have / has + participe passé + just (à l'instant).", [["She has just bought a laptop.", "Elle vient d'acheter un ordinateur portable."]]), G("already (déjà) se place entre have et le participe.", [["I've already updated the app.", "J'ai déjà mis à jour l'application."]]), G("yet en fin de phrase, dans les questions et les négations.", [["Has he called you yet? — Not yet.", "Il t'a déjà appelé ? — Pas encore."]])],
+    attention: "yet ne s'emploie pas dans une phrase affirmative : on dit « I've already done it », pas « I've done it yet »." },
+  dialogue: { titre: "A computer problem", lignes: [["Binta", "Can you help me? My computer is very slow.", "Tu peux m'aider ? Mon ordinateur est très lent."], ["Mamadou", "Sure. Have you restarted it yet?", "Bien sûr. Tu l'as déjà redémarré ?"], ["Binta", "Yes, I've already restarted it twice.", "Oui, je l'ai déjà redémarré deux fois."], ["Mamadou", "Have you installed the updates?", "Tu as installé les mises à jour ?"], ["Binta", "No, not yet. How do I do that?", "Non, pas encore. Comment je fais ?"], ["Mamadou", "First, open the settings. Then click on Update and wait.", "D'abord, ouvre les paramètres. Ensuite, clique sur Mise à jour et attends."], ["Binta", "OK… It has just finished! It's faster now.", "D'accord… Ça vient de finir ! C'est plus rapide maintenant."], ["Mamadou", "Great. And don't forget to back up your files.", "Super. Et n'oublie pas de sauvegarder tes fichiers."]] },
+  apprendre: AP([["Pour dire « je viens de », on utilise just", "I've just sent the email.", "Je viens d'envoyer l'e-mail."], ["Déjà, dans une affirmation", "I've already updated it.", "Je l'ai déjà mis à jour."], ["Dans une question, déjà se dit yet", "Have you finished yet?", "As-tu déjà fini ?"], ["Pas encore", "Not yet.", "Pas encore."], ["Une instruction", "First, turn on the computer.", "D'abord, allume l'ordinateur."], ["Le bon réflexe", "Never share your password.", "Ne partage jamais ton mot de passe."]]),
+  lecture: { titre: "Online learning", texte: "Two years ago, Hawa had never used a computer. Today she follows English lessons online. Every evening she connects to the training centre's website with her smartphone. She has already finished level A2 and she has just started level B1. She hasn't taken the B1 test yet, but she practises every day. Her teacher sends her videos and corrects her writing online.",
+    questions: [Q("What device does Hawa use?", ["A laptop", "A smartphone", "A tablet"], 1), Q("Which level has she just started?", ["A2", "B1", "B2"], 1), Q("Has she taken the B1 test?", ["Yes, she has.", "No, not yet.", "She failed it."], 1)] },
+  qcm: [Q("I've ___ finished. (à l'instant)", ["yet", "just", "ever"], 1), Q("Have you called him ___?", ["already", "yet", "just"], 1), Q("She has ___ downloaded the file. (déjà)", ["already", "yet", "still"], 0), Q("« mot de passe » :", ["password", "passport", "keyword"], 0), Q("I haven't charged my phone ___.", ["already", "yet", "just"], 1), Q("___, click on the link. (d'abord)", ["Then", "First", "Finally"], 1)],
+  trous: [T("He has ___ bought a new phone. (à l'instant)", [["just"]]), T("Have you sent the email ___?", [["yet"]]), T("I've ___ done it. (déjà)", [["already"]]), T("Never share your ___.", [["password"]])],
+  dictee: ["I have just downloaded the app.", "Have you finished yet?"],
+  oral: ["I have already sent the email.", "Never share your password."],
+  ecriture: { consigne: "Expliquez à un ami, étape par étape, comment envoyer un e-mail avec une pièce jointe (first, then, after that, finally).", min: 60, modele: "First, open … Then, click on … After that … Finally …" } }
+]);
+
+AJOUTER('B2', [
+{ id: "B2-7", titre: "The environment — L'environnement", sousTitre: "Causes et conséquences ; le passif au présent et au futur",
+  objectifs: ["Débattre des problèmes environnementaux", "Exprimer cause et conséquence", "Proposer des solutions"],
+  diapos: [
+    S("Les grands problèmes", ["deforestation, pollution, climate change, waste (déchets), drought (sécheresse)."], [["Forests are being cut down.", "Les forêts sont en train d'être abattues."], ["Plastic waste pollutes rivers.", "Les déchets plastiques polluent les rivières."]]),
+    S("Cause et conséquence", ["because of / due to + nom ; as a result / therefore + phrase."], [["Crops fail because of the drought.", "Les récoltes échouent à cause de la sécheresse."], ["As a result, food prices rise.", "Par conséquent, les prix augmentent."]]),
+    S("Le passif pour parler des actions collectives", ["Le passif met l'accent sur l'action, pas sur l'acteur."], [["Trees will be planted next year.", "Des arbres seront plantés l'an prochain."], ["Waste should be recycled.", "Les déchets devraient être recyclés."]]),
+    S("Proposer des solutions", ["We should… / It would be better to… / What if we…?"], [["We should reduce plastic bags.", "Nous devrions réduire les sacs plastiques."], ["It would be better to plant local trees.", "Il vaudrait mieux planter des arbres locaux."]])
+  ],
+  vocabulaire: [V("environment", "ɪnˈvaɪrənmənt", "environnement"), V("climate change", "ˈklaɪmət tʃeɪndʒ", "changement climatique"), V("pollution", "pəˈluːʃn", "pollution"), V("waste", "weɪst", "déchets"), V("recycle", "ˌriːˈsaɪkl", "recycler"), V("drought", "draʊt", "sécheresse"), V("flood", "flʌd", "inondation"), V("deforestation", "diːˌfɒrɪˈsteɪʃn", "déforestation"), V("tree", "triː", "arbre"), V("solar energy", "ˈsəʊlər ˈenədʒi", "énergie solaire"), V("plastic", "ˈplæstɪk", "plastique"), V("sustainable", "səˈsteɪnəbl", "durable")],
+  grammaire: { titre: "Passif avec modaux et futur ; connecteurs logiques", intro: "Pour débattre, on combine le passif et les connecteurs de cause et de conséquence.",
+    points: [G("will be / should be / must be / can be + participe passé.", [["Plastic bags must be banned.", "Les sacs plastiques doivent être interdits."]]), G("because of / due to / owing to + nom ; because / since + proposition.", [["The roads were closed due to the floods.", "Les routes ont été fermées à cause des inondations."]]), G("as a result, therefore, consequently, so + conséquence.", [["The river is polluted; therefore, the fish are dying.", "La rivière est polluée ; c'est pourquoi les poissons meurent."]])],
+    attention: "« because » est suivi d'une proposition (sujet + verbe), « because of » d'un nom : because it rains / because of the rain." },
+  dialogue: { titre: "A debate in class", lignes: [["Teacher", "Today's question: what is the biggest environmental problem in Guinea?", "La question du jour : quel est le plus grand problème environnemental en Guinée ?"], ["Saliou", "I think it's deforestation. Thousands of trees are cut down every year for charcoal.", "Je pense que c'est la déforestation. Des milliers d'arbres sont coupés chaque année pour le charbon."], ["Nènè", "I agree, and as a result, the rivers are drying up.", "Je suis d'accord, et par conséquent, les rivières s'assèchent."], ["Teacher", "What should be done?", "Que faudrait-il faire ?"], ["Saliou", "More trees should be planted, and people should use gas or solar energy for cooking.", "Il faudrait planter plus d'arbres et utiliser le gaz ou l'énergie solaire pour cuisiner."], ["Nènè", "Plastic waste is another problem. It should be collected and recycled.", "Les déchets plastiques sont un autre problème. Ils devraient être collectés et recyclés."], ["Teacher", "Excellent points. Who will be responsible?", "Excellents arguments. Qui en sera responsable ?"], ["Nènè", "Everyone: the government, companies and each of us.", "Tout le monde : l'État, les entreprises et chacun de nous."]] },
+  apprendre: AP([["Le passif avec should", "Waste should be recycled.", "Les déchets devraient être recyclés."], ["Le passif au futur", "Trees will be planted.", "Des arbres seront plantés."], ["Because of suivi d'un nom", "because of the drought", "à cause de la sécheresse"], ["Pour annoncer une conséquence", "As a result, prices rise.", "Par conséquent, les prix augmentent."], ["Pour proposer une solution", "We should use solar energy.", "Nous devrions utiliser l'énergie solaire."]]),
+  lecture: { titre: "The green belt project", texte: "In many villages of the Sahel, farmers are fighting against the desert. Since the 1980s, millions of trees have been planted to stop the sand. In some areas, farmers have also learnt to protect the young trees that grow naturally in their fields. As a result, the soil holds more water, crops are better and families earn more money. However, the project still faces problems: some trees die because of drought, and funding is not always available. Experts say that local communities must be involved if the project is to succeed.",
+    questions: [Q("What is the aim of the project?", ["To build roads", "To stop the desert", "To sell wood"], 1), Q("What is one result of the project?", ["The soil holds more water", "There is more sand", "Farmers leave"], 0), Q("According to experts, what is necessary?", ["More money from abroad only", "The involvement of local communities", "Fewer trees"], 1)] },
+  qcm: [Q("Plastic bags must ___ banned.", ["be", "being", "been"], 0), Q("The match was cancelled ___ the rain.", ["because", "because of", "so"], 1), Q("It rained a lot; ___, the road was flooded.", ["because", "therefore", "although"], 1), Q("« sécheresse » :", ["flood", "drought", "draught"], 1), Q("More trees ___ planted next year.", ["will be", "will", "are being be"], 0), Q("« durable (écologique) » :", ["durable", "sustainable", "lasting long"], 1)],
+  trous: [T("Waste should be ___. (recycler)", [["recycled"]]), T("The crops failed because ___ the drought.", [["of"]]), T("As a ___, prices went up.", [["result"]]), T("Trees will ___ planted.", [["be"]])],
+  dictee: ["Plastic waste should be recycled.", "As a result, the rivers are drying up."],
+  oral: ["More trees should be planted.", "We should use solar energy."],
+  ecriture: { consigne: "Rédigez un court article : un problème environnemental de votre région, ses causes, ses conséquences et deux solutions (utilisez le passif et des connecteurs).", min: 120, modele: "In my region, one of the main problems is … This is due to … As a result … Something must be done: …" } },
+
+{ id: "B2-8", titre: "The job interview — L'entretien d'embauche", sousTitre: "Se présenter, valoriser ses compétences, questions indirectes",
+  objectifs: ["Répondre aux questions classiques d'un entretien", "Mettre en valeur ses expériences", "Poser des questions indirectes polies"],
+  diapos: [
+    S("Les questions classiques", ["Tell me about yourself. Why do you want this job? What are your strengths?"], [["Tell me about yourself.", "Parlez-moi de vous."], ["Why should we hire you?", "Pourquoi devrions-nous vous embaucher ?"]]),
+    S("Valoriser son expérience", ["Utilisez des verbes d'action : managed, organised, trained, improved."], [["I managed a team of five people.", "J'ai dirigé une équipe de cinq personnes."], ["I've been working as a trainer for three years.", "Je travaille comme formateur depuis trois ans."]]),
+    S("Les questions indirectes", ["Plus polies : Could you tell me… / I'd like to know… + ordre affirmatif."], [["Could you tell me what the salary is?", "Pourriez-vous me dire quel est le salaire ?"], ["I'd like to know when the job starts.", "J'aimerais savoir quand le poste commence."]]),
+    S("Conclure l'entretien", ["Remerciez et montrez votre motivation."], [["Thank you for your time.", "Merci de votre temps."], ["I look forward to hearing from you.", "J'attends votre réponse avec intérêt."]])
+  ],
+  vocabulaire: [V("interview", "ˈɪntəvjuː", "entretien"), V("candidate", "ˈkændɪdət", "candidat"), V("skills", "skɪlz", "compétences"), V("strength", "streŋθ", "point fort"), V("weakness", "ˈwiːknəs", "point faible"), V("experience", "ɪkˈspɪəriəns", "expérience"), V("hire", "ˈhaɪə", "embaucher"), V("position", "pəˈzɪʃn", "poste"), V("salary", "ˈsæləri", "salaire"), V("reliable", "rɪˈlaɪəbl", "fiable"), V("deadline", "ˈdedlaɪn", "date limite"), V("CV", "ˌsiː ˈviː", "CV")],
+  grammaire: { titre: "Questions indirectes et present perfect continuous", intro: "Deux outils indispensables en entretien.",
+    points: [G("Question indirecte : Could you tell me + mot interrogatif + sujet + verbe (pas d'inversion, pas de do).", [["Could you tell me where the office is?", "Pourriez-vous me dire où se trouve le bureau ?"]]), G("Avec une question fermée : if / whether.", [["I'd like to know if there is any training.", "J'aimerais savoir s'il y a une formation."]]), G("Present perfect continuous : have been + -ing + for / since (action qui dure).", [["I've been studying English since 2024.", "J'étudie l'anglais depuis 2024."]])],
+    attention: "Pas d'inversion dans une question indirecte : « Could you tell me what time it starts? » et non « what time does it start? »." },
+  dialogue: { titre: "Interview for a receptionist position", lignes: [["Manager", "Good morning. Please sit down. Tell me about yourself.", "Bonjour. Asseyez-vous. Parlez-moi de vous."], ["Aïssatou", "I'm Aïssatou Sow. I've been working as a secretary for two years and I speak French, English and Pular.", "Je suis Aïssatou Sow. Je travaille comme secrétaire depuis deux ans et je parle français, anglais et pular."], ["Manager", "Why do you want this position?", "Pourquoi voulez-vous ce poste ?"], ["Aïssatou", "I enjoy welcoming people, and I'd like to use my English every day.", "J'aime accueillir les gens et j'aimerais utiliser mon anglais tous les jours."], ["Manager", "What are your strengths?", "Quels sont vos points forts ?"], ["Aïssatou", "I'm organised and reliable. In my last job, I managed the appointments of three directors.", "Je suis organisée et fiable. Dans mon dernier poste, je gérais les rendez-vous de trois directeurs."], ["Manager", "Do you have any questions?", "Avez-vous des questions ?"], ["Aïssatou", "Yes. Could you tell me when the position starts?", "Oui. Pourriez-vous me dire quand le poste commence ?"], ["Manager", "Next month. We'll contact you by Friday.", "Le mois prochain. Nous vous contacterons d'ici vendredi."], ["Aïssatou", "Thank you for your time. I look forward to hearing from you.", "Merci pour votre temps. J'attends votre réponse avec intérêt."]] },
+  apprendre: AP([["La première question d'un entretien", "Tell me about yourself.", "Parlez-moi de vous."], ["Une action qui dure, avec for", "I've been working here for two years.", "Je travaille ici depuis deux ans."], ["Pour valoriser une expérience", "I managed a team of five people.", "J'ai dirigé une équipe de cinq personnes."], ["Une question indirecte polie", "Could you tell me when the job starts?", "Pourriez-vous me dire quand le poste commence ?"], ["Pour conclure", "I look forward to hearing from you.", "J'attends votre réponse avec intérêt."]]),
+  lecture: { titre: "Five tips for a successful interview", texte: "First, find out as much as possible about the company before the interview. Second, prepare short answers to the classic questions and practise them aloud. Third, give concrete examples: instead of saying \"I'm hard-working\", explain what you achieved. Fourth, arrive ten minutes early, well dressed and with a copy of your CV. Finally, prepare two or three questions; it shows that you are really interested in the position.",
+    questions: [Q("What should you do before the interview?", ["Find out about the company", "Ask for the salary", "Bring a friend"], 0), Q("Why should you give concrete examples?", ["To speak longer", "To prove what you say", "To avoid questions"], 1), Q("What does asking questions show?", ["That you are nervous", "That you are interested", "That you didn't listen"], 1)] },
+  qcm: [Q("Could you tell me where ___?", ["is the office", "the office is", "does the office be"], 1, "Pas d'inversion dans une question indirecte."), Q("I'd like to know ___ there is a canteen.", ["if", "that", "what"], 0), Q("I've been working here ___ 2023.", ["for", "since", "during"], 1), Q("« embaucher » :", ["hire", "fire", "higher"], 0), Q("« point fort » :", ["strength", "strong", "force point"], 0), Q("I look forward to ___ from you.", ["hear", "hearing", "heard"], 1, "look forward to + -ing.")],
+  trous: [T("Tell me ___ yourself.", [["about"]]), T("I have been studying English ___ three years.", [["for"]]), T("Could you tell me how much the salary ___?", [["is"]]), T("I look forward to ___ from you.", [["hearing"]])],
+  dictee: ["Could you tell me when the job starts?", "I have been working as a trainer for three years."],
+  oral: ["Tell me about yourself.", "I look forward to hearing from you."],
+  ecriture: { consigne: "Rédigez une lettre de motivation courte (en anglais) pour un poste qui vous intéresse : présentation, expérience, compétences, conclusion.", min: 130, modele: "Dear Sir or Madam, I am writing to apply for the position of … I have been … I would welcome the opportunity … Yours faithfully, …" } }
+]);
+
+AJOUTER('C1', [
+{ id: "C1-7", titre: "Meetings and negotiation — Réunions et négociation", sousTitre: "Proposer, objecter, faire des concessions",
+  objectifs: ["Animer et participer à une réunion", "Négocier avec diplomatie", "Faire et accepter des concessions"],
+  diapos: [
+    S("Ouvrir et conduire la réunion", ["Let's get started. / The main item on the agenda is…"], [["Shall we get down to business?", "Si nous passions aux choses sérieuses ?"], ["Let's move on to the next point.", "Passons au point suivant."]]),
+    S("Proposer et objecter avec tact", ["Les modaux et les tournures conditionnelles adoucissent le désaccord."], [["Might I suggest an alternative?", "Puis-je proposer une alternative ?"], ["I see your point, but I'm not entirely convinced.", "Je comprends, mais je ne suis pas entièrement convaincu."]]),
+    S("Concessions et conditions", ["provided that, as long as, on condition that : à condition que."], [["We could lower the price provided that you order more.", "Nous pourrions baisser le prix à condition que vous commandiez plus."], ["That sounds like a fair compromise.", "Cela semble un compromis équitable."]]),
+    S("Conclure", ["Récapituler les décisions et les actions."], [["To sum up, we've agreed on three points.", "Pour résumer, nous sommes d'accord sur trois points."], ["Who will follow up on this?", "Qui assurera le suivi ?"]])
+  ],
+  vocabulaire: [V("agenda", "əˈdʒendə", "ordre du jour"), V("proposal", "prəˈpəʊzl", "proposition"), V("compromise", "ˈkɒmprəmaɪz", "compromis"), V("deal", "diːl", "accord, marché"), V("bargain", "ˈbɑːɡɪn", "négocier ; bonne affaire"), V("concession", "kənˈseʃn", "concession"), V("deadline", "ˈdedlaɪn", "échéance"), V("contract", "ˈkɒntrækt", "contrat"), V("minutes", "ˈmɪnɪts", "compte rendu de réunion"), V("follow up", "ˈfɒləʊ ʌp", "assurer le suivi"), V("stakeholder", "ˈsteɪkhəʊldə", "partie prenante"), V("leverage", "ˈliːvərɪdʒ", "levier, moyen de pression")],
+  grammaire: { titre: "Atténuation et conditions", intro: "En négociation, la forme compte autant que le fond.",
+    points: [G("Modaux d'atténuation : could, might, would + verbes comme suggest, wonder.", [["I was wondering whether we could extend the deadline.", "Je me demandais si nous pourrions repousser l'échéance."]]), G("provided (that) / as long as / on condition that + présent pour une condition.", [["We'll sign as long as the delivery is guaranteed.", "Nous signerons à condition que la livraison soit garantie."]]), G("Concession : while / although / admittedly.", [["Admittedly, your offer is generous, but…", "Certes, votre offre est généreuse, mais…"]])],
+    attention: "Après provided that / as long as, on utilise le présent même si l'idée est future : « provided that you pay » (et non « you will pay »)." },
+  dialogue: { titre: "Negotiating an order of fabric", lignes: [["Buyer", "Thank you for coming. Shall we get down to business?", "Merci d'être venu. Si nous commencions ?"], ["Supplier", "Certainly. As you know, our price is forty thousand francs a metre.", "Certainement. Comme vous le savez, notre prix est de quarante mille francs le mètre."], ["Buyer", "I see. However, we were hoping for something closer to thirty-five thousand.", "Je vois. Cependant, nous espérions quelque chose de plus proche de trente-cinq mille."], ["Supplier", "That would be difficult, I'm afraid. Our costs have risen this year.", "Ce serait difficile, je le crains. Nos coûts ont augmenté cette année."], ["Buyer", "What if we doubled the quantity?", "Et si nous doublions la quantité ?"], ["Supplier", "In that case, we could offer thirty-seven thousand, provided that you pay within thirty days.", "Dans ce cas, nous pourrions proposer trente-sept mille, à condition que vous payiez sous trente jours."], ["Buyer", "That sounds like a fair compromise. Could we also agree on a delivery date?", "Cela semble un compromis équitable. Pourrions-nous aussi convenir d'une date de livraison ?"], ["Supplier", "Of course. We can deliver by the end of the month.", "Bien sûr. Nous pouvons livrer d'ici la fin du mois."], ["Buyer", "Excellent. To sum up: double quantity, thirty-seven thousand a metre, payment within thirty days.", "Excellent. Pour résumer : quantité doublée, trente-sept mille le mètre, paiement sous trente jours."], ["Supplier", "It's a deal.", "Marché conclu."]] },
+  apprendre: AP([["Pour ouvrir une réunion", "Shall we get down to business?", "Si nous passions aux choses sérieuses ?"], ["Pour proposer avec tact", "Might I suggest an alternative?", "Puis-je proposer une alternative ?"], ["Pour exprimer un désaccord poli", "I see your point, but I'm not entirely convinced.", "Je comprends, mais je ne suis pas entièrement convaincu."], ["Une condition", "provided that you pay within thirty days", "à condition que vous payiez sous trente jours"], ["Pour accepter", "That sounds like a fair compromise.", "Cela semble un compromis équitable."], ["Pour conclure", "It's a deal.", "Marché conclu."]]),
+  lecture: { titre: "Win-win negotiation", texte: "Many people see negotiation as a battle in which one side wins and the other loses. Experienced negotiators, however, aim for agreements that satisfy both parties. The key is to separate positions from interests: a buyer's position may be \"I want a lower price\", but the underlying interest might be cash flow, quality or reliability of delivery. By exploring these interests, both sides can often find options that cost one party little but are worth a great deal to the other. Preparation is essential: know your walk-away point before you sit down at the table.",
+    questions: [Q("What do experienced negotiators aim for?", ["Defeating the other side", "Agreements that satisfy both parties", "The lowest price at all costs"], 1), Q("What is the difference between positions and interests?", ["There is none", "Interests are the real needs behind positions", "Positions are secret"], 1), Q("What should you know before negotiating?", ["Your walk-away point", "The other side's salary", "Nothing; improvise"], 0)] },
+  qcm: [Q("We'll agree ___ you deliver on time.", ["provided that", "unless", "despite"], 0), Q("I was wondering ___ we could postpone the meeting.", ["that", "whether", "what"], 1), Q("As long as you ___ in advance, we accept.", ["pay", "will pay", "paid"], 0, "Présent après as long as."), Q("« ordre du jour » :", ["agenda", "diary", "schedule of day"], 0), Q("« compte rendu de réunion » :", ["minutes", "resume", "report time"], 0), Q("« Marché conclu ! » :", ["It's a deal!", "It's a bargain price!", "Deal done is!"], 0)],
+  trous: [T("Shall we get down to ___?", [["business"]]), T("Let's move ___ to the next point.", [["on"]]), T("We could lower the price provided ___ you order more.", [["that"]]), T("That sounds like a fair ___.", [["compromise"]])],
+  dictee: ["Might I suggest an alternative?", "We could offer a discount provided that you pay within thirty days."],
+  oral: ["I see your point, but I'm not entirely convinced.", "That sounds like a fair compromise."],
+  ecriture: { consigne: "Rédigez le compte rendu (minutes) d'une réunion de négociation : participants, points discutés, décisions, actions de suivi.", min: 150, modele: "Minutes of the meeting held on … Present: … 1. … It was agreed that … Action: … will follow up by …" } },
+
+{ id: "C1-8", titre: "Media and information — Médias et information", sousTitre: "Rapporter avec prudence ; le passif de rapport",
+  objectifs: ["Analyser un article de presse", "Rapporter une information avec distance", "Repérer les fausses informations"],
+  diapos: [
+    S("Le vocabulaire des médias", ["headline (gros titre), source, coverage (couverture), bias (parti pris)."], [["The headline is misleading.", "Le titre est trompeur."], ["The story went viral overnight.", "L'histoire est devenue virale en une nuit."]]),
+    S("Le passif de rapport", ["It is said that… / He is believed to… : on rapporte sans s'engager."], [["It is reported that the bridge will reopen.", "On rapporte que le pont rouvrira."], ["The minister is said to have resigned.", "Le ministre aurait démissionné."]]),
+    S("Vérifier une information", ["Who wrote it? When? What is the source? Is it confirmed elsewhere?"], [["Always check the source before sharing.", "Vérifiez toujours la source avant de partager."], ["This claim has not been verified.", "Cette affirmation n'a pas été vérifiée."]]),
+    S("Exprimer la distance", ["allegedly, reportedly, apparently, according to."], [["The company allegedly ignored the warnings.", "L'entreprise aurait ignoré les avertissements."], ["According to official figures, unemployment fell.", "Selon les chiffres officiels, le chômage a baissé."]])
+  ],
+  vocabulaire: [V("headline", "ˈhedlaɪn", "gros titre"), V("source", "sɔːs", "source"), V("journalist", "ˈdʒɜːnəlɪst", "journaliste"), V("newspaper", "ˈnjuːzpeɪpə", "journal"), V("bias", "ˈbaɪəs", "parti pris"), V("misleading", "ˌmɪsˈliːdɪŋ", "trompeur"), V("fake news", "feɪk njuːz", "fausses informations"), V("allegedly", "əˈledʒɪdli", "prétendument"), V("coverage", "ˈkʌvərɪdʒ", "couverture médiatique"), V("go viral", "ɡəʊ ˈvaɪrəl", "devenir viral"), V("fact-check", "ˈfækt tʃek", "vérifier les faits"), V("reliable", "rɪˈlaɪəbl", "fiable")],
+  grammaire: { titre: "Le passif de rapport (reporting passive)", intro: "Utilisé dans la presse pour rapporter une information sans l'affirmer soi-même.",
+    points: [G("It + is said / believed / reported + that + proposition.", [["It is believed that the fire started at night.", "On pense que l'incendie a commencé la nuit."]]), G("Sujet + is said / thought + to + verbe (présent) ou to have + participe (passé).", [["He is thought to have left the country.", "Il aurait quitté le pays."]]), G("Adverbes de distance : allegedly, reportedly, apparently.", [["The bridge was reportedly built without permission.", "Le pont aurait été construit sans autorisation."]])],
+    attention: "Pour une action passée, on utilise « to have + participe passé » : « She is said to have won » (elle aurait gagné), et non « to win »." },
+  dialogue: { titre: "Is it true?", lignes: [["Kadiatou", "Have you seen this message? It says the exams have been cancelled!", "Tu as vu ce message ? Il dit que les examens ont été annulés !"], ["Ousmane", "Really? Where does it come from?", "Vraiment ? D'où vient-il ?"], ["Kadiatou", "It was shared in a group. Apparently, the ministry announced it this morning.", "Il a été partagé dans un groupe. Apparemment, le ministère l'a annoncé ce matin."], ["Ousmane", "Let's check. If it were true, it would be on the ministry's official page.", "Vérifions. Si c'était vrai, ce serait sur la page officielle du ministère."], ["Kadiatou", "You're right… There's nothing on the official site.", "Tu as raison… Il n'y a rien sur le site officiel."], ["Ousmane", "And look: the logo is wrong and there's no date. It's very likely fake news.", "Et regarde : le logo est faux et il n'y a pas de date. C'est très probablement une fausse information."], ["Kadiatou", "I almost shared it with the whole class!", "J'ai failli la partager avec toute la classe !"], ["Ousmane", "That's how rumours go viral. Always check the source first.", "C'est comme ça que les rumeurs deviennent virales. Vérifie toujours la source d'abord."]] },
+  apprendre: AP([["Pour rapporter sans s'engager", "It is said that the bridge will reopen.", "On dit que le pont rouvrira."], ["Une action passée rapportée", "He is said to have resigned.", "Il aurait démissionné."], ["L'adverbe de distance", "reportedly", "à ce qu'on rapporte"], ["Selon les chiffres officiels", "According to official figures", "Selon les chiffres officiels"], ["Le bon réflexe", "Always check the source before sharing.", "Vérifiez toujours la source avant de partager."]]),
+  lecture: { titre: "Why false information spreads", texte: "Researchers who studied millions of messages on social networks found that false stories tend to spread faster and further than true ones. One explanation is novelty: false information is often surprising, and surprising content is more likely to be shared. Emotions also play a role; messages that provoke anger or fear travel quickly. The solution is not only technical. Platforms can label doubtful content, but each user is responsible for pausing, checking the source and asking whether the information is confirmed by reliable media before sharing it.",
+    questions: [Q("What did the researchers find?", ["True stories spread faster", "False stories spread faster", "There is no difference"], 1), Q("Which factor helps false stories spread?", ["Novelty and emotion", "Long sentences", "Official logos"], 0), Q("What is each user responsible for?", ["Deleting the platform", "Checking before sharing", "Writing articles"], 1)] },
+  qcm: [Q("It ___ that the president will visit Kindia.", ["is reported", "reports", "is reporting"], 0), Q("She is believed ___ the country last week.", ["to leave", "to have left", "leaving"], 1, "Action passée → to have + participe."), Q("« prétendument » :", ["allegedly", "pretendly", "actually"], 0), Q("« gros titre » :", ["headline", "big title", "heading news"], 0), Q("The story ___ viral in a few hours.", ["went", "made", "did"], 0), Q("« trompeur » :", ["misleading", "mistaken", "deceived"], 0)],
+  trous: [T("It is ___ that the fire started at night. (on pense)", [["believed", "thought"]]), T("He is said to ___ resigned.", [["have"]]), T("___ to the police, nobody was hurt.", [["According"]]), T("Always check the ___ before sharing.", [["source"]])],
+  dictee: ["It is reported that the road will reopen next week.", "Always check the source before sharing."],
+  oral: ["He is said to have resigned.", "This claim has not been verified."],
+  ecriture: { consigne: "Rédigez un court article de presse neutre sur un événement local, en utilisant au moins trois formes de passif de rapport ou d'adverbes de distance.", min: 150, modele: "It is reported that … According to … The mayor is said to have … Allegedly …" } }
+]);
+
+AJOUTER('C2', [
+{ id: "C2-7", titre: "Formal writing — L'écrit formel et administratif", sousTitre: "Lettres officielles, rapports, registre soutenu",
+  objectifs: ["Rédiger une lettre officielle et un rapport", "Maîtriser le registre soutenu", "Structurer un texte long avec précision"],
+  diapos: [
+    S("Le registre soutenu", ["On préfère les verbes d'origine latine aux verbes à particule : obtain (get), require (need), commence (start)."], [["Further information can be obtained from the office.", "Des informations complémentaires peuvent être obtenues au bureau."], ["Applicants are required to submit a CV.", "Les candidats sont tenus de présenter un CV."]]),
+    S("La lettre officielle", ["Dear Sir or Madam → Yours faithfully ; Dear Mr Camara → Yours sincerely."], [["I am writing with regard to your letter of 3 May.", "Je vous écris au sujet de votre lettre du 3 mai."], ["Please do not hesitate to contact me should you require any further details.", "N'hésitez pas à me contacter si vous avez besoin de précisions."]]),
+    S("Le rapport", ["Structure : introduction (purpose), findings, conclusions, recommendations."], [["The purpose of this report is to evaluate…", "Ce rapport a pour objet d'évaluer…"], ["It is recommended that the centre be extended.", "Il est recommandé d'agrandir le centre."]]),
+    S("Inversions formelles", ["Should you need… = If you need… ; Were it not for… = If it weren't for…"], [["Should you have any questions, please contact us.", "Pour toute question, n'hésitez pas à nous contacter."], ["Had we known, we would have acted.", "Si nous avions su, nous aurions agi."]])
+  ],
+  vocabulaire: [V("obtain", "əbˈteɪn", "obtenir"), V("require", "rɪˈkwaɪə", "exiger, nécessiter"), V("submit", "səbˈmɪt", "soumettre, présenter"), V("enclose", "ɪnˈkləʊz", "joindre (à un courrier)"), V("regarding", "rɪˈɡɑːdɪŋ", "concernant"), V("findings", "ˈfaɪndɪŋz", "constatations"), V("recommendation", "ˌrekəmenˈdeɪʃn", "recommandation"), V("whereas", "weərˈæz", "tandis que, attendu que"), V("henceforth", "ˌhensˈfɔːθ", "désormais"), V("compliance", "kəmˈplaɪəns", "conformité"), V("acknowledge", "əkˈnɒlɪdʒ", "accuser réception, reconnaître"), V("pursuant to", "pəˈsjuːənt tuː", "conformément à")],
+  grammaire: { titre: "Subjonctif de recommandation et inversions conditionnelles", intro: "Deux marques du style administratif britannique et international.",
+    points: [G("It is recommended / essential / required that + sujet + verbe à la base.", [["It is essential that every trainee attend the session.", "Il est indispensable que chaque stagiaire assiste à la séance."]]), G("Should + sujet + verbe = If + sujet + verbe (condition polie).", [["Should the payment be delayed, a fee will apply.", "En cas de retard de paiement, des frais s'appliqueront."]]), G("Had + sujet + participe = If + sujet + had + participe.", [["Had the report been submitted earlier, it would have been discussed.", "Si le rapport avait été remis plus tôt, il aurait été discuté."]])],
+    attention: "Dans « It is essential that he attend », le verbe reste à la base (pas de -s) : c'est le subjonctif, typique de l'anglais formel." },
+  dialogue: { titre: "Reviewing a report", lignes: [["Director", "I've read your draft report on the training centre. It's thorough, but the tone is a little informal.", "J'ai lu votre projet de rapport sur le centre. Il est complet, mais le ton est un peu familier."], ["Officer", "Could you give me an example?", "Pourriez-vous me donner un exemple ?"], ["Director", "You wrote \"we need to get more computers\". In a report, \"additional computers are required\" would be more appropriate.", "Vous avez écrit « il nous faut plus d'ordinateurs ». Dans un rapport, « des ordinateurs supplémentaires sont nécessaires » conviendrait mieux."], ["Officer", "I see. And the recommendations?", "Je vois. Et les recommandations ?"], ["Director", "Use the subjunctive: \"It is recommended that the centre recruit two trainers.\"", "Utilisez le subjonctif : « Il est recommandé que le centre recrute deux formateurs »."], ["Officer", "Understood. Should you have any further comments, I'll include them before Friday.", "Compris. Si vous avez d'autres remarques, je les intégrerai avant vendredi."], ["Director", "Excellent. Please also enclose the budget as an appendix.", "Parfait. Joignez aussi le budget en annexe."], ["Officer", "I'll submit the final version by Thursday.", "Je remettrai la version finale d'ici jeudi."]] },
+  apprendre: AP([["Au lieu de get, en registre soutenu", "obtain", "obtenir"], ["Pour ouvrir une lettre officielle", "I am writing with regard to your letter.", "Je vous écris au sujet de votre lettre."], ["Le subjonctif de recommandation", "It is recommended that the centre recruit two trainers.", "Il est recommandé que le centre recrute deux formateurs."], ["La condition polie avec inversion", "Should you have any questions, please contact us.", "Pour toute question, contactez-nous."], ["Pour clore une lettre à Dear Sir or Madam", "Yours faithfully", "Veuillez agréer mes salutations distinguées"]]),
+  lecture: { titre: "Extract from an evaluation report", texte: "The purpose of this report is to assess the impact of the vocational training programme delivered between January and June. Data were collected through questionnaires, interviews with trainers and an analysis of attendance records. The findings indicate that 82 per cent of trainees completed the programme, whereas the dropout rate was highest among those who travelled more than ten kilometres. It is therefore recommended that transport allowances be introduced and that sessions be scheduled in the late morning. Should these measures be adopted, completion rates could be expected to rise significantly.",
+    questions: [Q("How were the data collected?", ["Only by observation", "Questionnaires, interviews and attendance records", "Through newspapers"], 1), Q("Who dropped out most often?", ["Trainees living far away", "The youngest trainees", "The trainers"], 0), Q("What is recommended?", ["Closing the centre", "Transport allowances and later sessions", "Shorter programmes"], 1)] },
+  qcm: [Q("It is essential that he ___ on time.", ["arrives", "arrive", "will arrive"], 1, "Subjonctif : verbe à la base."), Q("___ you require further details, please contact us.", ["Should", "Would", "Had"], 0), Q("___ we known, we would have acted.", ["Had", "Should", "Were"], 0), Q("Dear Sir or Madam… ___", ["Yours sincerely", "Yours faithfully", "Best wishes"], 1), Q("Registre soutenu pour « need » :", ["require", "want", "got to"], 0), Q("« joindre (un document) » :", ["enclose", "join", "attach to letter"], 0)],
+  trous: [T("I am writing with ___ to your letter.", [["regard"]]), T("It is recommended that each trainee ___ a report. (submit)", [["submit"]]), T("___ you have any questions, please call. (inversion)", [["Should"]]), T("Please find ___ a copy of my CV. (ci-joint)", [["enclosed"]])],
+  dictee: ["It is recommended that the centre recruit two trainers.", "Should you require any further information, please contact me."],
+  oral: ["I am writing with regard to your letter.", "Should you have any questions, please contact us."],
+  ecriture: { consigne: "Rédigez une lettre officielle à un organisme de financement pour présenter un projet de formation et solliciter un soutien (registre soutenu, subjonctif et inversion).", min: 180, modele: "Dear Sir or Madam, I am writing with regard to … The purpose of the project is … It is essential that … Should you require … Yours faithfully, …" } },
+
+{ id: "C2-8", titre: "Public speaking — L'art oratoire", sousTitre: "Rhétorique, rythme et figures de style",
+  objectifs: ["Construire un discours percutant", "Utiliser les procédés rhétoriques", "Maîtriser le rythme, les pauses et l'accent de phrase"],
+  diapos: [
+    S("La règle de trois", ["Les idées groupées par trois sont mémorables et rythmées."], [["We came, we saw, we learnt.", "Nous sommes venus, nous avons vu, nous avons appris."], ["Education is freedom, dignity and hope.", "L'éducation, c'est la liberté, la dignité et l'espoir."]]),
+    S("Questions rhétoriques et anaphore", ["L'anaphore répète un mot en début de phrase pour marteler une idée."], [["What is a nation without its youth?", "Qu'est-ce qu'une nation sans sa jeunesse ?"], ["Together we learn, together we build, together we succeed.", "Ensemble nous apprenons, ensemble nous construisons, ensemble nous réussissons."]]),
+    S("Contraste et antithèse", ["Opposer deux idées crée une formule frappante."], [["It is not the strongest who survive, but the most adaptable.", "Ce ne sont pas les plus forts qui survivent, mais les plus adaptables."]]),
+    S("La voix", ["Accentuez les mots porteurs de sens, faites des pauses avant les idées clés."], [["This | is the moment | we have been waiting for.", "Voici le moment que nous attendions."]])
+  ],
+  vocabulaire: [V("speech", "spiːtʃ", "discours"), V("audience", "ˈɔːdiəns", "public"), V("rhetorical question", "rɪˈtɒrɪkl ˈkwestʃən", "question rhétorique"), V("pause", "pɔːz", "pause"), V("emphasis", "ˈemfəsɪs", "insistance, accent"), V("eloquent", "ˈeləkwənt", "éloquent"), V("persuade", "pəˈsweɪd", "persuader"), V("anecdote", "ˈænɪkdəʊt", "anecdote"), V("conclusion", "kənˈkluːʒn", "conclusion"), V("rapport", "ræˈpɔː", "lien, relation de confiance"), V("compelling", "kəmˈpelɪŋ", "convaincant, captivant"), V("stage fright", "steɪdʒ fraɪt", "trac")],
+  grammaire: { titre: "Procédés rhétoriques et structures emphatiques", intro: "La grammaire au service de l'impact.",
+    points: [G("Phrase clivée : What we need is… / It is … that…", [["What this country needs is skilled young people.", "Ce dont ce pays a besoin, ce sont des jeunes qualifiés."]]), G("Parallélisme : mêmes structures répétées.", [["to learn, to work, to serve", "apprendre, travailler, servir"]]), G("Inversion après not only / never / rarely.", [["Never have we had such an opportunity.", "Jamais nous n'avons eu une telle chance."]])],
+    attention: "Un bon discours oral utilise des phrases plus courtes qu'un texte écrit : une idée par phrase, puis une pause." },
+  dialogue: { titre: "Coaching a speaker", lignes: [["Coach", "Your speech is strong, but your opening is too long. Start with a question.", "Ton discours est bon, mais ton introduction est trop longue. Commence par une question."], ["Speaker", "Something like: \"What would you do with a second chance?\"", "Quelque chose comme : « Que feriez-vous d'une seconde chance ? »"], ["Coach", "Perfect. Then pause for two seconds and look at the audience.", "Parfait. Ensuite, fais une pause de deux secondes et regarde le public."], ["Speaker", "And for the middle part?", "Et pour la partie centrale ?"], ["Coach", "Use the rule of three: three reasons, three short stories, three words to remember.", "Utilise la règle de trois : trois raisons, trois courtes histoires, trois mots à retenir."], ["Speaker", "I always get stage fright at the beginning.", "J'ai toujours le trac au début."], ["Coach", "Everyone does. Breathe slowly, and remember: the audience wants you to succeed.", "Comme tout le monde. Respire lentement et souviens-toi : le public veut que tu réussisses."], ["Speaker", "What about the ending?", "Et la fin ?"], ["Coach", "End with a call to action, and say it slowly. Never apologise at the end.", "Termine par un appel à l'action, lentement. Ne t'excuse jamais à la fin."]] },
+  apprendre: AP([["La règle de trois", "Education is freedom, dignity and hope.", "L'éducation, c'est la liberté, la dignité et l'espoir."], ["Une question rhétorique", "What is a nation without its youth?", "Qu'est-ce qu'une nation sans sa jeunesse ?"], ["L'anaphore", "Together we learn, together we build, together we succeed.", "Ensemble nous apprenons, construisons, réussissons."], ["La phrase clivée", "What we need is courage.", "Ce dont nous avons besoin, c'est de courage."], ["L'inversion emphatique", "Never have we had such an opportunity.", "Jamais nous n'avons eu une telle chance."]]),
+  lecture: { titre: "The power of the pause", texte: "Inexperienced speakers often fear silence and fill every gap with \"um\" or \"you know\". Seasoned orators, by contrast, use silence deliberately. A pause before a key idea creates anticipation; a pause after it gives the audience time to absorb it. Pauses also make the speaker appear calm and in control, which in turn increases credibility. Paradoxically, then, what we leave unsaid can be as powerful as what we say. Practising a speech aloud, marking pauses in the text and recording oneself are among the most effective ways to master this skill.",
+    questions: [Q("What do inexperienced speakers often do?", ["Use silence well", "Fill gaps with filler words", "Speak too slowly"], 1), Q("What does a pause before a key idea create?", ["Boredom", "Anticipation", "Confusion"], 1), Q("How can one master pauses?", ["By reading silently", "By practising aloud and recording oneself", "By speaking faster"], 1)] },
+  qcm: [Q("« Ce dont nous avons besoin, c'est d'unité » :", ["What we need is unity.", "That we need is unity.", "Which we need is unity."], 0), Q("Never ___ such enthusiasm.", ["I have seen", "have I seen", "I saw"], 1, "Inversion après never en tête de phrase."), Q("« le trac » :", ["stage fright", "stage fear", "scene panic"], 0), Q("Répéter un mot au début des phrases s'appelle :", ["anaphora", "antithesis", "metaphor"], 0), Q("« convaincant, captivant » :", ["compelling", "compulsive", "competing"], 0), Q("Une bonne conclusion contient souvent :", ["an apology", "a call to action", "a new topic"], 1)],
+  trous: [T("What we need ___ courage.", [["is"]]), T("Never ___ we seen such progress. (inversion)", [["have"]]), T("Together we learn, together we ___, together we succeed. (construire)", [["build"]]), T("Breathe slowly to fight stage ___.", [["fright"]])],
+  dictee: ["What we need is courage and unity.", "Never have we had such an opportunity."],
+  oral: ["Education is freedom, dignity and hope.", "What is a nation without its youth?"],
+  ecriture: { consigne: "Écrivez un discours de 2 minutes pour la remise des attestations de fin de formation : ouverture par une question, règle de trois, anaphore, appel à l'action.", min: 200, modele: "What does it take to change a life? … Today we celebrate … Together we … So I ask you: …" } }
+]);
+
+/* =====================================================================
+   AGP-70 — RÉPÉTITION GUIDÉE DES LEÇONS A1 → C2 (le professeur enseigne,
+   l'élève reprend, puis l'apprenant répète pendant la pause).
+   Format : [explication en français, phrase anglaise, traduction].
+   ===================================================================== */
+(function(){
+var A = {
+'A1-1': [["Pour saluer le matin, on dit", "Good morning!", "Bonjour !"], ["Pour dire son nom", "My name is Aminata.", "Je m'appelle Aminata."], ["Pour dire d'où l'on vient", "I'm from Guinea.", "Je viens de Guinée."], ["Quand on rencontre quelqu'un", "Nice to meet you.", "Enchanté(e)."], ["Le verbe être avec je", "I am a student.", "Je suis élève."], ["Le verbe être avec elle", "She is a teacher.", "Elle est professeure."]],
+'A1-2': [["Pour demander l'orthographe d'un nom", "How do you spell your name?", "Comment s'écrit votre nom ?"], ["Pour épeler, on dit chaque lettre", "B, A, H.", "B, A, H."], ["Pour demander l'âge", "How old are you?", "Quel âge as-tu ?"], ["La réponse", "I'm twenty years old.", "J'ai vingt ans."], ["Pour donner son numéro", "My phone number is six two two, four five.", "Mon numéro est le 622 45."]],
+'A1-3': [["Pour présenter sa mère", "This is my mother.", "Voici ma mère."], ["Avoir, avec I", "I have got two brothers.", "J'ai deux frères."], ["Avoir, avec she", "She has got a son.", "Elle a un fils."], ["Le possessif avec apostrophe s", "Fatou's sister is a nurse.", "La sœur de Fatou est infirmière."], ["Pour demander", "Have you got any children?", "As-tu des enfants ?"]],
+'A1-4': [["Le présent simple pour les habitudes", "I get up at six o'clock.", "Je me lève à six heures."], ["Avec he ou she, on ajoute un s", "She goes to work by bus.", "Elle va au travail en bus."], ["Toujours", "I always have breakfast.", "Je prends toujours le petit-déjeuner."], ["La question avec do", "What time do you start work?", "À quelle heure commences-tu le travail ?"], ["La négation", "He doesn't work on Sunday.", "Il ne travaille pas le dimanche."]],
+'A1-5': [["Pour demander le prix", "How much is it?", "Combien ça coûte ?"], ["Pour commander poliment", "I'd like two kilos of rice, please.", "Je voudrais deux kilos de riz, s'il vous plaît."], ["Beaucoup, avec un nom indénombrable", "How much water do you need?", "De combien d'eau as-tu besoin ?"], ["Beaucoup, avec un nom dénombrable", "How many mangoes do you want?", "Combien de mangues veux-tu ?"], ["Pour payer", "Here you are.", "Voilà, tenez."]],
+'A1-6': [["Pour demander son chemin", "Excuse me, where is the bank?", "Excusez-moi, où est la banque ?"], ["Tout droit", "Go straight on.", "Allez tout droit."], ["Tournez à gauche", "Turn left at the market.", "Tournez à gauche au marché."], ["À côté de", "It's next to the hospital.", "C'est à côté de l'hôpital."], ["En face de", "It's opposite the school.", "C'est en face de l'école."]],
+'A2-1': [["Le passé d'un verbe régulier se termine par ed", "I visited my uncle.", "J'ai rendu visite à mon oncle."], ["Un verbe irrégulier", "We went to the market.", "Nous sommes allés au marché."], ["La question au passé avec did", "What did you do last weekend?", "Qu'as-tu fait le week-end dernier ?"], ["La négation au passé", "I didn't watch TV.", "Je n'ai pas regardé la télé."], ["Hier soir", "Yesterday evening, I cooked rice.", "Hier soir, j'ai cuisiné du riz."]],
+'A2-2': [["Le présent continu : en ce moment", "I'm reading a book.", "Je lis un livre en ce moment."], ["Avec he", "He's working now.", "Il travaille maintenant."], ["La question", "What are you doing?", "Qu'est-ce que tu fais ?"], ["La négation", "She isn't sleeping.", "Elle ne dort pas."], ["Pour un projet proche", "We're meeting tomorrow.", "Nous nous voyons demain."]],
+'A2-3': [["Le comparatif d'un adjectif court", "Conakry is bigger than Kindia.", "Conakry est plus grande que Kindia."], ["Le comparatif d'un adjectif long", "This phone is more expensive.", "Ce téléphone est plus cher."], ["Le superlatif", "It's the biggest market in town.", "C'est le plus grand marché de la ville."], ["Les irréguliers", "good, better, the best", "bon, meilleur, le meilleur"], ["L'égalité", "She is as tall as her brother.", "Elle est aussi grande que son frère."]],
+'A2-4': [["Un projet décidé : going to", "I'm going to study English.", "Je vais étudier l'anglais."], ["Une prédiction avec will", "It will rain tomorrow.", "Il pleuvra demain."], ["Une décision immédiate", "I'll help you.", "Je vais t'aider."], ["La question", "What are you going to do?", "Qu'est-ce que tu vas faire ?"], ["Peut-être", "I might travel next year.", "Je voyagerai peut-être l'an prochain."]],
+'A2-5': [["Pouvoir, la capacité", "I can speak three languages.", "Je sais parler trois langues."], ["Une obligation", "You must wear a helmet.", "Tu dois porter un casque."], ["Une interdiction", "You mustn't smoke here.", "Il est interdit de fumer ici."], ["Pas obligé", "You don't have to come early.", "Tu n'es pas obligé de venir tôt."], ["Un conseil", "You should drink more water.", "Tu devrais boire plus d'eau."]],
+'A2-6': [["Pour dire où on a mal", "I have a headache.", "J'ai mal à la tête."], ["Pour dire qu'on est malade", "I don't feel well.", "Je ne me sens pas bien."], ["Le médecin demande", "What's the matter?", "Qu'est-ce qui ne va pas ?"], ["Un conseil", "You should see a doctor.", "Tu devrais voir un médecin."], ["La prévention", "Sleep under a mosquito net.", "Dors sous une moustiquaire."]],
+'B1-1': [["Le present perfect : une expérience", "Have you ever been to Labé?", "Es-tu déjà allé à Labé ?"], ["La réponse", "Yes, I have been there twice.", "Oui, j'y suis allé deux fois."], ["Jamais", "I have never seen the sea.", "Je n'ai jamais vu la mer."], ["Depuis, avec for", "I have lived here for five years.", "J'habite ici depuis cinq ans."], ["Depuis, avec since", "She has worked here since 2022.", "Elle travaille ici depuis 2022."]],
+'B1-2': [["Le passé continu pour le décor", "I was walking home.", "Je rentrais à pied."], ["Puis l'action soudaine", "when it started to rain.", "quand il a commencé à pleuvoir."], ["Pour commencer une histoire", "One day, something strange happened.", "Un jour, il s'est passé quelque chose d'étrange."], ["Les mots de liaison", "First, then, after that, finally.", "D'abord, puis, ensuite, enfin."], ["Soudain", "Suddenly, the lights went out.", "Soudain, la lumière s'est éteinte."]],
+'B1-3': [["Le conditionnel réel", "If it rains, I'll stay at home.", "S'il pleut, je resterai à la maison."], ["Le conditionnel imaginaire", "If I had money, I would buy a car.", "Si j'avais de l'argent, j'achèterais une voiture."], ["Avec were", "If I were you, I would study.", "À ta place, j'étudierais."], ["Unless veut dire sauf si", "Unless you hurry, you'll miss the bus.", "Si tu ne te dépêches pas, tu rateras le bus."], ["La question", "What would you do if you won?", "Que ferais-tu si tu gagnais ?"]],
+'B1-4': [["La voix passive au présent", "Cotton is grown in Guinea.", "Le coton est cultivé en Guinée."], ["Au passé", "The bridge was built in 1990.", "Le pont a été construit en 1990."], ["Avec by pour l'auteur", "The cloth is made by local weavers.", "Le tissu est fabriqué par des tisserands locaux."], ["Au futur", "The road will be repaired.", "La route sera réparée."], ["La question", "Where is this fabric made?", "Où ce tissu est-il fabriqué ?"]],
+'B1-5': [["Rapporter des paroles", "He said that he was tired.", "Il a dit qu'il était fatigué."], ["Avec tell, on dit à qui", "She told me that she would come.", "Elle m'a dit qu'elle viendrait."], ["Une question rapportée", "He asked me where I lived.", "Il m'a demandé où j'habitais."], ["Un ordre rapporté", "The teacher told us to be quiet.", "Le professeur nous a dit de nous taire."], ["Une demande", "She asked me to help her.", "Elle m'a demandé de l'aider."]],
+'B1-6': [["Pour se présenter au travail", "I'm in charge of sales.", "Je suis responsable des ventes."], ["Un e-mail professionnel", "I'm writing to ask about the order.", "Je vous écris au sujet de la commande."], ["Proposer une réunion", "Could we meet on Monday?", "Pourrions-nous nous voir lundi ?"], ["Joindre un document", "Please find attached the invoice.", "Veuillez trouver ci-joint la facture."], ["Pour conclure un e-mail", "Best regards.", "Cordialement."]],
+'B2-1': [["Le plus-que-parfait : une action antérieure", "When I arrived, the bus had left.", "Quand je suis arrivé, le bus était parti."], ["Le passé continu", "We were having dinner when he called.", "Nous dînions quand il a appelé."], ["Une action qui durait avant", "She had been waiting for an hour.", "Elle attendait depuis une heure."], ["Pour situer", "By the time we got there, it was dark.", "Le temps d'arriver, il faisait nuit."], ["Juste après", "As soon as I had finished, I left.", "Dès que j'eus fini, je suis parti."]],
+'B2-2': [["Un regret sur le passé", "If I had studied, I would have passed.", "Si j'avais étudié, j'aurais réussi."], ["Avec wish, pour le présent", "I wish I had more time.", "J'aimerais avoir plus de temps."], ["Avec wish, pour le passé", "I wish I had listened.", "J'aurais aimé écouter."], ["Le conditionnel mixte", "If I had taken the job, I would be rich now.", "Si j'avais accepté le poste, je serais riche maintenant."], ["Un reproche", "You should have called me.", "Tu aurais dû m'appeler."]],
+'B2-3': [["Who pour une personne", "The man who lives next door is a doctor.", "L'homme qui habite à côté est médecin."], ["Which pour une chose", "The book which I bought is great.", "Le livre que j'ai acheté est super."], ["Whose pour la possession", "The woman whose son won is happy.", "La femme dont le fils a gagné est heureuse."], ["Where pour un lieu", "This is the town where I was born.", "Voici la ville où je suis né."], ["Une relative avec virgules", "Kindia, which is near Conakry, is famous for its fruit.", "Kindia, qui est près de Conakry, est célèbre pour ses fruits."]],
+'B2-4': [["Une quasi-certitude", "He must be at home.", "Il doit être à la maison."], ["Une impossibilité", "She can't be tired, she just woke up.", "Elle ne peut pas être fatiguée, elle vient de se réveiller."], ["Une possibilité", "It might be true.", "C'est peut-être vrai."], ["Une déduction sur le passé", "They must have missed the bus.", "Ils ont dû rater le bus."], ["Impossible au passé", "He can't have seen us.", "Il n'a pas pu nous voir."]],
+'B2-5': [["Abandonner", "Don't give up!", "N'abandonne pas !"], ["Découvrir", "I found out the truth.", "J'ai découvert la vérité."], ["Créer une entreprise", "She set up a business.", "Elle a créé une entreprise."], ["S'occuper de", "Who looks after the children?", "Qui s'occupe des enfants ?"], ["Reporter", "The meeting was put off.", "La réunion a été reportée."]],
+'B2-6': [["Pour donner son avis", "In my opinion, education is the key.", "À mon avis, l'éducation est la clé."], ["Pour ajouter un argument", "Moreover, it creates jobs.", "De plus, cela crée des emplois."], ["Pour opposer", "However, it is expensive.", "Cependant, c'est cher."], ["Pour concéder", "Although it is difficult, it is possible.", "Bien que ce soit difficile, c'est possible."], ["Pour conclure", "All things considered, I agree.", "Tout bien considéré, je suis d'accord."]],
+'C1-1': [["L'inversion après never", "Never have I seen such a crowd.", "Jamais je n'ai vu une telle foule."], ["Après not only", "Not only did he win, but he also broke the record.", "Non seulement il a gagné, mais il a aussi battu le record."], ["Après rarely", "Rarely do we get such a chance.", "Rarement nous avons une telle chance."], ["Après no sooner", "No sooner had I arrived than it started to rain.", "À peine étais-je arrivé qu'il s'est mis à pleuvoir."], ["Après under no circumstances", "Under no circumstances should you share your password.", "En aucun cas vous ne devez partager votre mot de passe."]],
+'C1-2': [["La phrase clivée avec it", "It was Fatou who solved the problem.", "C'est Fatou qui a résolu le problème."], ["Avec what", "What I need is a break.", "Ce dont j'ai besoin, c'est d'une pause."], ["L'auxiliaire d'insistance", "I do understand your point.", "Je comprends vraiment ton point de vue."], ["Avec all", "All I want is peace.", "Tout ce que je veux, c'est la paix."], ["La raison", "The reason why I called is to thank you.", "Si j'ai appelé, c'est pour te remercier."]],
+'C1-3': [["Faire faire quelque chose", "I had my car repaired.", "J'ai fait réparer ma voiture."], ["Avec get", "She got her hair done.", "Elle s'est fait coiffer."], ["Le passif avec un modal au passé", "The work should have been finished.", "Le travail aurait dû être terminé."], ["Le passif progressif", "The road is being repaired.", "La route est en cours de réparation."], ["Faire faire par quelqu'un", "I'll have the technician check it.", "Je le ferai vérifier par le technicien."]],
+'C1-4': [["Pour nuancer", "It seems that prices are rising.", "Il semble que les prix augmentent."], ["Avec tend to", "People tend to prefer local products.", "Les gens ont tendance à préférer les produits locaux."], ["Avec may", "This may be due to the weather.", "Cela pourrait être dû au temps."], ["Pour atténuer", "To some extent, you are right.", "Dans une certaine mesure, tu as raison."], ["Pour une estimation", "Roughly half of the students passed.", "Environ la moitié des élèves ont réussi."]],
+'C1-5': [["Une expression imagée", "It's a piece of cake.", "C'est du gâteau."], ["Être d'accord", "We're on the same page.", "Nous sommes sur la même longueur d'onde."], ["Au dernier moment", "He finished at the eleventh hour.", "Il a fini à la dernière minute."], ["En registre formel", "I would be grateful if you could reply.", "Je vous serais reconnaissant de bien vouloir répondre."], ["En registre familier", "Can you get back to me?", "Tu peux me répondre ?"]],
+'C1-6': [["Pour ouvrir une présentation", "Today I'd like to talk about our results.", "Aujourd'hui, j'aimerais parler de nos résultats."], ["Pour annoncer le plan", "First, I'll present the context.", "D'abord, je présenterai le contexte."], ["Pour commenter un graphique", "As you can see, sales have doubled.", "Comme vous le voyez, les ventes ont doublé."], ["Pour convaincre", "This is why we should act now.", "C'est pourquoi nous devons agir maintenant."], ["Pour conclure", "Thank you for your attention. Any questions?", "Merci de votre attention. Des questions ?"]],
+'C2-1': [["Une nuance positive", "She is slim.", "Elle est mince."], ["La même idée, négative", "She is skinny.", "Elle est maigre."], ["Un verbe précis à la place de say", "He claimed that he was innocent.", "Il a affirmé qu'il était innocent."], ["Une nuance de quantité", "A handful of people came.", "Une poignée de personnes est venue."], ["Un adjectif précis", "The results were remarkable.", "Les résultats ont été remarquables."]],
+'C2-2': [["Un proverbe", "Actions speak louder than words.", "Les actes valent mieux que les paroles."], ["Un autre proverbe", "Where there's a will, there's a way.", "Quand on veut, on peut."], ["Une expression", "to hit the nail on the head", "mettre le doigt sur le problème"], ["Une autre", "to break the ice", "briser la glace"], ["Pour la patience", "Rome wasn't built in a day.", "Rome ne s'est pas faite en un jour."]],
+'C2-3': [["Le subjonctif après insist", "I insist that he be present.", "J'insiste pour qu'il soit présent."], ["Après it's time", "It's time we left.", "Il est temps que nous partions."], ["L'irréel avec as if", "He talks as if he were the boss.", "Il parle comme s'il était le patron."], ["Avec would rather", "I'd rather you stayed.", "Je préférerais que tu restes."], ["Avec if only", "If only I had known!", "Si seulement j'avais su !"]],
+'C2-4': [["Pour ajouter", "Furthermore, the costs are lower.", "En outre, les coûts sont plus bas."], ["Pour opposer", "Nevertheless, risks remain.", "Néanmoins, des risques demeurent."], ["Pour illustrer", "For instance, in Kindia, sales rose.", "Par exemple, à Kindia, les ventes ont augmenté."], ["Pour reformuler", "In other words, we need more time.", "Autrement dit, il nous faut plus de temps."], ["Pour conclure", "In conclusion, the project is viable.", "En conclusion, le projet est viable."]],
+'C2-5': [["Pour identifier la thèse", "The author argues that education is essential.", "L'auteur soutient que l'éducation est essentielle."], ["Pour évaluer une preuve", "The evidence is rather weak.", "Les preuves sont plutôt faibles."], ["Pour repérer un parti pris", "The article is clearly biased.", "L'article est clairement partial."], ["Pour nuancer", "This claim needs to be qualified.", "Cette affirmation doit être nuancée."], ["Pour lire entre les lignes", "The author implies that the plan failed.", "L'auteur laisse entendre que le plan a échoué."]],
+'C2-6': [["Pour introduire un débat", "This raises a fundamental question.", "Cela soulève une question fondamentale."], ["Pour réfuter", "This argument does not hold water.", "Cet argument ne tient pas debout."], ["Pour concéder", "Granted, the cost is high.", "Certes, le coût est élevé."], ["Pour insister", "It cannot be overstated.", "On ne saurait trop insister là-dessus."], ["Pour conclure un essai", "On balance, the benefits outweigh the drawbacks.", "Tout compte fait, les avantages l'emportent sur les inconvénients."]]
+};
+EL_CONTENU.niveaux.forEach(function(n){ n.lecons.forEach(function(l){ if(A[l.id] && !l.apprendre) l.apprendre = window.AP(A[l.id]); }); });
+})();
+
+/* =====================================================================
+   IMAGES DU VOCABULAIRE (pictogrammes couleur affichés par l'appareil,
+   sans téléchargement). Clés : mot anglais ou français, en minuscules.
+   ===================================================================== */
+(function(){
+var I = {};
+function m(liste, img){ liste.split('|').forEach(function(k){ I[k] = img; }); }
+m('hello|hi|bonjour|salut|greet|saluer', '👋'); m('goodbye|bye|au revoir', '👋'); m('name|nom|my name', '🏷️'); m('friend|ami|amie|best friend', '🤝');
+m('teacher|professeur|enseignant|ustadh|teacher (n)', '🧑🏾‍🏫'); m('student|élève|etudiant|étudiant|apprenant', '🧑🏾‍🎓'); m('doctor|médecin|docteur', '🧑🏾‍⚕️'); m('nurse|infirmier|infirmière', '👩🏾‍⚕️');
+m('engineer|ingénieur', '👷🏾'); m('driver|conducteur|chauffeur', '🧑🏾‍✈️'); m('farmer|agriculteur|paysan', '🧑🏾‍🌾'); m('tailor|tailleur|couturier', '🧵'); m('weaver|tisserand', '🧶');
+m('mother|mère|mum|mom', '👩🏾'); m('father|père|dad', '👨🏾'); m('brother|frère', '👦🏾'); m('sister|sœur|soeur', '👧🏾'); m('family|famille', '👨‍👩‍👧‍👦'); m('baby|bébé', '👶🏾');
+m('son|fils', '👦🏾'); m('daughter|fille', '👧🏾'); m('husband|mari', '👨🏾'); m('wife|femme|épouse', '👩🏾'); m('grandmother|grand-mère', '👵🏾'); m('grandfather|grand-père', '👴🏾'); m('child|children|enfant|enfants', '🧒🏾');
+m('one|un|1', '1️⃣'); m('two|deux|2', '2️⃣'); m('three|trois|3', '3️⃣'); m('four|quatre', '4️⃣'); m('five|cinq', '5️⃣'); m('ten|dix', '🔟'); m('number|numbers|nombre|nombres|numéro', '🔢');
+m('alphabet|letter|lettre|lettres', '🔤'); m('phone|telephone|téléphone|mobile|smartphone', '📱'); m('computer|ordinateur|pc', '💻'); m('laptop|portable', '💻'); m('keyboard|clavier', '⌨️'); m('mouse|souris', '🖱️');
+m('screen|écran|monitor|moniteur (écran)', '🖥️'); m('printer|imprimante', '🖨️'); m('internet|web|réseau|network', '🌐'); m('email|e-mail|courriel|mail', '📧'); m('book|livre', '📘'); m('books|livres', '📚'); m('pen|stylo', '🖊️'); m('pencil|crayon', '✏️');
+m('school|école', '🏫'); m('house|home|maison', '🏠'); m('hospital|hôpital', '🏥'); m('hotel|hôtel', '🏨'); m('bank|banque', '🏦'); m('market|marché', '🛒'); m('shop|store|boutique|magasin', '🏪'); m('mosque|mosquée|masjid', '🕌'); m('church|église', '⛪');
+m('city|town|ville', '🏙️'); m('village', '🏘️'); m('street|rue', '🛣️'); m('road|route', '🛣️'); m('bridge|pont', '🌉'); m('river|fleuve|rivière', '🏞️'); m('mountain|montagne', '⛰️'); m('beach|plage', '🏖️'); m('waterfall|cascade|chute', '🏞️');
+m('car|voiture|automobile|véhicule|vehicle', '🚗'); m('bus|autobus|car (bus)', '🚌'); m('taxi', '🚕'); m('truck|camion|poids lourd', '🚚'); m('motorbike|motorcycle|moto|motocyclette', '🏍️'); m('bicycle|bike|vélo|bicyclette|cycliste', '🚲'); m('plane|avion', '✈️'); m('boat|bateau|ferry|bac', '⛴️');
+m('train', '🚆'); m('ambulance', '🚑'); m('police|policier|agent', '👮🏾'); m('traffic light|feu|feux|feux tricolores', '🚦'); m('stop', '🛑'); m('fuel|carburant|essence|station', '⛽'); m('tyre|tire|pneu|pneus', '🛞'); m('seat belt|ceinture', '🔒');
+m('helmet|casque', '⛑️'); m('key|keys|clé|clés', '🔑'); m('map|carte', '🗺️'); m('pedestrian|piéton|piétons|crossing', '🚶🏾'); m('accident', '💥'); m('rain|pluie|pleuvoir', '🌧️'); m('sun|soleil|sunny', '☀️'); m('night|nuit', '🌙'); m('fog|brouillard', '🌫️');
+m('water|eau', '💧'); m('rice|riz', '🍚'); m('fish|poisson', '🐟'); m('chicken|poulet', '🍗'); m('bread|pain', '🍞'); m('egg|eggs|œuf|oeuf|œufs', '🥚'); m('milk|lait', '🥛'); m('tea|thé', '🍵'); m('coffee|café', '☕'); m('sugar|sucre', '🍬'); m('salt|sel', '🧂');
+m('fruit|fruits', '🍎'); m('apple|pomme', '🍎'); m('banana|banane', '🍌'); m('mango|mangue', '🥭'); m('orange', '🍊'); m('vegetables|légumes|vegetable', '🥦'); m('tomato|tomate', '🍅'); m('food|nourriture|meal|repas', '🍽️'); m('breakfast|petit-déjeuner', '🍳'); m('lunch|déjeuner', '🥗'); m('dinner|dîner', '🍲');
+m('money|argent', '💰'); m('price|prix|cost|coût', '🏷️'); m('cheap|bon marché|moins cher|cheaper', '💲'); m('expensive|cher', '💎'); m('salary|salaire', '💵'); m('time|heure|clock|horloge|o\'clock', '🕒'); m('day|jour', '📅'); m('week|semaine', '🗓️'); m('month|mois', '📆'); m('year|année|an', '📆');
+m('today|aujourd\'hui', '📅'); m('tomorrow|demain', '➡️'); m('yesterday|hier', '⬅️'); m('morning|matin', '🌅'); m('evening|soir', '🌆'); m('weekend|week-end', '🎉'); m('wedding|mariage', '💍'); m('party|fête', '🎉'); m('birthday|anniversaire', '🎂');
+m('work|travail|job|emploi', '💼'); m('office|bureau', '🏢'); m('meeting|réunion', '👥'); m('interview|entretien', '🤝'); m('cv|résumé', '📄'); m('letter (mail)|courrier', '✉️'); m('position|poste', '🪑'); m('skills|compétences', '🛠️'); m('deadline|date limite', '⏰');
+m('head|tête', '🙂'); m('headache|mal de tête', '🤕'); m('eye|œil|yeux', '👁️'); m('ear|oreille', '👂🏾'); m('nose|nez', '👃🏾'); m('mouth|bouche', '👄'); m('tooth|teeth|dent|dents', '🦷'); m('hand|main', '✋🏾'); m('foot|feet|pied|pieds', '🦶🏾'); m('leg|jambe', '🦵🏾');
+m('fever|fièvre', '🤒'); m('cough|toux|tousser', '😷'); m('medicine|médicament', '💊'); m('mosquito|moustique|mosquito net|moustiquaire', '🦟'); m('stomach|ventre|estomac', '🫃🏾'); m('tired|fatigué|fatigue', '😴'); m('sleep|dormir|sommeil', '😴'); m('happy|heureux|content', '😊'); m('sad|triste', '😢');
+m('scared|effrayé|peur', '😨'); m('busy|occupé', '⏳'); m('quiet|calme', '🤫'); m('crowded|bondé', '👥'); m('dangerous|dangereux|danger', '⚠️'); m('big|grand|bigger', '🐘'); m('small|petit', '🐭'); m('hot|chaud', '🔥'); m('cold|froid', '❄️'); m('weather|météo|temps (météo)', '⛅');
+m('cotton|coton', '☁️'); m('cloth|tissu|fabric', '🧵'); m('thread|fil', '🧵'); m('dye|teindre|teinture|indigo', '🎨'); m('weave|tisser|tissage', '🧶'); m('export|exporter', '🚢'); m('produce|produire', '🏭'); m('build|construire', '🏗️'); m('process|procédé', '⚙️');
+m('lottery|loterie', '🎟️'); m('win|gagner', '🏆'); m('decision|décision', '⚖️'); m('opportunity|occasion|chance', '🚪'); m('promise|promesse|promettre', '🤞🏾'); m('plan|projet', '📝'); m('future|avenir', '🔭'); m('save money|économiser', '🐷'); m('become|devenir', '🌱');
+m('rule|règle', '📏'); m('uniform|uniforme', '👔'); m('on time|à l\'heure', '⏱️'); m('smoke|fumer', '🚬'); m('wear|porter', '👕'); m('advice|conseil', '💡'); m('allowed|autorisé', '✅'); m('listen|écouter', '👂🏾'); m('wait|attendre', '⌛'); m('look for|chercher', '🔎');
+m('speak|parler', '🗣️'); m('read|lire|lecture', '📖'); m('write|écrire', '✍🏾'); m('learn|apprendre', '🎓'); m('study|étudier', '📚'); m('question', '❓'); m('answer|réponse', '💬'); m('idea|idée', '💡'); m('travel|voyager|voyage|trip|journey', '🧳'); m('abroad|à l\'étranger', '🌍');
+m('witness|témoin', '👀'); m('escape|s\'échapper', '🏃🏾'); m('regret|regretter', '😔'); m('wish|souhaiter', '🌠'); m('landlord|propriétaire', '🔑'); m('neighbourhood|neighborhood|quartier', '🏘️'); m('founder|fondateur', '🏛️'); m('clue|indice', '🧩'); m('evidence|preuve|preuves', '🔍');
+m('give up|abandonner', '🏳️'); m('find out|découvrir', '🔍'); m('set up|créer', '🚀'); m('slide|diapositive', '🖼️'); m('chart|graphique|graph', '📊'); m('audience|public', '👥'); m('thesis|thèse', '📜'); m('cornerstone|pierre angulaire', '🧱'); m('sustainable|durable', '♻️');
+/* intelligence artificielle et informatique */
+m('ai|ia|intelligence artificielle|artificial intelligence', '🤖'); m('robot', '🤖'); m('data|données|donnée', '🗄️'); m('algorithm|algorithme', '🧮'); m('prompt|consigne', '💬'); m('chatbot|assistant', '💬'); m('neural network|réseau de neurones|neurone', '🧠'); m('brain|cerveau', '🧠');
+m('image|photo|images', '🖼️'); m('video|vidéo', '🎬'); m('voice|voix', '🎙️'); m('translation|traduction', '🌐'); m('security|sécurité', '🛡️'); m('password|mot de passe', '🔐'); m('virus|malware|logiciel malveillant', '🦠'); m('antivirus', '🛡️'); m('backup|sauvegarde', '💾');
+m('cloud|nuage', '☁️'); m('file|fichier', '📄'); m('folder|dossier', '📁'); m('software|logiciel', '💿'); m('hardware|matériel', '🔩'); m('motherboard|carte mère', '🟩'); m('processor|processeur|cpu', '🔲'); m('ram|mémoire vive|memory', '🧩'); m('hard drive|disque dur|ssd|disque', '💽');
+m('power supply|alimentation', '🔌'); m('cable|câble', '🔌'); m('screwdriver|tournevis', '🪛'); m('battery|batterie', '🔋'); m('usb|clé usb', '💾'); m('wifi|wi-fi', '📶'); m('router|routeur|box', '📡'); m('driver (software)|pilote', '⚙️'); m('bios|uefi', '⚙️'); m('windows', '🪟'); m('update|mise à jour', '🔄');
+m('fan|ventilateur', '🌀'); m('dust|poussière', '🌫️'); m('heat|chaleur|surchauffe', '🌡️'); m('repair|réparer|réparation|dépannage', '🔧'); m('tool|outil|outils', '🧰');
+/* AGP-70 : couleurs, vêtements, maison, transports, environnement, arabe (clés françaises) */
+m('red|rouge', '🔴'); m('blue|bleu|bleue', '🔵'); m('green|vert|verte', '🟢'); m('yellow|jaune', '🟡'); m('black|noir|noire', '⚫'); m('white|blanc|blanche', '⚪'); m('colour|color|couleur', '🎨');
+m('shirt|chemise', '👔'); m('t-shirt', '👕'); m('dress|robe|vêtement, robe', '👗'); m('shoes|chaussures', '👞'); m('trousers|pantalon|jeans', '👖'); m('hat|chapeau', '👒'); m('size|taille', '📏'); m('vêtement|clothes', '👚');
+m('kitchen|cuisine', '🍳'); m('bedroom|chambre|chambre, pièce|chambre à coucher', '🛏️'); m('bathroom|salle de bain', '🛁'); m('living room|salon', '🛋️'); m('table', '🪑'); m('chair|chaise', '🪑'); m('bed|lit', '🛏️');
+m('door|porte', '🚪'); m('window|fenêtre', '🪟'); m('garden|jardin', '🌳'); m('réfrigérateur|fridge', '🧊'); m('tree|arbre', '🌳'); m('flat|appartement', '🏢');
+m('ticket|billet', '🎫'); m('aéroport|airport', '🛫'); m('gare|gare, station', '🚉'); m('passeport|passport', '🛂'); m('droite', '➡️'); m('gauche', '⬅️'); m('tout droit', '⬆️');
+m('call|appeler|appeler, appel', '📞'); m('call back|rappeler', '📲'); m('message', '💬'); m('voicemail|messagerie vocale', '📳'); m('signal|réseau, signal', '📶'); m('available|disponible', '🟢');
+m('link|lien', '🔗'); m('download|télécharger', '⬇️'); m('charge|charger (batterie)', '🔋');
+m('environment|environnement', '🌍'); m('climate change|changement climatique', '🌡️'); m('pollution', '🏭'); m('waste|déchets', '🗑️'); m('recycle|recycler', '♻️'); m('drought|sécheresse', '🏜️'); m('flood|inondation', '🌊'); m('deforestation|déforestation', '🪓'); m('solar energy|énergie solaire', '🔆'); m('plastic|plastique', '🧴');
+m('candidate|candidat', '🧑🏾‍💼'); m('strength|point fort', '💪🏾'); m('weakness|point faible', '🩹'); m('experience|expérience', '📈'); m('hire|embaucher', '🤝'); m('reliable|fiable', '✅');
+m('agenda|ordre du jour', '📋'); m('proposal|proposition', '📝'); m('compromise|compromis', '🤝'); m('deal|accord, marché', '🤝'); m('contract|contrat', '📜'); m('minutes|compte rendu de réunion', '🗒️');
+m('headline|gros titre', '📰'); m('newspaper|journal', '📰'); m('journalist|journaliste', '🎤'); m('fake news|fausses informations', '❌'); m('go viral|devenir viral', '📈'); m('fact-check|vérifier les faits', '🔍');
+m('speech|discours', '🎤'); m('stage fright|trac', '😰'); m('persuade|persuader', '🗣️'); m('formal|formel', '🎩');
+m('lune', '🌙'); m('garçon|boy', '👦🏾'); m('fille, girl', '👧🏾'); m('oui|yes', '👍🏾'); m('non|no', '👎🏾'); m('merci|thank you', '🙏🏾'); m('cahier|notebook', '📓'); m('tableau|board', '🧑🏾‍🏫'); m('sac|bag', '🎒');
+m('ciel|sky', '🌌'); m('terre|earth', '🌍'); m('mer|sea', '🌊'); m('fleuve', '🏞️'); m('jour, day|le jour', '☀️'); m('la nuit', '🌙'); m('chameau|camel', '🐪'); m('éléphant|elephant', '🐘'); m('chien|dog', '🐕'); m('chat|cat', '🐈'); m('rose', '🌹');
+m('dattes|dates', '🌴'); m('pommes', '🍎'); m('huile|oil', '🫙'); m('viande|meat', '🥩'); m('oignon|onion', '🧅'); m('lait caillé', '🥛'); m('or|gold', '🪙'); m('loup|wolf', '🐺'); m('feu|fire', '🔥'); m('lumière|light', '💡'); m('paix|peace', '🕊️'); m('invité|guest', '🧑🏾‍🤝‍🧑🏾');
+m('oncle paternel|oncle maternel|uncle', '👨🏾'); m('grand|grande', '🐘'); m('nouveau|new', '✨'); m('ancien|old', '🏺'); m('ouvert|open', '🔓'); m('beau|beautiful', '🌸'); m('pharmacie|pharmacy', '💊'); m('malade|sick', '🤒'); m('dos|back', '🧍🏾'); m('ventre', '🫃🏾'); m('oreille', '👂🏾');
+m('policier', '👮🏾'); m('chauffeur', '🧑🏾‍✈️'); m('commerçant|merchant', '🧑🏾‍💼'); m('entreprise|société', '🏢'); m('restaurant', '🍽️'); m('tisserand', '🧶'); m('tailleur', '🧵'); m('ingénieur', '👷🏾'); m('avenir', '🔭'); m('examen|exam', '📝'); m('rêve|dream', '💭'); m('espoir|hope', '🌅');
+m('avis|opinion', '💬'); m('important', '❗'); m('utile|useful', '🧰'); m('d\'accord', '🤝'); m('science, savoir|savoir', '🎓'); m('société', '👥'); m('enseignement', '🏫');
+m('heure, montre|montre|watch', '⌚'); m('vendredi', '🕌'); m('semaine', '🗓️');
+EL_CONTENU.images = I;
+})();
+
+/* =====================================================================
    CONFIGURATION DU SITE D'ANGLAIS
    Les notes obtenues en ligne sont reportées dans les évaluations du
    module Anglais de l'application (collection enEvaluations), avec
@@ -1123,7 +1577,7 @@ window.EL_CONFIG = {
     var C = window.EL_CONFIG, det = res.details || {}, pid = EL.s.pid, id = 'web_' + pid + '_' + t.l.id;
     var ev = { id: id, personne: pid, date: isoJour(), type: 'Contrôle continu', origine: 'site', lecon: t.l.id,
       obs: 'Site — ' + t.n.id + ' · ' + t.l.titre + ' : ' + res.pct + ' % (meilleur ' + o.meilleur + ' %, ' + o.essais + ' essai' + (o.essais > 1 ? 's' : '') + ')' + (o.valide ? ' — leçon validée' : ''), majLe: Date.now() };
-    var g = C.sur20(det, ['qcm', 'trous']), c = C.sur20(det, ['comp', 'dictee']), r = C.sur20(det, ['oral']);
+    var g = C.sur20(det, ['qcm', 'trous', 'ordre']), c = C.sur20(det, ['comp', 'dictee']), r = C.sur20(det, ['oral']);
     if(g !== undefined) ev.grammaire = g; if(c !== undefined) ev.comprehension = c; if(r !== undefined) ev.oral = r;
     return lire(R('enEvaluations/' + id)).then(function(av){
       if(av && av.ecrit !== undefined) ev.ecrit = av.ecrit;            /* la note d'écrit déjà donnée par le professeur est conservée */
@@ -1162,6 +1616,8 @@ EL_CONTENU.banqueDirect = function(){
   return B;
 };
 
+/* vraies vidéos du cours (YouTube, vérifiées) */
+(function(){ var M = {"A1-1": [{"y": "2JuEB2AKQbc", "t": "Verb TO BE in Present Simple (Beginners English)", "c": "Virtually Fluent"}], "A1-3": [{"y": "T8anieZo4-I", "t": "How to Use HAVE GOT or HAS GOT in English", "c": "Sparkle English"}], "A1-4": [{"y": "kePBvNotYy4", "t": "Talking about daily routines in English (present simple)", "c": "English Panda"}, {"y": "HwLkbtVJ7Tw", "t": "Present Simple and Adverbs of Frequency", "c": "Learn English by Pocket Passport"}], "A1-5": [{"y": "ddSxwu2jBUU", "t": "Much or Many? a lot of and lots of", "c": "Oxford English Now"}], "A1-6": [{"y": "hKLhepR2KY4", "t": "How to... ask for and give directions", "c": "BBC Learning English"}], "A2-2": [{"y": "X6LuWwb9whM", "t": "How to use present tenses - 6 Minute Grammar", "c": "BBC Learning English"}, {"y": "xFsYrTIndhI", "t": "Present Simple and Present Continuous - 6 Minute Grammar", "c": "BBC Learning English"}], "B1-1": [{"y": "8_nhtAwI0dA", "t": "The present perfect with just, already and yet - 6 Minute Grammar", "c": "BBC Learning English"}, {"y": "jwmKjgwlMk8", "t": "Present perfect and past simple - 6 Minute Grammar", "c": "BBC Learning English"}], "A2-1": [{"y": "PgsG98vByiw", "t": "The past simple tense - 6 Minute Grammar", "c": "BBC Learning English"}], "A2-3": [{"y": "oGr7l3q7SMI", "t": "Comparative & Superlative Adjectives - English Grammar Lesson", "c": "English with Lucy"}], "A2-4": [{"y": "jcAX1RtKq3U", "t": "Talking about the future - 6 Minute Grammar", "c": "BBC Learning English"}], "B1-3": [{"y": "8VETylIxyhw", "t": "The first conditional - 6 Minute Grammar", "c": "BBC Learning English"}, {"y": "3OuqzHxlrHc", "t": "The second conditional - 6 Minute Grammar", "c": "BBC Learning English"}], "B1-4": [{"y": "nI5zaB6QL-o", "t": "Present and past passives - 6 Minute Grammar", "c": "BBC Learning English"}], "B1-5": [{"y": "nec6ozGJli0", "t": "Can you use REPORTED SPEECH? Grammar Lesson + Examples", "c": "mmmEnglish"}], "B2-1": [{"y": "vyvGJrB7WNM", "t": "The past perfect tense - 6 Minute Grammar", "c": "BBC Learning English"}, {"y": "3mi5OI23A6w", "t": "6 Minute Grammar: How to use narrative tenses", "c": "BBC Learning English"}], "B2-2": [{"y": "P4_kqBsj2sE", "t": "How to use the third conditional - 6 Minute Grammar", "c": "BBC Learning English"}], "B2-3": [{"y": "1iC_rULeuZc", "t": "Defining relative clauses - 6 Minute Grammar", "c": "BBC Learning English"}], "B2-4": [{"y": "ZXN3wROCpfs", "t": "May, might and could - 6 Minute Grammar", "c": "BBC Learning English"}], "A1-2": [{"y": "01divsyCzhs", "t": "Beginners' English Lesson 1: Greetings, Pronouns, Spelling Alphabet, Numbers", "c": "High Flyer English"}], "A2-5": [{"y": "HUXXgVElADg", "t": "Have to and must - 6 Minute Grammar", "c": "BBC Learning English"}], "B1-2": [{"y": "uTB5I8V9Eog", "t": "Past simple and past continuous - 6 Minute Grammar", "c": "BBC Learning English"}], "B2-5": [{"y": "Gqu-bgwML00", "t": "How to use phrasals - 6 Minute Grammar", "c": "BBC Learning English"}], "B1-6": [{"y": "Qhz9dz9lle8", "t": "Job Interview Tips 1 - You're Hired", "c": "British Council"}], "C1-1": [{"y": "V_H766_6Wzk", "t": "Advanced English Grammar: negative inversion + cleft sentences + relative clauses", "c": "The Online English Teacher - Anisa"}, {"y": "bM9EhjZAwVQ", "t": "Ultimate Inversion: 7 Ways to use Inversion in English", "c": "JeN's Jyugyou"}], "C1-2": [{"y": "-4SIoPR7Z9A", "t": "CLEFT sentences - how to use EMPHASIS in English", "c": "Monica Redondo Arias"}], "C2-3": [{"y": "OUwkVFgaL5E", "t": "The Subjunctive in English - Complete Advanced English Grammar Lesson", "c": "English with Lucy"}], "C1-6": [{"y": "T0fk1tYT4r4", "t": "Presenting in English - How to give a successful presentation", "c": "Learn Authentic English"}], "A2-6": [{"y": "IoSLM2s3i0Q", "t": "The Vocabulary Show: At the doctor's - 26 English words and phrases", "c": "BBC Learning English"}], "B2-6": [{"y": "BECe_ok1RI8", "t": "How to use linking words in English - BBC English Masterclass", "c": "BBC Learning English"}], "C1-5": [{"y": "L0xqn-NIuWQ", "t": "Regular English vs idioms", "c": "BBC Learning English"}], "C2-2": [{"y": "cYw3GYrJWKk", "t": "PROVERBS to boost your English fluency", "c": "Arnel's Everyday English"}], "C2-4": [{"y": "BECe_ok1RI8", "t": "How to use linking words in English - BBC English Masterclass", "c": "BBC Learning English"}], "C2-6": [{"y": "T0fk1tYT4r4", "t": "Presenting in English - How to give a successful presentation", "c": "Learn Authentic English"}], "AE1-1": [{"y": "7ppejOB8JWg", "t": "Code de la route : comment reconnaître et comprendre les panneaux de signalisation ?", "c": "BENIN TV"}], "AE1-2": [{"y": "oyk7jpJWA6I", "t": "Les panneaux de signalisation (1/2) - Code de la route", "c": "La Navette"}], "AE1-3": [{"y": "6RcxC9GB0Ms", "t": "Cours de Code de la route : la signalisation", "c": "JeVeuxMonPermis.fr"}], "AE1-4": [{"y": "6RcxC9GB0Ms", "t": "Cours de Code de la route : la signalisation (feux, balises)", "c": "JeVeuxMonPermis.fr"}], "AE2-1": [{"y": "FPWCaifGddc", "t": "Cours Code - Permis de Conduire : la priorité à droite", "c": "Codes Rousseau"}, {"y": "05ubXWDZeLE", "t": "Priorité à droite et ronds-points - Conduite commentée", "c": "Roadtopermis"}, {"y": "yp2c8RAhh8I", "t": "Code de la route Leçon 1 - Priorité de passage", "c": "Mr Code de la route"}], "AE2-3": [{"y": "jPZlckizEa0", "t": "Code de la route Leçon 4 - Les distances de sécurité et d'arrêt", "c": "Mr Code de la route"}], "AE2-4": [{"y": "dSPuTA6iCP0", "t": "Comment réussir son créneau - Permis de conduire", "c": "La Navette"}], "AE3-4": [{"y": "XAq3GplLnE0", "t": "Cours de code : les indispensables en matière de premiers secours", "c": "digiSchool Code"}, {"y": "P5sWBxF6Ws4", "t": "Protéger, alerter, secourir en cas d'accident", "c": "Groupama"}], "AE3-2": [{"y": "3YEtiABilY4", "t": "10 conseils pour conduire la nuit et par temps de pluie", "c": "L'AS de la route"}, {"y": "xNmxSRRZ22g", "t": "Comment conduire sous la pluie ? La route en question", "c": "MMA assurances"}], "AE3-3": [{"y": "_zhlekOm9ZE", "t": "Comment éviter l'aquaplaning ? (pneus en bon état)", "c": "MMA assurances"}], "AR1-1": [{"y": "O4_Pse4pWaw", "t": "L'alphabet arabe - Apprendre à lire l'arabe", "c": "Apprendre l'arabe Facilement"}, {"y": "Bp00x5wlSnE", "t": "Apprendre l'alphabet arabe facilement : 28 lettres + 4 voyelles brèves", "c": "Almodaris"}], "AR1-2": [{"y": "aeBwrE8JEZk", "t": "Alphabet arabe - présentation complète", "c": "TALAMIZE"}], "AR1-3": [{"y": "yp543-P-AMk", "t": "Apprendre à lire l'arabe facilement (voyelles, soukoun, chadda)", "c": "Apprendre l'arabe Facilement"}], "AR2-1": [{"y": "em3Y9e1DA-U", "t": "Saluer et se présenter en arabe (Al-Arabiya Bayna Yadayk)", "c": "Arabic Immersion"}], "AR2-2": [{"y": "Z-DemmZZp9Q", "t": "Présenter sa famille en arabe (Al-Arabiya Bayna Yadayk)", "c": "Arabic Immersion"}, {"y": "rrFWwyvuyG4", "t": "Family - Top Arabic Vocabulary Course for Beginners", "c": "Learn Modern Standard Arabic"}], "IA1-1": [{"y": "yQLmgw3rClM", "t": "C'est quoi l'intelligence artificielle ? Découvrir #1", "c": "Inria - Médiation Scientifique"}], "IA1-2": [{"y": "81ITEaCaSmU", "t": "Comprendre l'IA et l'IA générative : vocabulaire essentiel", "c": "ECTMT"}], "IA2-1": [{"y": "SfsUO8YmoHc", "t": "Intelligence artificielle, Machine learning et Data Science pour les débutants", "c": "Ekué"}], "IA2-2": [{"y": "y5q2hceA6NI", "t": "Un réseau de neurones artificiels - 2 minutes d'IA", "c": "Sorbonne Université"}], "IA2-3": [{"y": "730MjF-70b4", "t": "7 min pour savoir comment fonctionne ChatGPT", "c": "Frandroid"}], "IA1-3": [{"y": "hNR4uLaUXdw", "t": "Comment rédiger un prompt efficace pour les IA génératives", "c": "Magazine Archimag"}, {"y": "SOIQCTjk5Dk", "t": "Comment prompter en intelligence artificielle : les bases du prompt engineering", "c": "Digi Atlas"}], "IA3-1": [{"y": "HFOF5JrgdJM", "t": "Comment prompter sans se faire biaiser (biais de l'IA)", "c": "Connected Mate"}], "MI1-1": [{"y": "8igh9HZPUx4", "t": "Leçon 1 : Initiation à l'informatique - Hardware (composants)", "c": "InfoDePlus"}, {"y": "cx3ODq75lt4", "t": "PC : les principaux composants - Cours maintenance informatique", "c": "Saïd Sanogo"}], "MI1-2": [{"y": "xrTqPEyx7EU", "t": "Comment monter son PC - Partie 1 - Choix du matériel", "c": "Ordirepar"}], "MI2-1": [{"y": "Ykz0_xeCcFA", "t": "Les bases du dépannage informatique (ordinateur portable)", "c": "LNe_learning"}], "MI1-3": [{"y": "_3m9emZlbzY", "t": "Comment installer Windows 11 avec une clé USB", "c": "En root"}, {"y": "jbnHZKHBLOg", "t": "Installer et configurer Windows 11 comme un pro (clé USB bootable)", "c": "GUILLAUME"}], "A1-8": [{"y": "8fJ1u03kvy0", "t": "There Is and There Are (Beginner English Grammar)", "c": "Virtually Fluent"}], "A2-7": [{"y": "rmBp-81qUD0", "t": "Vehicles and transport in English", "c": "English Activities"}], "B1-7": [{"y": "6F5WwPKY8G4", "t": "Business English - Telephone calls", "c": "Crown Academy of English"}], "B2-8": [{"y": "nhTcuUvLGOE", "t": "English Job Interview Tips and Tricks", "c": "Oxford Online English"}], "AE2-2": [{"y": "betdLa_gWEs", "t": "Code de la Route - Le dépassement", "c": "digiSchool Orientation"}, {"y": "8JGNgVfg2IY", "t": "Code de la Route - Le croisement", "c": "digiSchool Orientation"}], "AE3-1": [{"y": "zYDLKrGDQ9I", "t": "Code de la Route - Les risques d'accident : fatigue et somnolence", "c": "digiSchool Orientation"}, {"y": "hfo1ypOFjnA", "t": "L'alcool & médicaments - Code de la route", "c": "La Navette"}], "MI4-1": [{"y": "E6-0h4-9s5M", "t": "Le réseau informatique pour débutant (adresses IP, DHCP, Wi-Fi, ipconfig, ping)", "c": "PlaisirArduino"}], "IA4-2": [{"y": "Aarjj7HZon4", "t": "Le vrai-faux à l'ère de la désinformation et de l'IA", "c": "Université de Genève (UNIGE)"}, {"y": "YFgdYoLbj7w", "t": "Deepfake : comment le reconnaître quand l'œil ne suffit plus ?", "c": "Jean-Jacques RICHARD"}], "AR2-3": [{"y": "3d7Mw9eeqfU", "t": "Les nombres de 1 à 10 en arabe pour débutants", "c": "Apprendre l'arabe Facilement"}], "AR1-5": [{"y": "zvMuuoK4BVE", "t": "Tout sur les lettres lunaires et les lettres solaires en arabe (1/2)", "c": "Apprendre l'arabe - L'arabe Facile"}], "AR3-4": [{"y": "s9YNGf0d_aQ", "t": "J'apprends à conjuguer au passé en arabe", "c": "Abdelkader Krim"}], "MI2-2": [{"y": "4OWA0rnudHo", "t": "Cours informatique : à quoi sert le BIOS sur PC ?", "c": "IT HELP"}], "MI3-3": [{"y": "UfN5nR3biXc", "t": "Qu'est-ce qu'un virus informatique et comment il fonctionne ?", "c": "Comprendre en quelques minutes"}], "MI3-2": [{"y": "swXGjOFxTGs", "t": "Changer la pâte thermique (tutoriel)", "c": "Materiel.net"}], "AR2-5": [{"y": "wuphwgNLXhk", "t": "Les couleurs en arabe littéraire", "c": "Le Téléphone Arabe - Cours d'arabe littéraire"}], "AR3-3": [{"y": "TUrQdGoqQm0", "t": "Les jours de la semaine en arabe littéraire", "c": "Le Téléphone Arabe - Cours d'arabe littéraire"}], "IA4-1": [{"y": "JIKpr9r1ZM0", "t": "IA et protection des données personnelles", "c": "The Programmatic Society"}]}; (window.EL_CONTENU.niveaux || []).forEach(function(n){ n.lecons.forEach(function(l){ if(M[l.id] && !(l.videos && l.videos.length)) l.videos = M[l.id]; }); }); })();
 function sha256(ascii){
   function rr(v, a){ return (v >>> a) | (v << (32 - a)); }
   var maxWord = Math.pow(2, 32), i, j, res = '', words = [], bits = ascii.length * 8, hash = [], k = [], n = 0, comp = {};
@@ -1212,7 +1668,7 @@ function nb(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
 function pad2(n){ return String(n).padStart(2, '0'); }
 function isoJour(d){ d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function frDate(t){ if(!t) return ''; var d = new Date(t); return isNaN(d) ? '' : pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear(); }
-function norm(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function norm(s){ return String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').normalize('NFD').replace(/[\u0300-\u036f\u0653-\u0655]/g, '').replace(/[’`]/g, "'").replace(/[^a-z0-9'\u0621-\u064A ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
 function utf8(s){ try{ return unescape(encodeURIComponent(String(s))); }catch(e){ return String(s); } }
 function empreinte(ident, mdp){ return sha256(utf8('AGP-EL|' + ident + '|' + mdp)); }
 function cleId(s){ return String(s || '').toUpperCase().replace(/\s+/g, '').replace(/[.#$\[\]\/]/g, '-'); }
@@ -1249,27 +1705,94 @@ function voixPour(lang){
 }
 function duree(t){ return Math.max(1200, String(t || '').split(/\s+/).length * 420); }
 function morceaux(t){ return String(t || '').match(/[^.!?;:]+[.!?;:]?/g) || [String(t || '')]; }
+/* ---- lecture à voix haute : nettoyage et changement de voix selon la langue de chaque passage ----
+   Cause des « erreurs de lecture » : une phrase d'explication en français qui contient de l'anglais
+   (ou de l'arabe) était lue entièrement par la voix française, et les symboles phonétiques /…/ étaient
+   lus lettre par lettre. Chaque passage est maintenant lu par la voix de sa langue, sans les symboles. */
+var MOTS_EN = {}, MOTS_FR = {};
+('the is are am was were be been being have has had do does did i you he she it we they me him us them my your his her its our their mine yours this that these those what where when who whom whose why how which '
+ + 'hello hi good morning afternoon evening night bye goodbye yes no not and but with from to of for at by about after before into over under up down out off can could will would should must may might shall '
+ + 'there here very much many some any all every each one two three four five six seven eight nine ten eleven twelve first second third name names friend friends family mother father brother sister son daughter '
+ + 'house home school work job day today yesterday tomorrow week year years time people man woman men women child children boy girl go goes went gone come comes came get gets got make makes made take takes took '
+ + 'see sees saw seen know knows knew known think thinks thought want wants like likes love need needs help please thank thanks sorry excuse nice meet new old big small long little just already yet ever never always '
+ + 'usually often sometimes again also too because if then than so now still only well really okay present past perfect continuous future simple tense tenses verb verbs word words sentence listen repeat read write speak '
+ + 'say said tell told ask asked answer look looks looking watch eat drink sleep live lives lived play plays played study studies teacher student students class lesson morning street market shop money car bus taxi '
+ + 'water food rice fish chicken tea coffee book books phone city town country world way thing things man too where are you from yes i am fine thanks own dear sir madam mister mrs mr ms miss going gonna let lets let\'s '
+ + 'must mustn\'t should shouldn\'t would wouldn\'t could couldn\'t don\'t doesn\'t didn\'t isn\'t aren\'t wasn\'t weren\'t haven\'t hasn\'t won\'t can\'t i\'m you\'re he\'s she\'s it\'s we\'re they\'re i\'ve i\'ll i\'d '
+ + 'what\'s that\'s there\'s who\'s where\'s how\'s best better worse worst more most less least other another same different right wrong next last open close start stop wait walk run drive buy sell pay cost price '
+ + 'nurse doctor hospital health weather rain sun hot cold warm happy sad tired busy free ready late early fast slow easy hard difficult beautiful great nice clean dirty cheap expensive near far left right straight').split(' ').forEach(function(w){ if(w) MOTS_EN[w] = 1; });
+('le la les l un une des du de d et est sont être avoir pour avec dans sur sous par que qu qui quoi ne n pas plus ou au aux ce c cet cette ces son sa ses mon ma mes ton ta tes notre nos votre vos leur leurs nous vous '
+ + 'ils elle elles il je j tu se s y en mais donc car si quand comme très aussi bien faire fait font dire dit peut peuvent doit doivent verbe verbes phrase phrases mot mots exemple exemples question questions leçon '
+ + 'utiliser utilise utilisez sert signifie veut toujours jamais souvent chaque tout tous toute toutes autre autres même mêmes entre après avant depuis pendant sans vers chez ici là voici voilà ainsi alors puis encore '
+ + 'déjà oui non merci bonjour salut écoutez répétez lisez écrivez parlez choisissez complétez forme formes temps présent passé futur action actions personne personnes sujet base négatif négative question réponse '
+ + 'on dit attention règle règles comment pourquoi combien quel quelle quels quelles avec lorsque parce afin dont où cela ceci celui celle ceux celles moins trop assez beaucoup peu rien quelque quelques '
+ + 'jour jours semaine mois année an ans heure heures matin soir nuit midi minute minutes demain hier aujourd maintenant toujours voiture route conducteur panneau vitesse feu feux piéton piétons').split(' ').forEach(function(w){ if(w) MOTS_FR[w] = 1; });
+function nettoyerOral(t){
+  return String(t || '')
+    .replace(/\/(?=[^\/\n]*[əɪʊæʌɒɔɜːˈˌθðʃʒŋɑɛɡɹ])[^\/\n]{1,48}\//g, ' ')          /* transcriptions API /…/ */
+    .replace(/\/[a-z]{1,3}\//g, ' ')
+    .replace(/\s\/\s/g, ', ')                                                       /* « I / you / we » */
+    .replace(/[→⇒←↔•▸▶►✓✔✗✖☐☑]/g, ', ')
+    .replace(/_{2,}/g, ' … ').replace(/[«»“”"*]/g, ' ').replace(/\(\s*\)/g, ' ')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+function langueMot(tok){
+  if(/[؀-ۿ]/.test(tok)) return 'ar';
+  var w = tok.toLowerCase().replace(/[’`]/g, "'").replace(/^[^a-zà-ÿœæ']+|[^a-zà-ÿœæ']+$/g, '');
+  if(!w) return null;
+  if(/[éèêëàâîïôûùüçœ]/.test(w)) return 'fr';
+  if(MOTS_FR[w] || MOTS_FR[w.split("'")[0]]) return 'fr';
+  if(MOTS_EN[w] || /^[a-z]+('s|'re|'ve|'ll|'m|'d|n't)$/.test(w) || /^[a-z]{3,}ing$/.test(w)) return 'en';
+  return null;
+}
+/* découpe un texte en passages { t, lang } lus chacun avec la bonne voix */
+function passages(texte, lang){
+  var t = nettoyerOral(texte); if(!t) return [];
+  var nar = CFG.langueNarration || 'fr-FR', cible = CFG.langueTTS || 'en-GB', arabe = CFG.langueArabe || 'ar-SA';
+  var base = String(lang || cible).slice(0, 2).toLowerCase();
+  var mixte = base === String(nar).slice(0, 2) && String(cible).slice(0, 2) !== base;
+  if(!mixte && !(/[؀-ۿ]/.test(t) && base !== 'ar')) return [{ t: t, lang: lang || cible }];
+  var toks = t.split(' '), cl = toks.map(langueMot), code = { fr: nar, en: String(cible).slice(0, 2) === 'en' ? cible : 'en-GB', ar: arabe };
+  if(!mixte) cl = cl.map(function(c){ return c === 'ar' ? 'ar' : null; });
+  var res = cl.map(function(c, i){
+    if(c) return c;
+    var a = null, b = null, j;
+    for(j = i - 1; j >= 0 && !a; j--){ a = cl[j]; if(/[.!?;:]$/.test(toks[j])) break; }
+    for(j = i + 1; j < cl.length && !b; j++){ b = cl[j]; if(/[.!?;:]$/.test(toks[j - 1])) break; }
+    if(a && (a === b || !b)) return a;
+    if(b && !a) return b;
+    return base;
+  });
+  var out = [];
+  toks.forEach(function(w, i){ var l = res[i] === base ? (lang || nar) : (code[res[i]] || lang); var d = out[out.length - 1]; if(d && d.lang === l) d.t += ' ' + w; else out.push({ t: w, lang: l }); });
+  return out.filter(function(x){ return /[A-Za-zÀ-ÿ؀-ۿ0-9]/.test(x.t); });
+}
 var jeton = 0;
 function parler(texte, lang, vitesse){
   lang = lang || CFG.langueTTS || 'en-GB';
   return new Promise(function(fin){
-    if(!texte){ fin(); return; }
+    var segs = passages(texte, lang);
+    if(!segs.length){ fin(); return; }
     var mon = ++jeton;
-    if(!window.speechSynthesis || !window.SpeechSynthesisUtterance){ setTimeout(fin, duree(texte)); return; }
-    var parts = morceaux(texte), i = 0, fini = false;
+    var tout = segs.map(function(x){ return x.t; }).join(' ');
+    if(!window.speechSynthesis || !window.SpeechSynthesisUtterance){ setTimeout(fin, duree(tout)); return; }
+    var parts = []; segs.forEach(function(sg){ morceaux(sg.t).forEach(function(m){ if(m.trim()) parts.push({ t: m.trim(), lang: sg.lang }); }); });
+    var i = 0, fini = false;
     function termine(){ if(!fini){ fini = true; fin(); } }
-    var garde = setTimeout(termine, duree(texte) + 6000);
+    var garde = setTimeout(termine, duree(tout) * 1.6 + 6000);
     function suivant(){
       if(mon !== jeton){ clearTimeout(garde); termine(); return; }
       if(i >= parts.length){ clearTimeout(garde); termine(); return; }
-      var u = new SpeechSynthesisUtterance(parts[i++].trim());
-      u.lang = lang; var v = voixPour(lang); if(v) u.voice = v;
+      var p = parts[i++], u = new SpeechSynthesisUtterance(p.t);
+      u.lang = p.lang; var v = voixPour(p.lang); if(v) u.voice = v;
       u.rate = vitesse || EL.vitesse; u.onend = suivant; u.onerror = suivant;
       try{ speechSynthesis.speak(u); }catch(e){ suivant(); }
     }
     suivant();
   });
 }
+EL.passages = passages; EL.nettoyerOral = nettoyerOral;
 function silence(){ jeton++; try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} }
 function micro(lang){
   return new Promise(function(ok, ko){
@@ -1363,7 +1886,8 @@ function ouvrir(){
   /* compte désactivé ou mot de passe réinitialisé par le centre : la session ouverte est fermée */
   suivre(R((EL.s.role === 'prof' ? 'elProfs' : 'elComptes') + '/' + EL.s.ident), function(v){
     if(!EL.s) return;
-    if(!v || v.actif === false || v.prog !== CFG.prog || (EL.s.h && v.hash !== EL.s.h)){ toast('Votre accès a été modifié par le centre : reconnectez-vous.', 5000); EL.deconnecter(); }
+    if(!v || v.actif === false || v.prog !== CFG.prog || (EL.s.h && v.hash !== EL.s.h)){ toast('Votre accès a été modifié par le centre : reconnectez-vous.', 5000); EL.deconnecter(); return; }
+    if(EL.photo !== (v.photo || '')){ EL.photo = v.photo || ''; EL.photoMini = v.photoMini || ''; var a = document.querySelector('.hdr .who .av'); if(a) a.innerHTML = EL.photo ? '<img src="' + EL.photo + '" alt="">' : esc((EL.s.nom || '?').charAt(0).toUpperCase()); }
   });
   suivre(R('elVideos/' + CFG.prog), function(v){ EL.videos = v || {}; });
   if(EL.s.role === 'prof'){ EL.routes(); return; }
@@ -1387,9 +1911,28 @@ function entete(){
   return '<div class="hdr"><div class="hdr-in">' + (c.logo ? '<img class="logo" src="' + esc(c.logo) + '" alt="">' : '')
     + '<div><div class="t1">' + esc(CFG.emoji || '') + ' ' + esc(CFG.titre || '') + '</div><div class="t2">' + esc(c.centreNom || c.nom || '') + '</div></div><div class="sp"></div>'
     + '<button class="hbtn" onclick="location.hash=\'#/' + (s.role === 'prof' ? 'prof' : 'accueil') + '\'">🏠</button>'
-    + '<div class="who"><div class="av">' + esc((nom || '?').charAt(0).toUpperCase()) + '</div><div style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nom) + '<div style="font-size:11px;opacity:.8">' + (s.role === 'prof' ? esc(CFG.motProf || 'Professeur') : esc(s.ident || '')) + '</div></div></div>'
+    + '<div class="who" onclick="EL.maPhoto()" title="Changer ma photo" style="cursor:pointer"><div class="av">' + (EL.photo ? '<img src="' + EL.photo + '" alt="">' : esc((nom || '?').charAt(0).toUpperCase())) + '</div><div style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nom) + '<div style="font-size:11px;opacity:.8">' + (s.role === 'prof' ? esc(CFG.motProf || 'Professeur') : esc(s.ident || '')) + '</div></div></div>'
     + '<button class="hbtn" onclick="EL.deconnecter()">Sortir</button></div></div>';
 }
+/* photo de l'élève / du professeur : réduite sur l'appareil (aucune image lourde dans la base) */
+function reduireImage(fichier, cote, qualite){
+  return new Promise(function(ok, ko){
+    var r = new FileReader(); r.onerror = ko;
+    r.onload = function(){ var im = new Image(); im.onerror = ko; im.onload = function(){
+      var k = Math.min(1, cote / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', qualite || 0.82)); }; im.src = r.result; };
+    r.readAsDataURL(fichier);
+  });
+}
+EL.reduireImage = reduireImage;
+EL.maPhoto = function(){
+  var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.capture = 'user';
+  i.onchange = function(){ var f = i.files && i.files[0]; if(!f) return;
+    Promise.all([reduireImage(f, 240, 0.82), reduireImage(f, 72, 0.75)]).then(function(r){
+      return maj(R((EL.s.role === 'prof' ? 'elProfs' : 'elComptes') + '/' + EL.s.ident), { photo: r[0], photoMini: r[1], photoLe: Date.now() });
+    }).then(function(){ toast('Photo enregistrée ✓'); }, function(){ toast('Photo non enregistrée (format ou connexion).'); }); };
+  i.click();
+};
 EL.page = function(h){ silence(); document.body.innerHTML = entete() + '<div class="wrap">' + h + '</div><div class="foot">' + esc((EL.centre || {}).centreNom || (EL.centre || {}).nom || '') + ' — espace de formation en ligne</div>'; window.scrollTo(0, 0); };
 
 /* ---------------- routes ---------------- */
@@ -1402,6 +1945,7 @@ EL.routes = function(){
     if(h[0] === 'prof-eleve') return EL.vueProfEleve(h[1]);
     if(h[0] === 'prof-direct') return EL.vueDirect(true, h[1] || '');
     if(h[0] === 'prof-videos') return EL.vueVideos();
+    if(h[0] === 'prof-paie') return EL.vuePaie();
     if(h[0] === 'lecon') return EL.vueLecon(h[1], h[2] || 'video');
     if(h[0] === 'phonetique') return EL.vuePhonetique();
     return EL.vueProf();
@@ -1488,7 +2032,7 @@ EL.vueAccueil = function(){
     + '<div class="mut">' + (dem && dem.statut === 'en attente' ? 'Réussi — en attente de la validation de votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '.' : toutes ? (n.lecons.length ? 'Toutes les leçons sont validées : vous' : 'Vous') + ' pouvez passer le test (' + ((n.test && n.test.nb) || 20) + ' questions' + (n.test && n.test.secondes ? ', ' + n.test.secondes + ' s par question' : '') + ', ' + ((n.test && n.test.seuil) || CFG.seuilTest || 70) + ' % pour réussir).' : 'Validez d\'abord toutes les leçons du niveau (' + (CFG.seuilLecon || 70) + ' % minimum à chacune).') + '</div></div>'
     + '<button class="btn ' + (verrou ? 'sec' : 'ok') + '" ' + (verrou ? 'disabled' : 'onclick="location.hash=\'#/test/' + i + '\'"') + '>Passer le test</button></div>';
   h += '<div class="grid g3" style="margin-top:14px">'
-    + (EL.C.phonetique ? '<div class="card unit" onclick="location.hash=\'#/phonetique\'"><div style="font-size:30px">🗣️</div><div class="tt">Phonétique</div><div class="mut">Les 44 sons de l\'anglais, l\'accent et l\'intonation, avec la voix et le micro.</div></div>' : '')
+    + (EL.C.phonetique ? '<div class="card unit" onclick="location.hash=\'#/phonetique\'"><div style="font-size:30px">' + (EL.C.phonetique.sansBarres ? '🔤' : '🗣️') + '</div><div class="tt">' + esc(EL.C.phonetique.carteTitre || 'Phonétique') + '</div><div class="mut">' + esc(EL.C.phonetique.carteDesc || 'Les 44 sons de l\'anglais, l\'accent et l\'intonation, avec la voix et le micro.') + '</div></div>' : '')
     + '<div class="card unit" onclick="location.hash=\'#/direct\'"><div style="font-size:30px">🔴</div><div class="tt">Classe en direct</div><div class="mut" id="el_direct_txt">Rejoignez votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + ' quand la séance est ouverte.</div></div>'
     + '<div class="card unit" onclick="location.hash=\'#/notes\'"><div style="font-size:30px">📊</div><div class="tt">Mes notes</div><div class="mut">Toutes vos notes, vos tests et vos corrections.</div></div></div>';
   var autres = EL.C.niveaux.map(function(x, k){ return { x: x, k: k }; }).filter(function(o){ return o.k !== i; });
@@ -1511,10 +2055,12 @@ EL.voirNiveau = function(k){
 };
 
 /* ---------------- leçon ---------------- */
-var ETAPES = { video: '🎬 Leçon vidéo', vocab: '📚 Vocabulaire', grammaire: '📐 Grammaire', dialogue: '💬 Dialogue', lecture: '📖 Lecture', fiche: '📌 Points clés', exercices: '✅ Exercices notés', ecriture: '✍️ Expression écrite' };
+var ETAPES = { video: '🎬 Vidéo du cours', vocab: '📚 Vocabulaire', grammaire: '📐 Grammaire', dialogue: '💬 Dialogue', repetition: '🔁 Répétition guidée', lecture: '📖 Lecture', fiche: '📌 Points clés', exercices: '✅ Exercices notés', ecriture: '✍️ Expression écrite' };
+/* libellés propres à un programme (ex. « Notions clés » au lieu de « Grammaire » pour l'IA et la maintenance) */
+Object.keys(CFG.etapes || {}).forEach(function(k){ ETAPES[k] = CFG.etapes[k]; });
 function etapes(l){
   var e = ['video'];
-  if(l.vocabulaire) e.push('vocab'); if(l.grammaire) e.push('grammaire'); if(l.dialogue) e.push('dialogue'); if(l.lecture) e.push('lecture'); if(l.points) e.push('fiche');
+  if(l.vocabulaire) e.push('vocab'); if(l.grammaire) e.push('grammaire'); if(l.dialogue) e.push('dialogue'); e.push('repetition'); if(l.lecture) e.push('lecture'); if(l.points) e.push('fiche');
   e.push('exercices'); if(l.ecriture) e.push('ecriture');
   return e;
 }
@@ -1533,8 +2079,27 @@ EL.vueLecon = function(lid, etape){
     + (idx < E.length - 1 ? '<button class="btn" onclick="location.hash=\'#/lecon/' + esc(lid) + '/' + E[idx + 1] + '\'">' + ETAPES[E[idx + 1]] + ' →</button>' : '') + '</div>';
   EL.page(h);
   var z = $('el_etape');
-  ({ video: etVideo, vocab: etVocab, grammaire: etGrammaire, dialogue: etDialogue, lecture: etLecture, fiche: etFiche, exercices: etExercices, ecriture: etEcriture })[etape](z, l, t, e);
+  ({ video: etVideo, vocab: etVocab, grammaire: etGrammaire, dialogue: etDialogue, repetition: etRepetition, lecture: etLecture, fiche: etFiche, exercices: etExercices, ecriture: etEcriture })[etape](z, l, t, e);
 };
+/* avatars des personnages (dessins emoji, couleur de peau variée) et images du vocabulaire */
+var AVAS = ['👩🏾', '👨🏾', '👩🏿', '👨🏿', '🧕🏾', '👨🏾‍🦱', '👩🏽', '👨🏽'];
+function avatar(qui, cote){
+  var q = String(qui || '').toLowerCase();
+  if(/prof|teacher|moniteur|formateur|maître|ustadh|أستاذ|معلم/.test(q)) return '🧑🏾‍🏫';
+  if(/élève|eleve|student|apprenant|candidat|طالب|تلميذ/.test(q)) return '🧑🏾‍🎓';
+  if(/doctor|docteur|médecin|nurse/.test(q)) return '🧑🏾‍⚕️';
+  if(/agent|police|officer/.test(q)) return '👮🏾';
+  var h = 0; for(var i = 0; i < q.length; i++) h = (h * 31 + q.charCodeAt(i)) % 997;
+  return AVAS[(h + (cote ? 1 : 0)) % AVAS.length];
+}
+EL.avatar = avatar;
+function imageDe(v){
+  if(!v) return ''; if(v.img) return v.img;
+  if(!EL.C.imagesN){ var src = EL.C.images || {}, o = {}; Object.keys(src).forEach(function(k){ o[norm(k)] = src[k]; }); EL.C.imagesN = o; }
+  var I = EL.C.imagesN, k1 = norm(v.en || ''), k2 = norm(v.fr || '');
+  return I[k1] || I[k1.split(' ').pop()] || I[k2] || (k2.length <= 30 ? I[k2.split(/[ ,(]/)[0]] : '') || '';   /* pas de devinette sur une définition longue */
+}
+EL.imageDe = imageDe;
 function enc(t){ return encodeURIComponent(String(t || '')).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29'); }
 EL.enc = enc;
 function bSon(texte, lang, titre){ return '<button class="snd" title="' + esc(titre || 'Écouter') + '" onclick="event.stopPropagation();EL.voix.parler(decodeURIComponent(\'' + enc(texte) + '\'),\'' + (lang || CFG.langueTTS) + '\')">🔊</button>'; }
@@ -1549,19 +2114,47 @@ EL.repeter = function(btn, cible){
   }, function(err){ z.textContent = err === 'absent' ? 'Micro non disponible sur ce navigateur.' : 'Rien entendu. Réessayez près du micro.'; });
 };
 
-/* étape vidéo : leçon animée + vidéos du professeur */
+/* étape vidéo : vraies vidéos du cours (YouTube), leçon animée commentée, vidéos du professeur */
 function etVideo(z, l, t){
-  var vids = videosDe(l.id);
-  z.innerHTML = '<div id="el_stage"></div>' + (vids.length ? '<div class="h2" style="margin-top:16px">📺 Vidéos de votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div class="grid g2">' + vids.map(function(v){ return '<div class="card"><div style="font-weight:800;margin-bottom:8px">' + esc(v.titre || 'Vidéo') + '</div>' + lecteurVideo(v.url) + '</div>'; }).join('') + '</div>' : '');
-  EL.lecteur($('el_stage'), l.diapos || [{ t: l.titre, x: [l.sousTitre || ''] }], { kick: t.n.titre + ' · ' + l.titre });
+  var vids = videosDe(l.id), yt = l.videos || [];
+  var h = '';
+  if(yt.length) h += '<div class="h2">🎥 Vidéo' + (yt.length > 1 ? 's' : '') + ' du cours</div><div class="grid ' + (yt.length > 1 ? 'g2' : '') + '">' + yt.map(function(v){ return carteVideo('https://www.youtube.com/watch?v=' + v.y, v.t, v.c, v.d); }).join('') + '</div>';
+  h += '<div class="h2" style="margin-top:' + (yt.length ? 18 : 0) + 'px">🎬 Leçon animée commentée <span class="mut" style="font-weight:600;font-size:13px">— explications, exemples, dialogue et répétition</span></div><div id="el_stage"></div>';
+  if(vids.length) h += '<div class="h2" style="margin-top:16px">📺 Vidéos de votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div class="grid g2">' + vids.map(function(v){ return carteVideo(v.url, v.titre || 'Vidéo', '', ''); }).join('') + '</div>';
+  z.innerHTML = h;
+  EL.lecteur($('el_stage'), diaposCompletes(l), { kick: t.n.titre + ' · ' + l.titre });
 }
 function videosDe(lid){ var o = (EL.videos || {})[lid] || {}; return Object.keys(o).map(function(k){ return o[k]; }).filter(function(v){ return v && v.url; }); }
 function lecteurVideo(url){
   var m = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  if(m) return '<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/' + m[1] + '" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
+  if(m) return '<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
   return '<div class="vid"><video src="' + esc(url) + '" controls preload="metadata" playsinline></video></div>';
 }
-EL.lecteurVideo = lecteurVideo;
+function carteVideo(url, titre, chaine, duree){
+  var m = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return '<div class="card vcard"><div style="font-weight:800;margin-bottom:6px">' + esc(titre || 'Vidéo') + '</div>' + lecteurVideo(url)
+    + '<div class="row" style="justify-content:space-between;margin-top:6px"><span class="mut" style="font-size:12px">' + (chaine ? '📺 ' + esc(chaine) : '') + (duree ? ' · ' + esc(duree) : '') + '</span>'
+    + (m ? '<a class="btn sm sec" href="https://www.youtube.com/watch?v=' + m[1] + '" target="_blank" rel="noopener">▶ Ouvrir sur YouTube</a>' : '') + '</div></div>';
+}
+/* diapositives de la leçon + dialogue joué deux fois (écoute puis « répétez ») + vocabulaire en images */
+function diaposCompletes(l){
+  var D = (l.diapos || [{ t: l.titre, x: [l.sousTitre || ''] }]).slice();
+  var voc = (l.vocabulaire || []).slice(0, 8);
+  if(voc.length) D.push({ k: '📚 Vocabulaire en images', t: 'Écoutez et répétez chaque mot', x: [], grille: voc.map(function(v){ return { img: imageDe(v), en: v.en, fr: v.fr }; }), pause: 1400 });
+  var dl = l.dialogue;
+  if(dl && dl.lignes && dl.lignes.length){
+    var sp = {}, k = 0; dl.lignes.forEach(function(x){ if(!(x[0] in sp)) sp[x[0]] = k++; });
+    D.push({ k: '💬 Dialogue — 1ʳᵉ écoute', t: dl.titre || 'Dialogue', x: ['Écoutez la conversation en entier.'] });
+    dl.lignes.forEach(function(x){ D.push({ k: '💬 ' + (dl.titre || 'Dialogue'), bulle: { qui: x[0], texte: x[1], trad: x[2], cote: sp[x[0]] % 2 } }); });
+    D.push({ k: '🔁 Dialogue — à vous', t: 'Répétez chaque réplique', x: ['Chaque réplique est dite une deuxième fois : répétez-la à voix haute pendant la pause.'] });
+    dl.lignes.forEach(function(x){ D.push({ k: '🔁 Répétez après la voix', bulle: { qui: x[0], texte: x[1], trad: x[2], cote: sp[x[0]] % 2 }, pause: 1 }); });
+  }
+  var cles = [];
+  (l.grammaire && l.grammaire.points || []).forEach(function(p){ (p.exemples || []).forEach(function(e){ if(cles.length < 4) cles.push(typeof e === 'string' ? { en: e } : e); }); });
+  if(cles.length) D.push({ k: '⭐ Phrases clés', t: 'Retenez ces phrases', x: ['Écoutez deux fois, puis répétez.'], ex: cles, rep: 2, pause: 1 });
+  return D;
+}
+EL.lecteurVideo = lecteurVideo; EL.carteVideo = carteVideo;
 
 /* ---------- lecteur « vidéo » : diapositives animées + voix ---------- */
 EL.lecteur = function(box, diapos, o){
@@ -1570,26 +2163,47 @@ EL.lecteur = function(box, diapos, o){
   box.innerHTML = '<div class="stage"><div class="sl" id="ld_sl"></div><div class="sub" id="ld_sub"></div><div class="ctl"><button id="ld_prev">⏮</button><button id="ld_play">▶ Lire</button><button id="ld_next">⏭</button><div class="pb"><i id="ld_pb"></i></div><span id="ld_n" style="font-size:12px;font-weight:800"></span><button id="ld_spd" title="Vitesse">1×</button></div></div>';
   function afficher(){
     var d = diapos[i] || {};
+    if(d.bulle){ var bu = d.bulle;
+      $('ld_sl').innerHTML = '<div class="kick">' + esc(d.k || o.kick || '') + '</div><div class="scene"><div class="pers' + (bu.cote ? ' d' : '') + '"><div class="ava2">' + avatar(bu.qui, bu.cote) + '</div><div class="nom2">' + esc(bu.qui) + '</div></div>'
+        + '<div class="bul2 ln' + (bu.cote ? ' d' : '') + '" data-b="1"><div class="cib">' + esc(bu.texte) + '</div>' + (bu.trad ? '<div class="trad">' + esc(bu.trad) + '</div>' : '') + '</div></div>' + (d.pause ? '<div class="arep" id="ld_rep"></div>' : '');
+    } else {
     $('ld_sl').innerHTML = '<div class="kick">' + esc(d.k || o.kick || '') + '</div><div class="st">' + esc(d.t || '') + '</div><div class="sx">' + (d.x || []).map(function(x, j){ return '<div class="ln" data-j="' + j + '" style="margin:6px 0">' + esc(x) + '</div>'; }).join('') + '</div>'
-      + (d.ex && d.ex.length ? '<div class="exs">' + d.ex.map(function(x, j){ return '<div class="ln" data-e="' + j + '"><b>' + esc(x.en) + '</b>' + (x.fr ? ' — <span style="opacity:.85">' + esc(x.fr) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '')
-      + (d.v ? '<div class="vis ln" data-v="1">' + (EL.C.visuel ? EL.C.visuel(d.v) : '') + '</div>' : '');
+      + (d.img ? '<div class="bigimg ln" data-i="1">' + esc(d.img) + '</div>' : '')
+      + (d.grille ? '<div class="grille">' + d.grille.map(function(g, j){ return '<div class="gi ln" data-g="' + j + '"><div class="gimg">' + esc(g.img || '•') + '</div><div class="cib">' + esc(g.en) + '</div><div class="trad">' + esc(g.fr || '') + '</div></div>'; }).join('') + '</div>' : '')
+      + (d.ex && d.ex.length ? '<div class="exs">' + d.ex.map(function(x, j){ return '<div class="ln" data-e="' + j + '"><b class="cib">' + esc(x.en) + '</b>' + (x.fr ? ' — <span style="opacity:.85">' + esc(x.fr) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '')
+      + (d.v ? '<div class="vis ln" data-v="1">' + (EL.C.visuel ? EL.C.visuel(d.v) : '') + '</div>' : '') + (d.pause ? '<div class="arep" id="ld_rep"></div>' : '');
+    }
     $('ld_pb').style.width = Math.round(100 * (i + 1) / diapos.length) + '%'; $('ld_n').textContent = (i + 1) + ' / ' + diapos.length; $('ld_sub').innerHTML = '';
     if(!lecture) Array.prototype.forEach.call(document.querySelectorAll('#ld_sl .ln'), function(x){ x.classList.add('vu'); });
   }
   function sousTitre(t){ $('ld_sub').innerHTML = t ? '<span>' + esc(t) + '</span>' : ''; }
   function jouer(){
     var mon = ++tok; lecture = true; $('ld_play').textContent = '⏸ Pause'; afficher();
-    var d = diapos[i] || {}, seq = [];
-    var vis = document.querySelector('#ld_sl [data-v]'); if(vis) vis.classList.add('vu');
-    if(d.t) seq.push({ t: d.t, l: CFG.langueNarration || 'fr-FR' });
-    (d.x || []).forEach(function(x, j){ seq.push({ t: x, l: CFG.langueNarration || 'fr-FR', s: '[data-j="' + j + '"]' }); });
-    (d.ex || []).forEach(function(x, j){ seq.push({ t: x.en, l: x.lang || CFG.langueTTS, s: '[data-e="' + j + '"]' }); });
+    var d = diapos[i] || {}, seq = [], NAR = CFG.langueNarration || 'fr-FR';
+    ['[data-v]', '[data-i]'].forEach(function(q){ var vis = document.querySelector('#ld_sl ' + q); if(vis) vis.classList.add('vu'); });
+    if(d.bulle){
+      var bl = d.bulle.cote ? (CFG.langueTTS2 || CFG.langueTTS) : CFG.langueTTS;
+      seq.push({ t: d.bulle.texte, l: bl, s: '[data-b]' });
+      if(d.pause) seq.push({ t: d.bulle.texte, l: bl, s: '[data-b]', att: true });
+    } else {
+    if(d.t) seq.push({ t: d.t, l: NAR });
+    (d.x || []).forEach(function(x, j){ seq.push({ t: x, l: NAR, s: '[data-j="' + j + '"]' }); });
+    (d.grille || []).forEach(function(g, j){ seq.push({ t: g.en, l: CFG.langueTTS, s: '[data-g="' + j + '"]', att: !!d.pause }); });
+    for(var r = 0; r < (d.rep || 1); r++) (d.ex || []).forEach(function(x, j){ seq.push({ t: x.en, l: x.lang || CFG.langueTTS, s: '[data-e="' + j + '"]', att: !!d.pause && r === (d.rep || 1) - 1 }); });
+    }
     (function pas(k){
       if(mon !== tok) return;
       if(k >= seq.length){ setTimeout(function(){ if(mon !== tok) return; if(i < diapos.length - 1){ i++; jouer(); } else { lecture = false; $('ld_play').textContent = '↺ Revoir'; sousTitre(''); if(o.fin) o.fin(); } }, 700); return; }
-      var x = seq[k]; if(x.s){ var e = document.querySelector('#ld_sl ' + x.s); if(e) e.classList.add('vu'); }
+      var x = seq[k]; if(x.s){ Array.prototype.forEach.call(document.querySelectorAll('#ld_sl .lit'), function(q){ q.classList.remove('lit'); }); var e = document.querySelector('#ld_sl ' + x.s); if(e){ e.classList.add('vu'); e.classList.add('lit'); } }
       sousTitre(x.t);
-      V.parler(x.t, x.l).then(function(){ setTimeout(function(){ pas(k + 1); }, 250); });
+      V.parler(x.t, x.l).then(function(){
+        if(mon !== tok) return;
+        if(!x.att){ setTimeout(function(){ pas(k + 1); }, 250); return; }
+        /* pause « à vous de répéter » : durée de la phrase + 1,5 s */
+        var ms = Math.max(1800, String(x.t).split(/\s+/).length * 520) + 1500, z2 = $('ld_rep'), t0 = Date.now();
+        sousTitre('🎤 À vous : répétez à voix haute');
+        var it = setInterval(function(){ if(mon !== tok){ clearInterval(it); return; } var r = Math.max(0, ms - (Date.now() - t0)); if(z2) z2.innerHTML = '<span>🎤 À vous</span><i style="width:' + Math.round(100 * r / ms) + '%"></i>'; if(r <= 0){ clearInterval(it); if(z2) z2.innerHTML = ''; pas(k + 1); } }, 100);
+      });
     })(0);
   }
   function pause(){ tok++; lecture = false; V.silence(); $('ld_play').textContent = '▶ Lire'; Array.prototype.forEach.call(document.querySelectorAll('#ld_sl .ln'), function(x){ x.classList.add('vu'); }); }
@@ -1603,9 +2217,24 @@ EL.lecteur = function(box, diapos, o){
 
 /* vocabulaire */
 function etVocab(z, l){
-  z.innerHTML = '<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="mut">Touchez 🔊 pour écouter, 🎤 pour vous entraîner à prononcer.</div><button class="btn sm sec" onclick="EL.toutEcouter()">🔊 Tout écouter</button></div>'
-    + '<div class="grid g2">' + l.vocabulaire.map(function(v){ return '<div class="voc">' + bSon(v.en) + '<div style="flex:1"><div class="w">' + esc(v.en) + '</div><div class="ipa">/' + esc(v.api || '') + '/</div><div class="fr">' + esc(v.fr || '') + '</div>' + (v.ex ? '<div style="font-size:12.5px;font-style:italic;margin-top:2px">' + esc(v.ex) + '</div>' : '') + '</div>' + bMicro(v.en) + '</div>'; }).join('') + '</div>';
+  z.innerHTML = '<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="mut">Touchez 🔊 pour écouter, 🎤 pour vous entraîner à prononcer.</div><div class="row"><button class="btn sm sec" onclick="EL.toutEcouter()">🔊 Tout écouter</button><button class="btn sm acc" onclick="EL.cartes()">🃏 Cartes mémoire</button></div></div><div id="vc_z"></div>'
+    + '<div class="grid g2">' + l.vocabulaire.map(function(v){ var im = imageDe(v); return '<div class="voc">' + (im ? '<div class="vimg">' + esc(im) + '</div>' : '') + bSon(v.en) + '<div style="flex:1"><div class="w cib">' + esc(v.en) + '</div><div class="ipa">' + (v.api ? '/' + esc(v.api) + '/' : '') + '</div><div class="fr">' + esc(v.fr || '') + '</div>' + (v.ex ? '<div style="font-size:12.5px;font-style:italic;margin-top:2px">' + esc(v.ex) + '</div>' : '') + '</div>' + bMicro(v.en) + '</div>'; }).join('') + '</div>';
   EL.toutEcouter = function(){ var L = l.vocabulaire.slice(); (function s(){ var v = L.shift(); if(!v) return; V.parler(v.en).then(function(){ setTimeout(s, 450); }); })(); };
+  /* cartes mémoire : rappel actif + répétition espacée (les mots ratés reviennent) */
+  EL.cartes = function(){
+    var pile = u.melanger(l.vocabulaire.slice()), su = 0, vu = 0, zc = $('vc_z');
+    function montre(){
+      var v = pile[0];
+      if(!v){ zc.innerHTML = '<div class="okm">🏆 Bravo : tous les mots sont sus (' + su + ' / ' + vu + ' du premier coup).</div>'; return; }
+      var im = imageDe(v);
+      zc.innerHTML = '<div class="flash" id="fl_c"><div class="mut">Encore ' + pile.length + ' mot(s) — de quel mot s\'agit-il ?</div>' + (im ? '<div class="fimg">' + esc(im) + '</div>' : '') + '<div class="ffr">' + esc(v.fr || '') + '</div><div id="fl_rep"></div>'
+        + '<div class="row" style="justify-content:center;margin-top:10px" id="fl_b"><button class="btn" onclick="EL.carteVoir()">👁 Voir la réponse</button></div></div>';
+      EL.carteVoir = function(){ $('fl_rep').innerHTML = '<div class="w cib" style="font-size:26px;font-weight:900;color:var(--p)">' + esc(v.en) + '</div><div class="ipa">' + (v.api ? '/' + esc(v.api) + '/' : '') + '</div>'; V.parler(v.en);
+        $('fl_b').innerHTML = '<button class="btn ko" onclick="EL.carteRes(0)">↻ À revoir</button><button class="btn ok" onclick="EL.carteRes(1)">✔ Je savais</button>'; };
+      EL.carteRes = function(okk){ vu++; var c = pile.shift(); if(okk){ if(!c._r) su++; } else { c._r = 1; pile.splice(Math.min(2, pile.length), 0, c); } montre(); };
+    }
+    zc.scrollIntoView({ behavior: 'smooth', block: 'center' }); montre();
+  };
 }
 function etGrammaire(z, l){
   var g = l.grammaire;
@@ -1616,9 +2245,76 @@ function etGrammaire(z, l){
 }
 function etDialogue(z, l){
   var d = l.dialogue, sp = {}, k = 0;
-  z.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between"><div class="h2" style="margin:0">' + esc(d.titre || 'Dialogue') + '</div><button class="btn sm" onclick="EL.jouerDialogue()">▶ Écouter tout le dialogue</button></div>' + (d.contexte ? '<p class="mut">' + esc(d.contexte) + '</p>' : '')
-    + d.lignes.map(function(x, j){ if(!(x[0] in sp)) sp[x[0]] = k++; return '<div class="dl' + (sp[x[0]] % 2 ? ' b' : '') + '" id="dl_' + j + '"><div class="sp">' + esc(x[0]) + '</div><div class="bulle"><div style="font-weight:700">' + esc(x[1]) + '</div>' + (x[2] ? '<div class="mut">' + esc(x[2]) + '</div>' : '') + '</div>' + bSon(x[1]) + bMicro(x[1]) + '</div>'; }).join('') + '</div>';
-  EL.jouerDialogue = function(){ var j = 0; (function s(){ if(j >= d.lignes.length) return; var ligne = $('dl_' + j); if(ligne){ ligne.style.background = '#fef9c3'; ligne.scrollIntoView({ block: 'center', behavior: 'smooth' }); } var x = d.lignes[j]; V.parler(x[1], sp[x[0]] % 2 ? (CFG.langueTTS2 || CFG.langueTTS) : CFG.langueTTS).then(function(){ if(ligne) ligne.style.background = ''; j++; setTimeout(s, 350); }); })(); };
+  z.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between"><div class="h2" style="margin:0">' + esc(d.titre || 'Dialogue') + '</div><div class="row">' + (d.lignes.some(function(x){ return x[2]; }) ? '<button class="btn sm sec" title="Afficher ou masquer la traduction (masquée par défaut pour s\'entraîner à comprendre)" onclick="this.closest(\'.card\').classList.toggle(\'avectrad\')">🇫🇷 Traduction</button>' : '') + '<button class="btn sm sec" onclick="EL.jouerDialogue()">▶ Écouter une fois</button></div></div>' + (d.contexte ? '<p class="mut">' + esc(d.contexte) + '</p>' : '')
+    + '<div class="maitrise"><div><b>🔁 Maîtriser ce dialogue</b><div class="mut">Méthode écoute → répétition → jeu de rôle : le dialogue est joué plusieurs fois de suite.</div></div><div class="row"><button class="btn acc" onclick="EL.maitriser()">▶ 4 passages guidés</button>'
+    + Object.keys((function(){ var o = {}; d.lignes.forEach(function(x){ o[x[0]] = 1; }); return o; })()).slice(0, 2).map(function(n){ return '<button class="btn sm sec" onclick="EL.jeuRole(\'' + esc(n).replace(/'/g, '&#39;') + '\')">🎭 Je joue ' + esc(n) + '</button>'; }).join('') + '<button class="btn sm sec" onclick="EL.voix.silence();EL.dlStop=1">⏹</button></div><div id="dl_etat" class="dletat"></div></div>'
+    + d.lignes.map(function(x, j){ if(!(x[0] in sp)) sp[x[0]] = k++; return '<div class="dl' + (sp[x[0]] % 2 ? ' b' : '') + '" id="dl_' + j + '"><div class="ava3">' + avatar(x[0], sp[x[0]] % 2) + '</div><div class="sp">' + esc(x[0]) + '</div><div class="bulle"><div class="cib" style="font-weight:700">' + esc(x[1]) + '</div>' + (x[2] ? '<div class="mut trad">' + esc(x[2]) + '</div>' : '') + '</div>' + bSon(x[1]) + bMicro(x[1]) + '</div>'; }).join('') + '</div>';
+  function voixDe(n){ return sp[n] % 2 ? (CFG.langueTTS2 || CFG.langueTTS) : CFG.langueTTS; }
+  function etat(t){ var e = $('dl_etat'); if(e) e.innerHTML = t; }
+  function marque(j, c){ Array.prototype.forEach.call(document.querySelectorAll('.dl'), function(x){ x.classList.remove('lit'); x.classList.remove('cache'); }); var ligne = $('dl_' + j); if(ligne){ ligne.classList.add(c || 'lit'); ligne.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
+  function attente(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function pauseRep(t){ var ms = Math.max(1800, String(t).split(/\s+/).length * 520) + 1500; return attente(ms); }
+  /* joue le dialogue : mode 'ecoute' | 'repete' (pause après chaque réplique) | 'role' (le rôle de l'élève est caché) */
+  function passe(mode, vit, role){
+    var j = 0; EL.dlStop = 0;
+    return new Promise(function(fin){
+      (function s(){
+        if(EL.dlStop || j >= d.lignes.length){ fin(); return; }
+        var x = d.lignes[j], moi = role && x[0] === role;
+        marque(j, moi ? 'cache' : 'lit');
+        var p = moi ? (etat('🎭 À vous : dites la réplique de <b>' + esc(role) + '</b>…'), pauseRep(x[1]).then(function(){ if(EL.dlStop) return; marque(j, 'lit'); return V.parler(x[1], voixDe(x[0]), vit); }))
+          : V.parler(x[1], voixDe(x[0]), vit).then(function(){ if(mode === 'repete' && !EL.dlStop) return pauseRep(x[1]); });
+        p.then(function(){ j++; setTimeout(s, 350); });
+      })();
+    });
+  }
+  EL.jouerDialogue = function(){ etat(''); passe('ecoute'); };
+  EL.maitriser = function(){
+    etat('① Écoute lente, avec la traduction'); document.querySelector('#el_etape .card').classList.add('avectrad');
+    passe('ecoute', 0.75).then(function(){ if(EL.dlStop) return; etat('② Écoute à vitesse normale'); return attente(900).then(function(){ return passe('ecoute'); }); })
+      .then(function(){ if(EL.dlStop) return; etat('③ À vous : répétez chaque réplique pendant la pause'); return attente(900).then(function(){ return passe('repete'); }); })
+      .then(function(){ if(EL.dlStop) return; var r = d.lignes[1] ? d.lignes[1][0] : d.lignes[0][0]; etat('④ Jeu de rôle : vous êtes ' + esc(r)); return attente(900).then(function(){ return passe('role', null, r); }); })
+      .then(function(){ if(!EL.dlStop) etat('🏆 Dialogue maîtrisé : rejouez le jeu de rôle dans l\'autre rôle pour vous perfectionner.'); });
+  };
+  EL.jeuRole = function(n){ etat('🎭 Jeu de rôle : vous êtes <b>' + esc(n) + '</b>. Dites votre réplique quand elle est masquée.'); passe('role', null, n); };
+}
+/* répétition guidée : un professeur enseigne, un élève reprend, puis c'est à vous */
+function lignesRepetition(l){
+  if(l.apprendre && l.apprendre.length) return l.apprendre;
+  var L = [], P = CFG.motProf || 'Professeur';
+  (l.vocabulaire || []).slice(0, 5).forEach(function(v){ L.push(['P', 'Écoute et répète : ' + v.en + '.', v.fr]); L.push(['E', v.en, v.fr]); });
+  (l.grammaire && l.grammaire.points || []).slice(0, 3).forEach(function(p){ var e = (p.exemples || [])[0]; if(e){ var en = typeof e === 'string' ? e : e.en; L.push(['P', 'Maintenant, la phrase : ' + en, typeof e === 'string' ? '' : e.fr]); L.push(['E', en, typeof e === 'string' ? '' : e.fr]); } });
+  (l.dialogue && l.dialogue.lignes || []).slice(0, 3).forEach(function(x){ L.push(['P', 'Dans le dialogue : ' + x[1], x[2]]); L.push(['E', x[1], x[2]]); });
+  (l.points || []).slice(0, 4).forEach(function(p){ L.push(['P', p.t + ' ' + (p.x || ''), '']); L.push(['E', 'Je retiens : ' + p.t, '']); });
+  return L;
+}
+function etRepetition(z, l){
+  var L = lignesRepetition(l), P = CFG.motProf || 'Professeur';
+  z.innerHTML = '<div class="card"><div class="h2" style="margin-top:0">🔁 Répétition guidée</div><div class="mut">Le ' + esc(P.toLowerCase()) + ' enseigne, l\'élève reprend ce qu\'il vient d\'apprendre, puis <b>c\'est à vous</b> de répéter pendant la pause. Répéter plusieurs fois, à voix haute, fixe durablement les phrases.</div>'
+    + '<div class="duo"><div class="pp" id="rp_p"><div class="ava2">🧑🏾‍🏫</div><div class="nom2">' + esc(P) + '</div></div><div class="duo-txt" id="rp_t"><div class="mut">Touchez « Démarrer ».</div></div><div class="pp" id="rp_e"><div class="ava2">🧑🏾‍🎓</div><div class="nom2">Élève</div></div></div>'
+    + '<div class="arep" id="rp_rep"></div><div class="row" style="justify-content:center;margin-top:10px"><label class="mut">Passages : <select class="inp" id="rp_n" style="width:auto;display:inline-block"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>'
+    + '<button class="btn acc" onclick="EL.repDemarrer()">▶ Démarrer</button><button class="btn sec" onclick="EL.voix.silence();EL.rpStop=1">⏹ Arrêter</button></div>'
+    + '<div class="rplist">' + L.map(function(x, j){ return '<div class="rpl ' + (x[0] === 'P' ? 'p' : 'e') + '" id="rpl_' + j + '"><b>' + (x[0] === 'P' ? esc(P) : 'Élève') + ' :</b> <span class="cib">' + esc(x[1]) + '</span>' + (x[2] ? ' <span class="mut">— ' + esc(x[2]) + '</span>' : '') + '</div>'; }).join('') + '</div></div>';
+  EL.repDemarrer = function(){
+    var tours = +$('rp_n').value || 2, t = 0, j = 0; EL.rpStop = 0;
+    (function s(){
+      if(EL.rpStop) return;
+      if(j >= L.length){ t++; j = 0; if(t >= tours){ $('rp_t').innerHTML = '<div class="okm">🏆 Bravo ! Vous avez répété ' + tours + ' fois. Passez aux exercices notés.</div>'; return; } }
+      var x = L[j], prof = x[0] === 'P';
+      $('rp_p').classList.toggle('on', prof); $('rp_e').classList.toggle('on', !prof);
+      Array.prototype.forEach.call(document.querySelectorAll('.rpl'), function(q){ q.classList.remove('lit'); }); var q = $('rpl_' + j); if(q) q.classList.add('lit');
+      $('rp_t').innerHTML = '<div class="mut">Passage ' + (t + 1) + ' / ' + tours + '</div><div class="cib" style="font-size:20px;font-weight:800">' + esc(x[1]) + '</div>' + (x[2] ? '<div class="mut">' + esc(x[2]) + '</div>' : '');
+      var lang = prof ? (CFG.langueNarration || 'fr-FR') : (CFG.langueTTS2 || CFG.langueTTS);
+      /* réplique du professeur : explication avec la voix française, puis la phrase à apprendre avec la voix de la langue étudiée */
+      var dire = prof && x[3] && x[3].cible ? V.parler(x[3].intro, CFG.langueNarration || 'fr-FR').then(function(){ return EL.rpStop ? null : V.parler(x[3].cible, CFG.langueTTS2 || CFG.langueTTS); }) : V.parler(x[1], lang);
+      dire.then(function(){
+        if(EL.rpStop) return;
+        if(prof){ j++; setTimeout(s, 300); return; }
+        var ms = Math.max(1800, String(x[1]).split(/\s+/).length * 520) + 1500, t0 = Date.now(), z2 = $('rp_rep');
+        var it = setInterval(function(){ if(EL.rpStop){ clearInterval(it); return; } var r = Math.max(0, ms - (Date.now() - t0)); z2.innerHTML = '<span>🎤 À vous : répétez</span><i style="width:' + Math.round(100 * r / ms) + '%"></i>'; if(r <= 0){ clearInterval(it); z2.innerHTML = ''; j++; s(); } }, 100);
+      });
+    })();
+  };
 }
 function etLecture(z, l){
   var r = l.lecture;
@@ -1632,25 +2328,42 @@ function etFiche(z, l){
 }
 
 /* ---------- exercices notés ---------- */
+/* les propositions sont mélangées à chaque essai : la bonne réponse n'est jamais toujours à la même place */
+function melQ(q){
+  if(!q || !q.choix || q.choix.length < 3) return q;
+  var ordre = u.melanger(q.choix.map(function(c, k){ return k; }));
+  return Object.assign({}, q, { choix: ordre.map(function(k){ return q.choix[k]; }), r: ordre.indexOf(q.r) });
+}
+EL.melQ = melQ;
 function blocsExercices(l){
   var B = [];
-  (l.qcm || []).forEach(function(q){ B.push({ t: 'qcm', q: q, g: 'qcm' }); });
-  if(l.lecture && l.lecture.questions) l.lecture.questions.forEach(function(q){ B.push({ t: 'qcm', q: q, g: 'comp' }); });
+  (l.qcm || []).forEach(function(q){ B.push({ t: 'qcm', q: melQ(q), g: 'qcm' }); });
+  if(l.lecture && l.lecture.questions) l.lecture.questions.forEach(function(q){ B.push({ t: 'qcm', q: melQ(q), g: 'comp' }); });
   (l.trous || []).forEach(function(q){ B.push({ t: 'trou', q: q, g: 'trous' }); });
   (l.dictee || []).forEach(function(q){ B.push({ t: 'dictee', q: q, g: 'dictee' }); });
+  phrasesOrdre(l).forEach(function(q){ B.push({ t: 'ordre', q: q, g: 'ordre' }); });
   if(EL.micro) (l.oral || []).forEach(function(q){ B.push({ t: 'oral', q: q, g: 'oral' }); });
   return B;
 }
+/* « remettez les mots dans l'ordre » : phrases données (l.ordre) ou tirées des phrases orales / du dialogue */
+function phrasesOrdre(l){
+  if(l.ordre) return l.ordre;
+  var src = (l.oral || []).concat((l.dialogue && l.dialogue.lignes || []).map(function(x){ return x[1]; }));
+  return src.filter(function(x){ var n = String(x).split(/\s+/).length; return n >= 4 && n <= 10; }).slice(0, 2);
+}
+function motsOrdre(q){ var m = String(q).split(/\s+/).filter(Boolean), r; var k = 0; do{ r = u.melanger(m); k++; } while(r.join(' ') === m.join(' ') && k < 8 && m.length > 1); return r; }
 function etExercices(z, l, t, e){
   var B = blocsExercices(l), prof = EL.s.role === 'prof';
+  EL.exBlocs = B;                                    /* exercices affichés (ordre des propositions inclus) */
   var h = '<div class="card" style="background:#f8faff;margin-bottom:12px">Répondez à tout puis touchez <b>« Corriger et enregistrer »</b>. Il faut <b>' + (CFG.seuilLecon || 70) + ' %</b> pour valider la leçon.' + (e ? ' Dernier résultat : <b>' + nb(e.pct) + ' %</b> · meilleur : <b>' + nb(e.meilleur) + ' %</b>.' : '') + '</div>';
-  var titres = { qcm: 'Questions à choix multiples', comp: 'Compréhension du texte', trous: 'Complétez les phrases', dictee: 'Dictée (écoutez et écrivez)', oral: 'Expression orale (répétez au micro)' }, vu = {};
+  var titres = { qcm: 'Questions à choix multiples', comp: 'Compréhension du texte', trous: 'Complétez les phrases', dictee: 'Dictée (écoutez et écrivez)', ordre: 'Remettez les mots dans l\'ordre', oral: 'Expression orale (répétez au micro)' }, vu = {};
   B.forEach(function(b, j){
     if(!vu[b.g]){ vu[b.g] = 1; h += '<div class="h2" style="margin-top:16px">' + titres[b.g] + '</div>'; }
     h += '<div class="q" id="qx_' + j + '">';
     if(b.t === 'qcm') h += '<div class="qt">' + (b.q.v && EL.C.visuel ? '<div class="sign" style="margin-bottom:6px">' + EL.C.visuel(b.q.v) + '</div>' : '') + esc(b.q.q) + (b.q.son ? ' ' + bSon(b.q.son) : '') + '</div>' + b.q.choix.map(function(c, k){ return '<button class="ch" data-k="' + k + '" onclick="EL.choisir(' + j + ',' + k + ')">' + String.fromCharCode(65 + k) + '. ' + esc(c) + '</button>'; }).join('');
     else if(b.t === 'trou'){ var parts = String(b.q.phrase).split('___'); h += '<div class="qt" style="font-weight:600;line-height:2.2">' + parts.map(function(p, k){ return esc(p) + (k < parts.length - 1 ? '<input class="trou" data-k="' + k + '" autocomplete="off" autocapitalize="off">' : ''); }).join('') + '</div>' + (b.q.aide ? '<div class="mut">💡 ' + esc(b.q.aide) + '</div>' : ''); }
     else if(b.t === 'dictee') h += '<div class="row" style="margin-bottom:6px">' + bSon(b.q) + '<span class="mut">Écoutez (autant de fois que nécessaire) puis écrivez la phrase.</span></div><input class="inp dic" autocomplete="off" autocapitalize="off" spellcheck="false">';
+    else if(b.t === 'ordre') h += '<div class="row" style="margin-bottom:6px">' + bSon(b.q) + '<span class="mut">Touchez les mots dans le bon ordre (touchez un mot placé pour le retirer).</span></div><div class="ozone cib" data-j="' + j + '"></div><div class="ochips">' + motsOrdre(b.q).map(function(w){ return '<button class="chip cib" onclick="EL.puce(this)">' + esc(w) + '</button>'; }).join('') + '</div>';
     else if(b.t === 'oral') h += '<div class="row">' + bSon(b.q) + '<div style="font-weight:800;flex:1">' + esc(b.q) + '</div><button class="btn sm acc" onclick="EL.oral(' + j + ')">🎤 Dire la phrase</button></div><div class="mut or" data-s="0">Touchez le micro puis lisez la phrase.</div>';
     h += '</div>';
   });
@@ -1658,6 +2371,7 @@ function etExercices(z, l, t, e){
   z.innerHTML = h;
   var choix = {};
   EL.choisir = function(j, k){ if(z.getAttribute('data-fini')) return; choix[j] = k; Array.prototype.forEach.call($('qx_' + j).querySelectorAll('.ch'), function(b){ b.classList.toggle('sel', +b.getAttribute('data-k') === k); }); };
+  EL.puce = function(btn){ if(z.getAttribute('data-fini')) return; var box = btn.closest('.q'), zo = box.querySelector('.ozone'), ch = box.querySelector('.ochips'); (btn.parentNode === zo ? ch : zo).appendChild(btn); };
   EL.oral = function(j){
     var m = $('qx_' + j).querySelector('.or'); m.textContent = '🎙️ Parlez maintenant…';
     V.micro(CFG.langueTTS).then(function(a){ var best = 0, dit = ''; a.forEach(function(x){ var s = V.ressemblance(x, B[j].q); if(s >= best){ best = s; dit = x; } }); m.setAttribute('data-s', best); m.innerHTML = (best >= 70 ? '✅' : '❌') + ' « ' + esc(dit) + ' » — ' + best + ' %'; },
@@ -1671,6 +2385,7 @@ function etExercices(z, l, t, e){
       if(b.t === 'qcm'){ ok = choix[j] === b.q.r; Array.prototype.forEach.call(box.querySelectorAll('.ch'), function(x){ var k = +x.getAttribute('data-k'); if(k === b.q.r) x.classList.add('bon'); else if(k === choix[j]) x.classList.add('faux'); }); if(b.q.expl) box.insertAdjacentHTML('beforeend', '<div class="expl">💡 ' + esc(b.q.expl) + '</div>'); }
       else if(b.t === 'trou'){ var ins = box.querySelectorAll('.trou'), bons = 0; Array.prototype.forEach.call(ins, function(x, k){ var att = [].concat(b.q.r[k] !== undefined ? b.q.r[k] : b.q.r[0]); var bon = att.some(function(a){ return u.norm(a) === u.norm(x.value); }); if(bon) bons++; x.style.borderColor = bon ? 'var(--ok)' : 'var(--ko)'; if(!bon) x.insertAdjacentHTML('afterend', ' <b style="color:var(--ok)">' + esc(att[0]) + '</b>'); x.disabled = true; }); ok = bons === ins.length; }
       else if(b.t === 'dictee'){ var x = box.querySelector('.dic'); var s = V.ressemblance(x.value, b.q); ok = s >= 85 && u.norm(x.value).split(' ').length <= u.norm(b.q).split(' ').length + 2; box.insertAdjacentHTML('beforeend', '<div class="expl">' + (ok ? '✅' : '❌') + ' ' + esc(b.q) + '</div>'); x.disabled = true; }
+      else if(b.t === 'ordre'){ var zo = box.querySelector('.ozone'), dit = Array.prototype.map.call(zo.querySelectorAll('.chip'), function(c){ return c.textContent; }).join(' '); ok = u.norm(dit) === u.norm(b.q); zo.style.borderColor = ok ? 'var(--ok)' : 'var(--ko)'; if(!ok) box.insertAdjacentHTML('beforeend', '<div class="expl">✔ ' + esc(b.q) + '</div>'); Array.prototype.forEach.call(box.querySelectorAll('.chip'), function(c){ c.disabled = true; }); }
       else if(b.t === 'oral'){ ok = nb(box.querySelector('.or').getAttribute('data-s')) >= 70; }
       tot++; if(ok) pts++; det[b.g] = det[b.g] || [0, 0]; det[b.g][1]++; if(ok) det[b.g][0]++;
     });
@@ -1705,7 +2420,7 @@ EL.vueTest = function(i){
   var lec = tt.source === 'tout' ? EL.C.niveaux.reduce(function(a, x){ return a.concat(x.lecons); }, []) : n.lecons;
   lec.forEach(function(l){ (l.qcm || []).forEach(function(q){ src.push(q); }); if(l.lecture && l.lecture.questions) l.lecture.questions.forEach(function(q){ src.push(q); }); });
   (tt.questions || []).forEach(function(q){ src.push(q); });
-  var Q = u.melanger(src).slice(0, tt.nb || 20), rep = {}, k = 0, chrono = null;
+  var Q = u.melanger(src).slice(0, tt.nb || 20).map(melQ), rep = {}, k = 0, chrono = null;
   EL.page('<div class="row" style="justify-content:space-between"><div><div class="mut">' + esc(n.titre) + '</div><div class="h1">🏁 ' + esc(tt.titre || 'Test de fin de niveau') + '</div></div><div class="pill" id="ts_n"></div></div><div class="bar" style="margin:10px 0 14px"><i id="ts_b" style="width:0"></i></div><div id="ts_q"></div>');
   function montrer(){
     clearInterval(chrono);
@@ -1741,20 +2456,22 @@ EL.vueNotes = function(){
   EL.page(h);
 };
 
-/* ---------- phonétique (anglais) ---------- */
+/* ---------- phonétique (anglais) / alphabet (arabe) ---------- */
 EL.vuePhonetique = function(){
   var F = EL.C.phonetique; if(!F){ location.hash = '#/accueil'; return; }
-  var h = '<div class="row" style="justify-content:space-between"><div><div class="h1">🗣️ Phonétique de l\'anglais</div><div class="mut">' + esc(F.intro || '') + '</div></div><button class="btn sec" onclick="location.hash=\'#/' + (EL.s.role === 'prof' ? 'prof' : 'accueil') + '\'">← Retour</button></div>'
+  var h = '<div class="row" style="justify-content:space-between"><div><div class="h1">' + esc(F.titre || '🗣️ Phonétique de l\'anglais') + '</div><div class="mut">' + esc(F.intro || '') + '</div></div><button class="btn sec" onclick="location.hash=\'#/' + (EL.s.role === 'prof' ? 'prof' : 'accueil') + '\'">← Retour</button></div>'
     + '<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><div class="h2" style="margin:0">🎧 Entraînement de l\'oreille (paires minimales)</div><button class="btn acc" onclick="EL.paires()">Commencer (10 sons)</button></div><div class="mut">Une voix dit un mot : choisissez celui que vous avez entendu.</div><div id="ph_jeu"></div></div>';
-  F.groupes.forEach(function(g){ h += '<div class="h2" style="margin-top:18px">' + esc(g.titre) + '</div>' + (g.desc ? '<div class="mut" style="margin-bottom:8px">' + esc(g.desc) + '</div>' : '') + '<div class="ph">' + g.sons.map(function(s, k){ return '<button onclick="EL.son(\'' + esc(g.id) + '\',' + k + ')"><div class="sym">/' + esc(s.s) + '/</div><div class="exw">' + esc(s.ex.slice(0, 2).join(', ')) + '</div></button>'; }).join('') + '</div>'; });
+  F.groupes.forEach(function(g){ h += '<div class="h2" style="margin-top:18px">' + esc(g.titre) + '</div>' + (g.desc ? '<div class="mut" style="margin-bottom:8px">' + esc(g.desc) + '</div>' : '') + '<div class="ph">' + g.sons.map(function(s, k){ return '<button onclick="EL.son(\'' + esc(g.id) + '\',' + k + ')"><div class="sym">' + (F.sansBarres ? esc(s.s) : '/' + esc(s.s) + '/') + '</div><div class="exw">' + esc(s.ex.slice(0, 2).join(', ')) + '</div></button>'; }).join('') + '</div>'; });
   (F.lecons || []).forEach(function(L){ h += '<div class="card" style="margin-top:16px"><div class="h2">' + esc(L.titre) + '</div>' + L.points.map(function(p){ return '<p style="margin:8px 0"><b>' + esc(p.t) + '</b> ' + esc(p.x || '') + '</p>' + (p.ex || []).map(function(x){ return '<div class="ex row">' + bSon(x.en) + bMicro(x.en) + '<div><div class="en">' + esc(x.en) + '</div>' + (x.n ? '<div class="mut">' + esc(x.n) + '</div>' : '') + '</div></div>'; }).join(''); }).join('') + '</div>'; });
   EL.page(h);
 };
 EL.son = function(gid, k){
   var g = EL.C.phonetique.groupes.filter(function(x){ return x.id === gid; })[0], s = g.sons[k];
-  var ov = u.modale('<div class="row" style="justify-content:space-between"><div style="font-size:56px;font-weight:900;color:var(--a)">/' + esc(s.s) + '/</div><button class="btn sec sm" onclick="this.closest(\'.ov\').remove()">✕</button></div>'
+  var ov = u.modale('<div class="row" style="justify-content:space-between"><div style="font-size:56px;font-weight:900;color:var(--a)">' + (EL.C.phonetique.sansBarres ? esc(s.s) : '/' + esc(s.s) + '/') + '</div><button class="btn sec sm" onclick="this.closest(\'.ov\').remove()">✕</button></div>'
     + (s.nom ? '<div style="font-weight:800">' + esc(s.nom) + '</div>' : '') + (s.conseil ? '<div class="ex" style="border-color:var(--p2);background:#eff6ff">👄 ' + esc(s.conseil) + '</div>' : '')
-    + '<div class="grid g2" style="margin-top:10px">' + s.ex.map(function(w){ return '<div class="voc">' + bSon(w) + '<div class="w" style="flex:1">' + esc(w) + '</div>' + bMicro(w) + '</div>'; }).join('') + '</div>');
+    + (s.formes ? (function(){ var f = String(s.formes).split(/\s+/).filter(Boolean), lab = f.length === 2 ? ['isolée ou début', 'milieu ou fin (attachée)'] : ['isolée', 'début', 'milieu', 'fin'];
+        return '<div class="formes"><div class="mut">Formes de la lettre selon sa place dans le mot :</div><div class="fgrid">' + f.map(function(x, k){ return '<div><b class="cib">' + esc(x) + '</b><span>' + esc(lab[k] || '') + '</span></div>'; }).join('') + '</div></div>'; })() : '')
+    + '<div class="grid g2" style="margin-top:10px">' + s.ex.map(function(w, j){ return '<div class="voc">' + bSon(w) + '<div class="w" style="flex:1"><span class="cib">' + esc(w) + '</span>' + (s.sens && s.sens[j] ? '<div class="mut" style="font-size:13px;font-weight:600">' + esc(s.sens[j]) + '</div>' : '') + '</div>' + bMicro(w) + '</div>'; }).join('') + '</div>');
   V.parler(s.ex[0]);
 };
 EL.paires = function(){
@@ -1762,7 +2479,7 @@ EL.paires = function(){
   function tour(){
     if(k >= L.length){ z.innerHTML = '<div class="okm">Résultat : <b>' + bons + ' / ' + L.length + '</b>' + (bons >= 8 ? ' — excellente oreille ! 👂' : ' — continuez à vous entraîner.') + '</div>'; return; }
     var p = L[k], cible = Math.random() < .5 ? 0 : 1, mots = [p[0], p[1]];
-    z.innerHTML = '<div style="margin-top:10px;text-align:center"><div class="mut">Son ' + (k + 1) + ' / ' + L.length + '</div><button class="btn lg" id="ph_ec" style="margin:8px">🔊 Écouter</button><div class="row" style="justify-content:center">' + mots.map(function(m, j){ return '<button class="btn sec lg" onclick="EL.repPaire(' + j + ')">' + esc(m) + '</button>'; }).join('') + '</div><div class="mut" style="margin-top:6px">/' + esc(p[2] || '') + '/ ou /' + esc(p[3] || '') + '/</div></div>';
+    z.innerHTML = '<div style="margin-top:10px;text-align:center"><div class="mut">Son ' + (k + 1) + ' / ' + L.length + '</div><button class="btn lg" id="ph_ec" style="margin:8px">🔊 Écouter</button><div class="row" style="justify-content:center">' + mots.map(function(m, j){ return '<button class="btn sec lg" onclick="EL.repPaire(' + j + ')">' + esc(m) + '</button>'; }).join('') + '</div><div class="mut" style="margin-top:6px">' + (EL.C.phonetique.sansBarres ? esc(p[2] || '') + ' ou ' + esc(p[3] || '') : '/' + esc(p[2] || '') + '/ ou /' + esc(p[3] || '') + '/') + '</div></div>';
     $('ph_ec').onclick = function(){ V.parler(mots[cible]); }; V.parler(mots[cible]);
     EL.repPaire = function(j){ if(j === cible){ bons++; u.toast('✔ Bien entendu : ' + mots[cible]); } else u.toast('✖ C\'était : ' + mots[cible]); k++; setTimeout(tour, 600); };
   }
@@ -1815,16 +2532,17 @@ EL.vueProf = function(){
   var A = L.filter(function(p){ return (!g || p.groupe === g) && (!f || u.norm(p.nom + ' ' + p.ident).indexOf(u.norm(f)) >= 0); });
   var nEc = 0, nDem = 0; L.forEach(function(p){ var pr = progDe(p.id); nEc += aCorriger(pr); if(pr.demande && pr.demande.statut === 'en attente') nDem++; });
   var gk = Object.keys(DATA.groupes || {});
-  var h = '<div class="hero"><div style="font-size:46px">👨‍🏫</div><div style="flex:1;min-width:220px"><div class="mut">Espace ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div class="h1">' + esc(EL.s.nom || '') + '</div><div class="row" style="margin-top:6px"><span class="pill">' + L.length + ' élève(s) en ligne</span>'
+  var h = '<div class="hero"><div style="font-size:46px">' + (EL.photo ? '<img src="' + EL.photo + '" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.2)">' : '👨‍🏫') + '</div><div style="flex:1;min-width:220px"><div class="mut">Espace ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div class="h1">' + esc(EL.s.nom || '') + '</div><div class="row" style="margin-top:6px"><span class="pill">' + L.length + ' élève(s) en ligne</span>'
     + (nEc ? '<span class="pill am">✍️ ' + nEc + ' écrit(s) à corriger</span>' : '') + (nDem ? '<span class="pill ok">⬆️ ' + nDem + ' demande(s) de passage</span>' : '') + '</div></div>'
-    + '<div class="row"><button class="btn acc lg" onclick="EL.choisirSeance()">🔴 Classe en direct</button><button class="btn sec" onclick="location.hash=\'#/prof-videos\'">📺 Vidéos des leçons</button>' + (EL.C.phonetique ? '<button class="btn sec" onclick="location.hash=\'#/phonetique\'">🗣️ Phonétique</button>' : '') + '<button class="btn sec" onclick="EL.parcourir()">📚 Les leçons</button></div></div>';
+    + '<div class="row"><button class="btn acc lg" onclick="EL.choisirSeance()">🔴 Classe en direct</button><button class="btn sec" onclick="location.hash=\'#/prof-videos\'">📺 Vidéos des leçons</button><button class="btn sec" onclick="location.hash=\'#/prof-paie\'">💼 Mes bulletins de paie</button>' + (EL.C.phonetique ? '<button class="btn sec" onclick="location.hash=\'#/phonetique\'">' + (EL.C.phonetique.sansBarres ? '🔤 ' : '🗣️ ') + esc(EL.C.phonetique.carteTitre || 'Phonétique') + '</button>' : '') + '<button class="btn sec" onclick="EL.parcourir()">📚 Les leçons</button></div></div>';
   h += '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="h2" style="margin:0">Mes élèves</div><div class="row">'
     + (gk.length ? '<select class="inp" style="width:auto" onchange="EL.groupeProf=this.value;EL.vueProf()"><option value="">Tous les groupes</option>' + gk.map(function(k){ return '<option value="' + esc(k) + '"' + (g === k ? ' selected' : '') + '>' + esc(DATA.groupes[k].nom || k) + '</option>'; }).join('') + '</select>' : '')
     + '<input class="inp" style="width:200px" placeholder="🔎 Rechercher" value="' + esc(f) + '" oninput="EL.filtreProf=this.value;clearTimeout(EL._tf);EL._tf=setTimeout(EL.vueProf,350)"></div></div>';
   h += A.length ? '<div style="overflow-x:auto"><table class="t"><thead><tr><th>Élève</th><th>Niveau</th><th>Avancement</th><th>À faire</th><th>Dernière activité</th><th></th></tr></thead><tbody>' + A.map(function(p){
     var pr = progDe(p.id), n = P.niv(pr.niveau || 0), lv = n ? n.lecons.filter(function(l){ var e = lecEtat(pr, l.id); return e && e.valide; }).length : 0, tot = n ? n.lecons.length : 0;
     var dem = pr.demande && pr.demande.statut === 'en attente' && pr.demande.niveau === pr.niveau;
-    return '<tr style="cursor:pointer" onclick="location.hash=\'#/prof-eleve/' + esc(p.id) + '\'"><td><b>' + esc(p.nom) + '</b><div class="mut">' + esc(p.ident || 'sans compte') + '</div></td><td><span class="lvl">' + esc(n ? n.titre : 'Terminé') + '</span></td>'
+    var ph = ((DATA.comptes || {})[p.ident] || {}).photoMini;
+    return '<tr style="cursor:pointer" onclick="location.hash=\'#/prof-eleve/' + esc(p.id) + '\'"><td>' + (ph ? '<img class="mini" src="' + ph + '">' : '') + '<b>' + esc(p.nom) + '</b><div class="mut">' + esc(p.ident || 'sans compte') + '</div></td><td><span class="lvl">' + esc(n ? n.titre : 'Terminé') + '</span></td>'
       + '<td style="min-width:120px"><div class="bar"><i style="width:' + (tot ? Math.round(100 * lv / tot) : 100) + '%"></i></div><div class="mut">' + lv + ' / ' + tot + ' leçons</div></td>'
       + '<td>' + (aCorriger(pr) ? '<span class="pill am">✍️ ' + aCorriger(pr) + '</span> ' : '') + (dem ? '<span class="pill ok">⬆️ passage</span>' : '') + '</td><td class="mut">' + (pr.vu ? u.frDate(pr.vu) : '—') + '</td><td><button class="btn sm sec">Ouvrir</button></td></tr>'; }).join('') + '</tbody></table></div>'
     : '<div class="mut">Aucun élève avec un accès en ligne. Les accès se créent dans l\'application de gestion (onglet du programme → « 🌐 Site des élèves »).</div>';
@@ -1910,6 +2628,32 @@ EL.ajouterVideo = function(lid, id){
 };
 EL.retirerVideo = function(lid, k){ if(!confirm('Retirer cette vidéo ?')) return; D.ecrire(D.R('elVideos/' + CFG.prog + '/' + lid + '/' + k), null).then(function(){ setTimeout(EL.vueVideos, 400); }); };
 
+/* ---------------- mes bulletins de paie (lecture seule) ---------------- */
+EL.vuePaie = function(){
+  EL.page('<div class="card">Chargement…</div>');
+  D.lire(D.R('elPaie/' + EL.s.ident)).then(function(v){
+    var L = Object.keys(v || {}).map(function(k){ var b = v[k]; b.id = k; return b; }).sort(function(a, b){ return String(b.mois).localeCompare(String(a.mois)) || nb(b.payeLe) - nb(a.payeLe); });
+    EL.paieListe = L;
+    var m = function(x){ return Math.round(nb(x)).toLocaleString('fr-FR') + ' GNF'; };
+    EL.page('<div class="row" style="justify-content:space-between"><div><div class="mut">Espace ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div class="h1">💼 Mes bulletins de paie</div></div><button class="btn sec" onclick="location.hash=\'#/prof\'">← Retour</button></div>'
+      + '<div class="card" style="margin-top:12px">' + (L.length ? '<div style="overflow-x:auto"><table class="t"><thead><tr><th>Mois</th><th>Mode</th><th>Brut</th><th>Primes</th><th>Retenues</th><th>Net payé</th><th>Payé le</th><th></th></tr></thead><tbody>'
+        + L.map(function(b, i){ return '<tr><td><b>' + esc(b.moisLib || b.mois) + '</b></td><td>' + esc(b.modeLib || '') + '</td><td>' + m(b.brut) + '</td><td>' + m(b.primes) + '</td><td>' + m(b.retenues) + '</td><td><b style="color:var(--ok)">' + m(b.net) + '</b></td><td>' + u.frDate(b.payeLe) + '</td><td><button class="btn sm" onclick="EL.imprimerPaie(' + i + ')">🖨️ Imprimer</button></td></tr>'; }).join('') + '</tbody></table></div>'
+        : '<div class="mut">Aucun bulletin pour le moment. Vos bulletins apparaissent ici dès que le centre enregistre votre paiement.</div>') + '</div>');
+  }, function(){ EL.page('<div class="card">Lecture impossible : vérifiez Internet.</div>'); });
+};
+EL.imprimerPaie = function(i){
+  var b = (EL.paieListe || [])[i]; if(!b) return; var c = EL.centre || {};
+  var m = function(x){ return Math.round(nb(x)).toLocaleString('fr-FR') + ' GNF'; };
+  var w = window.open('', '_blank'); if(!w) return;
+  w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Bulletin de paie</title><style>@page{size:A4;margin:16mm}body{font-family:Arial,sans-serif;color:#0f172a}h1{font-size:18pt;color:#172554;text-align:center}table{width:100%;border-collapse:collapse;margin-top:12px}td,th{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#172554;color:#fff}.net td{font-weight:900;background:#f0fdf4}</style></head><body>'
+    + '<div style="display:flex;gap:12px;align-items:center;border-bottom:2px solid #172554;padding-bottom:8px">' + (c.logo ? '<img src="' + esc(c.logo) + '" style="height:56px">' : '') + '<div><div style="font-size:16pt;font-weight:900">' + esc(c.centreNom || c.nom || '') + '</div><div style="font-size:10pt;color:#475569">' + esc(c.adresse || c.ville || '') + (c.tel ? ' — Tél : ' + esc(c.tel) : '') + '</div></div></div>'
+    + '<h1>BULLETIN DE PAIE — ' + esc(String(b.moisLib || b.mois).toUpperCase()) + '</h1><p><b>' + esc(CFG.motProf || 'Professeur') + ' :</b> ' + esc(b.nom || EL.s.nom || '') + ' — <b>Programme :</b> ' + esc(CFG.titre || '') + ' — <b>Identifiant :</b> ' + esc(EL.s.ident) + '</p>'
+    + '<table><tr><th>Élément</th><th>Détail</th><th>Montant</th></tr><tr><td>Salaire de base</td><td>' + esc(b.modeLib || '') + (b.detail ? ' — ' + esc(b.detail) : '') + '</td><td>' + m(b.brut) + '</td></tr><tr><td>Primes</td><td>' + esc(b.primesLib || '') + '</td><td>' + m(b.primes) + '</td></tr><tr><td>Retenues</td><td>' + esc(b.retenuesLib || '') + '</td><td>− ' + m(b.retenues) + '</td></tr><tr class="net"><td colspan="2">NET PAYÉ</td><td>' + m(b.net) + '</td></tr></table>'
+    + '<p style="margin-top:14px">Payé le ' + u.frDate(b.payeLe) + (b.par ? ' par ' + esc(b.par) : '') + (b.modePaiement ? ' (' + esc(b.modePaiement) + ')' : '') + '.</p><div style="display:flex;justify-content:space-between;margin-top:30mm"><div>Le ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div>Le Fondateur</div></div>'
+    + '<script>setTimeout(function(){ window.print(); }, 500);<\/script></body></html>');
+  w.document.close();
+};
+
 /* =====================================================================
    CLASSE EN DIRECT
    ===================================================================== */
@@ -1943,11 +2687,11 @@ EL.vueDirect = function(prof, sid){
       var g = (DATA.groupes || {})[sid2];
       D.lire(D.R(LIVE.chemin)).then(function(v){
         var o = v && v.ouverte ? {} : { ouverte: true, debut: Date.now(), titre: (g ? (g.nom || '') + ' — ' : '') + (CFG.titre || 'Cours') + ' du ' + u.frDate(Date.now()), designe: null, qcm: null, tableau: { texte: '', ts: Date.now() }, eleves: null };
-        o.prof = EL.s.nom || ''; o.ouverte = true; o.profVu = Date.now();
+        o.prof = EL.s.nom || ''; o.ouverte = true; o.profVu = Date.now(); o.profPhoto = EL.photoMini || null;
         return D.maj(D.R(LIVE.chemin), o);
       }).then(brancher);
     } else {
-      D.maj(D.R(LIVE.chemin + '/eleves/' + EL.s.pid), { nom: (EL.perso || {}).nom || EL.s.nom || '', vu: Date.now(), main: false }).then(brancher, function(){ u.toast('Connexion impossible'); });
+      D.maj(D.R(LIVE.chemin + '/eleves/' + EL.s.pid), { nom: (EL.perso || {}).nom || EL.s.nom || '', vu: Date.now(), main: false, photo: EL.photoMini || null }).then(brancher, function(){ u.toast('Connexion impossible'); });
     }
   };
   function brancher(){
@@ -1977,7 +2721,7 @@ function dessiner(prof){
     var attendus = Object.keys(DATA.pers || {}).filter(function(k){ var p = DATA.pers[k]; return p && p.statut !== 'Abandon' && (!g || p.groupe === LIVE.sid) && !el[k] && Object.keys(DATA.comptes || {}).some(function(c){ return DATA.comptes[c].personne === k; }); });
     keys = keys.concat(attendus);
   }
-  var h = '<div class="live"><div class="prof"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div><div style="font-size:12px;opacity:.8;font-weight:800;letter-spacing:.08em">🔴 EN DIRECT · ' + esc(s.prof || '') + '</div><div style="font-size:18px;font-weight:900">' + esc(s.titre || '') + '</div></div>'
+  var h = '<div class="live"><div class="prof"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row" style="gap:10px">' + (s.profPhoto ? '<img src="' + s.profPhoto + '" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #fff">' : '<div style="font-size:34px">🧑🏾‍🏫</div>') + '<div><div style="font-size:12px;opacity:.8;font-weight:800;letter-spacing:.08em">🔴 EN DIRECT · ' + esc(s.prof || '') + '</div><div style="font-size:18px;font-weight:900">' + esc(s.titre || '') + '</div></div></div>'
     + (prof ? '<div class="row"><span class="pill" style="background:rgba(255,255,255,.15);color:#fff">' + keys.filter(function(k){ return enLigne(el[k]); }).length + ' en ligne</span><button class="hbtn" onclick="EL.fermerSeance()">⏹ Fermer la séance</button></div>' : '<div class="row"><button class="hbtn" onclick="EL.main()">' + (el[moi] && el[moi].main ? '✋ Baisser la main' : '✋ Lever la main') + '</button><button class="hbtn" onclick="EL.voix.parler(((window.EL.liveTab)||\'\'))">🔊</button><button class="hbtn" onclick="location.hash=\'#/accueil\'">Quitter</button></div>') + '</div>'
     + '<div class="board" id="lv_board">' + esc(tab.texte || (prof ? 'Écrivez au tableau ci-dessous…' : 'Le tableau est vide.')) + '</div>';
   EL.liveTab = tab.texte || '';
@@ -1990,7 +2734,7 @@ function dessiner(prof){
     : '<p>Écrivez votre réponse (toute la classe la voit en direct) :</p><textarea class="inp" id="lv_ecr" rows="3" spellcheck="true">' + esc(LIVE.brouillonTs === des.ts && LIVE.brouillon !== undefined ? LIVE.brouillon : ((el[moi] || {}).texte || '')) + '</textarea>') + '</div>';
   h += '<div class="h2">👥 Élèves</div><div class="tiles">' + keys.map(function(k){
     var e = el[k] || { nom: (DATA.pers[k] || {}).nom || '' }, on = enLigne(e), d = des && des.eleve === k;
-    return '<div class="tile' + (on ? ' on' : '') + (d ? ' des' : '') + (k === moi ? ' moi' : '') + '">' + (e.main ? '<div class="hand">✋</div>' : '') + '<div class="nm"><span class="dot' + (on ? ' on' : '') + '"></span>' + esc(e.nom || '') + (k === moi ? ' <span class="mut">(vous)</span>' : '') + '</div>'
+    return '<div class="tile' + (on ? ' on' : '') + (d ? ' des' : '') + (k === moi ? ' moi' : '') + '">' + (e.main ? '<div class="hand">✋</div>' : '') + '<div class="nm"><span class="dot' + (on ? ' on' : '') + '"></span>' + (e.photo ? '<img class="mini" src="' + e.photo + '">' : '') + esc(e.nom || '') + (k === moi ? ' <span class="mut">(vous)</span>' : '') + '</div>'
       + '<div class="tx">' + esc(e.texte || '') + '</div>' + (e.correction && e.correction.texte !== undefined ? '<div class="cor">✔ ' + esc(e.correction.texte || '') + (e.correction.note !== undefined && e.correction.note !== '' ? ' <b>(' + esc(e.correction.note) + ')</b>' : '') + '</div>' : '')
       + (s.qcm && e.reponse && e.reponse.ts === s.qcm.ts ? '<div class="mut">Réponse : <b>' + String.fromCharCode(65 + nb(e.reponse.choix)) + '</b>' + (s.qcm.revele ? (nb(e.reponse.choix) === s.qcm.r ? ' ✅' : ' ❌') : '') + '</div>' : '')
       + (prof ? '<div class="row" style="margin-top:6px"><button class="btn sm sec" onclick="EL.designer(\'' + esc(k) + '\',\'lire\')">🗣️ Lis</button><button class="btn sm sec" onclick="EL.designer(\'' + esc(k) + '\',\'ecrire\')">✍️ Écris</button><button class="btn sm ok" onclick="EL.corriger(\'' + esc(k) + '\')">✔ Corriger</button></div>' : '') + '</div>'; }).join('') + (keys.length ? '' : '<div class="mut">Les élèves apparaissent ici quand ils rejoignent la séance.</div>') + '</div></div>';
