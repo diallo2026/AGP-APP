@@ -9,7 +9,7 @@
    - base de donnees Firebase : jamais interceptee.
    A placer a cote d'index.html. Changer VERSION a chaque livraison.
    ============================================================================= */
-var VERSION = 'agp-v70-20261202-arabe-ia-maintenance';
+var VERSION = 'agp-v71-20261203-parcours-langues-medine';
 var COQUILLE = ['./', './index.html', './manifest.json', './anglais.html', './autoecole.html', './arabe.html', './ia.html', './maintenance.html'];
 var EXTERNES = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
@@ -18,7 +18,7 @@ var EXTERNES = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'
 ];
-var DELAI_RESEAU = 3500;
+var DELAI_RESEAU = 8000;
 
 function garder(c, u){
   var externe = /^https?:/.test(u);
@@ -80,10 +80,16 @@ self.addEventListener('fetch', function(ev){
       var minuteur = setTimeout(function(){
         depuisCache().then(function(r){ if (r && !fini){ fini = true; resoudre(r); } });
       }, DELAI_RESEAU);
-      fetch(req).then(function(rep){
+      var tache = fetch(req).then(function(rep){
         clearTimeout(minuteur);
-        if (rep && rep.ok){ var c = rep.clone(); caches.open(VERSION).then(function(x){ x.put('./index.html', c); }); }
-        if (!fini){ fini = true; resoudre(rep); }
+        var copie = (rep && rep.ok) ? rep.clone() : null;
+        var enCache = copie ? caches.open(VERSION).then(function(x){ return x.put('./index.html', copie); }) : Promise.resolve();
+        if (!fini){ fini = true; resoudre(rep); return enCache; }
+        /* la copie de l'appareil a ete servie : la nouvelle page est gardee et la page ouverte est prevenue */
+        return enCache.then(function(){ if (!copie) return rep.text(); return rep.text(); }).then(function(t){
+          var m = String(t || '').match(/AGP_VERSION_PAGE\s*=\s*'([^']*)'/); if (!m) return;
+          return self.clients.matchAll({ type: 'window' }).then(function(L){ L.forEach(function(cl){ try{ cl.postMessage({ type: 'AGP_PAGE_NOUVELLE', version: m[1] }); }catch(e){} }); });
+        });
       }).catch(function(){
         clearTimeout(minuteur);
         depuisCache().then(function(r){
@@ -93,6 +99,7 @@ self.addEventListener('fetch', function(ev){
                                      { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
         });
       });
+      ev.waitUntil(tache.catch(function(){}));
     }));
     return;
   }

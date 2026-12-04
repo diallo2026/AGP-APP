@@ -24411,6 +24411,10 @@ function carte(){
   if(on){
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:12px">'
       +opt('portail', '🏢 Afficher le bouton Portail (menu + bouton flottant)', G.portailBoutonActif(), 'AX.G.reglerPortailBouton(this.checked)')
+      +'</div>'
+      /* AGP-71 : les programmes de formation regroupés et bien visibles (chaque case ajoute ou retire l'onglet du menu) */
+      +'<div style="margin-top:12px;font-weight:900;color:#172554">🎓 Programmes de formation <span class="ax-note" style="font-weight:600">— cochez pour afficher l\'onglet du programme dans le menu</span></div>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:6px">'
       +opt('ae', '🚗 Onglet Auto-école', !!m.autoEcole, 'AX.G.reglerModule(\'autoEcole\', this.checked)')
       +opt('en', '🇬🇧 Onglet Anglais', !!m.anglais, 'AX.G.reglerModule(\'anglais\', this.checked)')
       +opt('ar', '🕌 Onglet Arabe', !!m.arabe, 'AX.G.reglerModule(\'arabe\', this.checked)')
@@ -24419,6 +24423,9 @@ function carte(){
       +'</div>'
       +(G.portailBoutonActif()?'<div class="ax-row" style="margin-top:10px"><button class="ax-btn b" type="button" onclick="AX.G.portail(\'blocs\')">🏢 Ouvrir le portail (blocs, direction, administration)</button></div>':'');
   }
+  h+='<div class="ax-note" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">🏷️ Version de l\'application : <b>'+esc(window.AGP_VERSION_PAGE||'?')+'</b>'
+    +'<button class="ax-btn sm w" type="button" onclick="AX.G.verifierMiseAJour()">🔄 Vérifier les mises à jour</button>'
+    +'<span>'+(on?'Si un programme (Arabe, IA, Maintenance…) n\'apparaît pas ci-dessus, l\'appareil affiche encore une ancienne version : touchez « Vérifier les mises à jour ».':'Les onglets des programmes de formation (Anglais, Arabe, IA, Maintenance, Auto-école) se cochent ici, une fois la nouvelle dimension activée.')+'</span></div>';
   h+='</div>';
   if(z.innerHTML!==h) AX.rendreZone(z, h);
 }
@@ -24977,9 +24984,9 @@ function progEleves(o){
     vues:[['tab','📊 Tableau'],['app','👤 Apprenants'],['grp','👥 Groupes'],['seance','📅 Séances & présences'],['eval','📝 Évaluations'],['pay','💵 Paiements']] };
 }
 P.arabe=progEleves({ cle:'arabe', titre:'🕌 Arabe', nomCourt:'Arabe', zone:'axARContenu', pre:'ar', num:'AR',
-  NIV:['N1 — Lire et écrire','N2 — Premiers échanges','N3 — Vie quotidienne','N4 — Communiquer'],
+  NIV:['N1 — Lire et écrire','N2 — Premiers échanges','N3 — Vie quotidienne','N4 — Communiquer','M1 — Tome 1 de Médine (1)','M2 — Tome 1 de Médine (2)'],
   formules:['Module complet','Mensuel','Trimestriel','Cours particulier','Arabe coranique et usuel'],
-  matiere:'langue arabe', titreAtt:'DE FORMATION EN LANGUE ARABE', objet:'Formation en langue arabe', referentiel:'programme du centre (niveaux N1 à N4)',
+  matiere:'langue arabe', titreAtt:'DE FORMATION EN LANGUE ARABE', objet:'Formation en langue arabe', referentiel:'programme du centre (niveaux N1 à N4 et Tome 1 de Médine)',
   notes:[['oral','Expression orale'],['ecrit','Expression écrite'],['comprehension','Compréhension'],['grammaire','Lecture, grammaire & vocabulaire']] });
 P.ia=progEleves({ cle:'ia', titre:'🤖 Intelligence artificielle', nomCourt:'Intelligence artificielle', zone:'axIAContenu', pre:'ia', num:'IA',
   NIV:['M1 — Découvrir l\'IA','M2 — Comment fonctionne l\'IA','M3 — Utiliser l\'IA au travail','M4 — IA responsable et projets'],
@@ -25513,8 +25520,10 @@ var SITE={
   autoEcole:{ fichier:'autoecole.html', pref:'AE', titre:'Auto-école', prof:'Moniteur', icone:'🚗', plus:'examens blancs du code', niveaux:['Niveau 1','Niveau 2','Niveau 3','Examen blanc'], lecons:[4,4,4,0],
     pfx:function(i){ return 'AE'+(i+1)+'-'; } },
   /* AGP-70 */
-  arabe:{ fichier:'arabe.html', pref:'AR', titre:'Arabe', prof:'Professeur', icone:'🕌', plus:'alphabet et prononciation', niveaux:['N1','N2','N3','N4'], lecons:[5,5,5,5],
-    pfx:function(i){ return 'AR'+(i+1)+'-'; } },
+  arabe:{ fichier:'arabe.html', pref:'AR', titre:'Arabe', prof:'Professeur', icone:'🕌', plus:'alphabet, prononciation et Tome 1 de Médine', niveaux:['N1','N2','N3','N4','M1','M2'], lecons:[5,5,5,5,13,12],
+    pfx:function(i){ return i<4?'AR'+(i+1)+'-':'MD-'; },
+    /* AGP-71 : niveaux M1 / M2 = Tome 1 de Médine (leçons MD-01 à MD-12 + MD-R1, puis MD-13 à MD-23 + MD-R2) */
+    dans:function(i, k){ if(i<4) return k.indexOf('AR'+(i+1)+'-')===0; var m=String(k).match(/^MD-(\d+|R1|R2)$/); if(!m) return false; var n=m[1]==='R1'?9.5:m[1]==='R2'?24:+m[1]; return i===4?n<=12:n>12; } },
   ia:{ fichier:'ia.html', pref:'IA', titre:'Intelligence artificielle', prof:'Formateur', icone:'🤖', plus:'projet final', niveaux:['M1','M2','M3','M4'], lecons:[4,4,4,4],
     pfx:function(i){ return 'IA'+(i+1)+'-'; } },
   maintenance:{ fichier:'maintenance.html', pref:'MI', titre:'Maintenance informatique', prof:'Formateur', icone:'🛠️', plus:'travaux pratiques', niveaux:['M1','M2','M3','M4'], lecons:[4,4,4,4],
@@ -25588,7 +25597,7 @@ function niveauDe(p, pr, perso){
 }
 function resume(p, pid, perso){
   var S=SITE[p], pr=progres(p, pid), i=niveauDe(p, pr, perso), fini=i>=S.niveaux.length;
-  var lec=(pr&&pr.lecons)||{}, ok=Object.keys(lec).filter(function(k){ return k.indexOf(S.pfx(Math.min(i,S.niveaux.length-1)))===0 && lec[k] && lec[k].valide; }).length;
+  var lec=(pr&&pr.lecons)||{}, ok=Object.keys(lec).filter(function(k){ return (S.dans?S.dans(Math.min(i,S.niveaux.length-1), k):k.indexOf(S.pfx(Math.min(i,S.niveaux.length-1)))===0) && lec[k] && lec[k].valide; }).length;
   var ecr=Object.keys(lec).filter(function(k){ return lec[k] && lec[k].ecrit && lec[k].ecrit.statut==='à corriger'; }).length;
   var dem=pr&&pr.demande&&pr.demande.statut==='en attente'&&pr.demande.niveau===i;
   return { pr:pr, i:i, fini:fini, niveau:fini?'Programme terminé':S.niveaux[i], ok:ok, tot:S.lecons[Math.min(i,S.lecons.length-1)], ecrits:ecr, demande:dem, vu:pr&&pr.vu };
@@ -25617,6 +25626,7 @@ function vueSite(p){
     +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ax-btn b" onclick="AX.G.elOuvrir(\''+p+'\')">↗️ Ouvrir le site</button><button class="ax-btn w" onclick="AX.G.elCopier(\''+p+'\')">📋 Copier le lien</button>'
     +'<button class="ax-btn w" onclick="AX.G.elOuvrir(\''+p+'\',\'prof\')">👨‍🏫 Espace '+esc(S.prof.toLowerCase())+'</button><button class="ax-btn w" onclick="AX.G.elAffiche(\''+p+'\')">🖨️ Affiche avec QR code</button></div></div>'
     +'<div class="ax-note" style="margin-top:6px">ℹ️ Le fichier <b>'+esc(S.fichier)+'</b> doit être déposé sur l\'hébergement, à côté d\'index.html.</div></div>';
+  if(G.elLangueHtml) h+=G.elLangueHtml(p);            /* AGP-71 : langue d'explication du site */
   h+='<div class="ax-grid4" style="margin-bottom:12px">'+kpi('Accès actifs', actifs+' / '+L.length, '#1d4ed8', '#eff6ff')+kpi('Connectés cette semaine', semaine, '#15803d', '#f0fdf4')
     +kpi('Passages de niveau à valider', dem, dem?'#c2410c':'#475569', dem?'#fff7ed':'#f8fafc')+kpi('Écrits à corriger', ecr, ecr?'#7c3aed':'#475569', ecr?'#f5f3ff':'#f8fafc')+'</div>';
   if(dem||ecr) h+='<div class="ax-card" style="background:#fff7ed;border-color:#fdba74;margin-bottom:12px">📌 La validation des passages de niveau et la correction des écrits se font dans l\'<a href="#" onclick="AX.G.elOuvrir(\''+p+'\',\'prof\');return false"><b>espace '+esc(S.prof.toLowerCase())+'</b></a> du site : toutes les notes du niveau doivent être validées, sinon le passage est refusé et l\'élève reprend le niveau.</div>';
@@ -25947,32 +25957,202 @@ if(typeof AX.surChangement==='function') AX.surChangement(function(){ try{ if(AX
 
 (function(){
 'use strict';
-/* AGP-X9 (21) — AGP-70 : ONGLET « 🎬 DÉMO DE COURS »
-   Démonstrations d'initiation en vraies vidéos (YouTube, chaînes de formation vérifiées) pour les
-   modules Tap touche (dactylographie), Windows, Word et Excel : la prestation les projette en classe
-   (plein écran) pour initier les élèves. Ce n'est pas un cours complet : une démo par module.
-   Le centre peut ajouter ses propres liens de vidéos (collection demosCours, nouvelle).
-   Aucune donnée existante n'est modifiée. */
+/* AGP-X9 (21) — AGP-71 : ONGLET « 🎬 DÉMO DE COURS » — PARCOURS COMPLETS
+   Tap touche (dactylographie), Windows, Word et Excel : chaque module est un vrai programme
+   de formation, de l'introduction jusqu'à la fin, découpé en chapitres qui se suivent.
+   Chaque chapitre : objectif, étapes à montrer, exercice à faire en classe, et 1 à 3 vraies
+   vidéos YouTube (titres et chaînes vérifiés par oEmbed le 03/12/2026). Une liste de lecture
+   complète (vérifiée) permet aussi de suivre toute la formation en continu.
+   La prestation coche les chapitres vus (suivi : nouvelle collection demosSuivi) et peut
+   toujours ajouter ses propres vidéos (collection demosCours). Aucune donnée existante modifiée. */
 var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
 var G=AX.G, _=G._, esc=_.esc, el=_.el;
-var VIDEOS={"tap": [{"y": "dRdP358qqQ0", "t": "Apprendre à taper sans regarder le clavier", "c": "Formation en dactylographie"}, {"y": "Zi-Prh_SAhg", "t": "1er cours de dactylographie : saisir à 10 doigts sans regarder le clavier", "c": "Formation en dactylographie"}], "word": [{"y": "Z_LRkvpUEBI", "t": "Word débutants : cours 1", "c": "samir elachouri"}, {"y": "e8Kii-fbSDQ", "t": "Microsoft Word : la formation complète pour débutants", "c": "TekkiLab"}, {"y": "Q_NLy_NQ86M", "t": "Les bases de Word - formation pour débutant", "c": "Bertrand Tech"}], "excel": [{"y": "xnXO6GN21Jo", "t": "Excel : les bases - formation Excel pour débutant", "c": "Bertrand Tech"}, {"y": "_u02TisoSGA", "t": "Débuter sur Excel : les bases indispensables (Tuto 1)", "c": "Formation Excel & VBA par Joël GARBE"}, {"y": "7XvFoOo_wU8", "t": "Prise en main d'Excel - Formation complète Partie 1", "c": "L'Ingénieur Y"}], "windows": [{"y": "cHe-rweI324", "t": "Les bases de Windows 11 (cours informatique débutant)", "c": "Initiation Informatique"}, {"y": "CP91QHtSBiY", "t": "Windows 11 : les éléments du bureau", "c": "Les Tutos des Breeks"}, {"y": "chOFZOe2TeE", "t": "Windows 11 : les bases (débutant)", "c": "IDGN"}]};
+function V(y, t, c){ return { y:y, t:t, c:c }; }
 var MODULES=[
-  { k:'tap', t:'⌨️ Tap touche (dactylographie)', d:'Placer ses dix doigts sur la rangée de repos (F et J), taper sans regarder le clavier, gagner en vitesse et en précision.',
-    points:['Posture : dos droit, poignets souples, écran à hauteur des yeux.','Index sur F et J (les petits reliefs), chaque doigt a ses touches.','Regarder l\'écran, jamais le clavier ; la précision avant la vitesse.','10 à 15 minutes d\'exercice par jour valent mieux qu\'une longue séance.'] },
-  { k:'windows', t:'🪟 Windows', d:'Découvrir le bureau, le menu Démarrer, la barre des tâches, les fenêtres, l\'explorateur de fichiers et les dossiers.',
-    points:['Allumer, ouvrir sa session et éteindre correctement.','Ouvrir, réduire, agrandir et fermer une fenêtre.','Créer un dossier, renommer, copier, déplacer et supprimer un fichier.','Retrouver un fichier avec la recherche ; vider la corbeille.'] },
-  { k:'word', t:'📝 Word', d:'Saisir et mettre en forme un texte, enregistrer, imprimer : les bases du traitement de texte.',
-    points:['Saisir un texte, corriger, sélectionner.','Gras, italique, souligné, taille et police, alignement.','Listes à puces, titres, insertion d\'image et de tableau.','Enregistrer (Ctrl+S), exporter en PDF, imprimer.'] },
-  { k:'excel', t:'📊 Excel', d:'Comprendre les cellules, saisir des données, faire des calculs simples et présenter un tableau.',
-    points:['Classeur, feuille, cellule (colonne + ligne : A1).','Saisir, recopier, ajuster les colonnes, mettre en forme.','Formules : =A1+B1, =SOMME(A1:A10), =MOYENNE(…).','Créer un tableau propre et un graphique simple.'] }
+ { k:'tap', t:'⌨️ Tap touche (dactylographie)', d:'Taper à dix doigts sans regarder le clavier : de la posture jusqu\'à la vitesse, rangée par rangée.',
+   liste:{ id:'PLf31eCCxNizHUq7vGDMwLjQFEGUQ3cjXU', t:'Dactylographie - Position QSDF-JKLM', c:'Nessatic' },
+   ch:[
+   { t:'Introduction : pourquoi taper à dix doigts', o:'Comprendre la méthode et adopter la bonne posture.',
+     e:['Dos droit, pieds à plat, avant-bras parallèles au sol.','Écran à hauteur des yeux, clavier face au corps.','Regarder l\'écran, jamais le clavier : la précision avant la vitesse.'],
+     x:'Chaque élève s\'installe correctement ; le formateur vérifie la posture de chacun.',
+     v:[V('dRdP358qqQ0','Apprendre à taper sans regarder le clavier','Formation en dactylographie'),V('c49juHwCozg','Bien débuter la dactylo','Nessatic')] },
+   { t:'La rangée de repos : placer ses doigts', o:'Poser les huit doigts sur la rangée de repos et retrouver les repères F et J.',
+     e:['Index gauche sur F, index droit sur J (les petits reliefs).','Les autres doigts sur la même rangée : Q S D F — J K L M (clavier AZERTY).','Les doigts reviennent toujours à cette position après chaque touche.'],
+     x:'Taper 5 lignes : qsdf jklm qsdf jklm — sans regarder.',
+     v:[V('AyfbTvVwLdU','Leçon 1 : Comment placer les doigts sur le clavier','interDidactica')] },
+   { t:'Les pouces et la barre d\'espace', o:'Utiliser le pouce pour l\'espace sans bouger les autres doigts.',
+     e:['Les pouces restent au-dessus de la barre d\'espace.','Un seul pouce frappe l\'espace, d\'un geste court.'],
+     x:'Taper : fff jjj ddd kkk sss lll — avec un espace entre chaque groupe.',
+     v:[V('_RuVnFBXnew','Leçon 2 : Les pouces et la barre d\'espace','interDidactica')] },
+   { t:'Premier cours guidé à dix doigts', o:'Enchaîner les premières lettres en gardant les yeux sur l\'écran.',
+     e:['Suivre la vidéo en tapant en même temps.','Dire la lettre à voix basse en la tapant.','Corriger la position dès qu\'un doigt quitte sa touche.'],
+     x:'Recopier la ligne d\'exercice de la vidéo 3 fois.',
+     v:[V('Zi-Prh_SAhg','1er cours de dactylographie : saisir à 10 doigts sans regarder le clavier','Formation en dactylographie'),V('TvxTnn3CCmU','1er cours gratuit (suite) de dactylographie','Formation en dactylographie')] },
+   { t:'Méthode AZERTY : la frappe à l\'aveugle', o:'Connaître la touche de chaque doigt sur le clavier AZERTY.',
+     e:['Chaque doigt a sa colonne de touches.','Les touches repères AZER et UIOP.','Revenir sur la rangée de repos après chaque frappe.'],
+     x:'Taper les mots : rue, tour, pire, rose, pour — 5 fois chacun.',
+     v:[V('vIaybG4IvVE','Dactylographie - Frappe à l\'aveugle sur un clavier AZERTY (méthode)','Maite O Sheridan'),V('TztRoJCu7XI','1e leçon de dactylographie (frappe à l\'aveugle) sur un clavier AZERTY','Maite O Sheridan')] },
+   { t:'Faire le point sur sa méthode', o:'Vérifier ses habitudes avant d\'aller plus loin.',
+     e:['Regarde-t-on encore le clavier ?','Chaque doigt reste-t-il sur ses touches ?','Pause et étirement des mains toutes les 20 minutes.'],
+     x:'Petit test de 2 minutes : compter les erreurs, viser moins de 5.',
+     v:[V('lti2jnMhJw8','Leçon 21 : Apprenez-vous bien à écrire au clavier ?','interDidactica')] },
+   { t:'La rangée de base et la rangée supérieure', o:'Taper avec fluidité les lettres des deux rangées.',
+     e:['Monter le doigt vers la rangée supérieure puis revenir.','Garder un rythme régulier, sans à-coups.'],
+     x:'Taper 10 lignes de mots courts de la vidéo ; mesurer le temps.',
+     v:[V('zUAFTK4K-vs','Leçon 22 : Maîtriser les rangées de base et supérieure du clavier','interDidactica')] },
+   { t:'La rangée inférieure', o:'Ajouter W X C V B N et la ponctuation proche.',
+     e:['Descendre le doigt vers la rangée inférieure puis revenir.','Majuscules : la touche Maj avec le petit doigt de la main opposée.'],
+     x:'Taper 3 phrases complètes avec majuscules et points.',
+     v:[V('ThQSHHEROrs','Leçon 23 : La rangée inférieure','interDidactica')] },
+   { t:'Vitesse et précision : évaluation finale', o:'Taper un texte complet proprement et mesurer sa vitesse.',
+     e:['Échauffement : rangée de repos 2 minutes.','Texte de 5 lignes chronométré.','Objectif : 20 mots par minute avec moins de 5 erreurs, puis 30 et plus.'],
+     x:'Évaluation : chaque élève tape le même texte ; le formateur note le temps et les erreurs.',
+     v:[V('dRdP358qqQ0','Apprendre à taper sans regarder le clavier','Formation en dactylographie')] }
+   ] },
+ { k:'windows', t:'🪟 Windows', d:'Utiliser un ordinateur sous Windows de A à Z : allumer, souris, clavier, bureau, fenêtres, fichiers, paramètres et mises à jour.',
+   liste:{ id:'PL8Zro9uzesvM7WCSCYzKPaPEiXbHmg2F5', t:'TUTORIELS SUR WINDOWS 11', c:'OrdiDacte - Apprendre l\'informatique facilement' },
+   ch:[
+   { t:'Introduction : l\'ordinateur et Windows', o:'Allumer, ouvrir sa session, reconnaître le bureau et éteindre correctement.',
+     e:['Bouton d\'alimentation, écran de connexion, mot de passe ou code.','Le bureau : fond d\'écran, icônes, barre des tâches.','Éteindre par Démarrer → Marche/Arrêt (jamais en débranchant).'],
+     x:'Chaque élève allume, ouvre la session, puis éteint proprement.',
+     v:[V('rfcH42kV3HE','Comment utiliser un ordinateur ? EP#1 : Le bureau et les bases','Le Manager Digital'),V('cHe-rweI324','Les bases de Windows 11 (cours informatique débutant)','Initiation Informatique')] },
+   { t:'La souris', o:'Pointer, cliquer, double-cliquer, clic droit, glisser-déposer.',
+     e:['Clic gauche : sélectionner ; double-clic : ouvrir.','Clic droit : menu contextuel.','Glisser-déposer : déplacer un élément.'],
+     x:'Ouvrir et fermer 3 icônes du bureau ; déplacer une icône.',
+     v:[V('zxyui84Asx8','Apprendre à utiliser la souris (Cours informatique Débutant)','Formation informatique - Benjamin GODÉ')] },
+   { t:'Le clavier', o:'Connaître les touches utiles et les raccourcis de base.',
+     e:['Lettres, chiffres, Entrée, Retour arrière, Suppr, Maj, Verr. Maj.','Accents et caractères spéciaux (AltGr).','Raccourcis : Ctrl+C copier, Ctrl+V coller, Ctrl+Z annuler.'],
+     x:'Dans le Bloc-notes, taper son nom, son adresse et un numéro de téléphone.',
+     v:[V('-rntzECY6qo','Comment bien utiliser le clavier (Cours débutant informatique n° 2)','OrdiDacte - Apprendre l\'informatique facilement')] },
+   { t:'Naviguer dans l\'interface', o:'Se repérer dans Windows et trouver un programme.',
+     e:['Menu Démarrer, recherche, applications épinglées.','Centre de notifications et zone de l\'heure.'],
+     x:'Retrouver et ouvrir la Calculatrice puis le Bloc-notes par la recherche.',
+     v:[V('wOLziQ5Rrxo','Windows 11 pour débutants : Ep2 : Naviguer dans l\'interface','Mon Prof D\'Info')] },
+   { t:'Les fenêtres', o:'Ouvrir, réduire, agrandir, déplacer et fermer une fenêtre ; passer d\'une fenêtre à l\'autre.',
+     e:['Les trois boutons en haut à droite : réduire, agrandir, fermer.','Ancrer deux fenêtres côte à côte.','Alt+Tab pour passer d\'une fenêtre à l\'autre.'],
+     x:'Ouvrir 2 programmes et les placer côte à côte.',
+     v:[V('XxVaGagvnXA','Windows 11 pour débutants : Ep4 : Gérer les fenêtres et les bureaux virtuels','Mon Prof D\'Info')] },
+   { t:'Menu Démarrer et barre des tâches', o:'Organiser ses programmes pour les retrouver vite.',
+     e:['Épingler une application au menu Démarrer et à la barre des tâches.','Zone de notification : son, réseau, batterie.'],
+     x:'Épingler la Calculatrice à la barre des tâches.',
+     v:[V('hgo20Y38ems','Windows 11 pour débutants : Ep5 : Utiliser le menu Démarrer et la barre des tâches','Mon Prof D\'Info'),V('iJ4TcZGfleM','Windows 11 : le bureau, la barre des tâches et le menu Démarrer (Initiation · Module 5)','Orientation Numérique')] },
+   { t:'Fichiers et dossiers', o:'Créer, renommer, copier, déplacer et supprimer des fichiers et des dossiers.',
+     e:['L\'explorateur de fichiers : Documents, Images, Téléchargements.','Créer un dossier, le renommer (F2).','Copier (Ctrl+C), couper (Ctrl+X), coller (Ctrl+V) ; la corbeille.'],
+     x:'Créer le dossier « Mes cours », y ranger un fichier, puis le renommer.',
+     v:[V('j0BbPNjAONc','Comment créer un nouveau dossier — Guide pas à pas','Tech Avec Adrien French'),V('t4pW6wsv1q8','Comment déplacer des fichiers et dossiers dans Windows 11 – Pas à pas','Wikitheo')] },
+   { t:'Les paramètres', o:'Régler l\'ordinateur : affichage, son, Wi-Fi, compte.',
+     e:['Ouvrir Paramètres (Windows + I).','Réseau et Internet : se connecter au Wi-Fi.','Affichage, son, date et heure.'],
+     x:'Changer le fond d\'écran puis régler le volume.',
+     v:[V('SbfWrhlZe-E','Comment utiliser un ordinateur ? EP#2 : Les Paramètres','Le Manager Digital')] },
+   { t:'Mises à jour et sécurité', o:'Garder l\'ordinateur à jour et protégé.',
+     e:['Windows Update : rechercher, installer, redémarrer.','Ne jamais éteindre pendant une mise à jour.','Antivirus intégré (Sécurité Windows).'],
+     x:'Ouvrir Windows Update et lire l\'état des mises à jour.',
+     v:[V('c5hmQ_e7-Gw','Les options de Windows Update - Windows 11','DellVousAide')] },
+   { t:'Révision et évaluation finale', o:'Réaliser seul un parcours complet sur l\'ordinateur.',
+     e:['Allumer, ouvrir une session, créer un dossier, y enregistrer un texte.','Ranger, renommer, retrouver le fichier par la recherche.','Éteindre proprement.'],
+     x:'Évaluation pratique notée par le formateur (10 actions à réussir).',
+     v:[V('chOFZOe2TeE','Windows 11 : les bases (débutant)','IDGN'),V('CP91QHtSBiY','Windows 11 : les éléments du bureau','Les Tutos des Breeks')] }
+   ] },
+ { k:'word', t:'📝 Word', d:'Le traitement de texte du début à la fin : saisir, mettre en forme, illustrer, mettre en page, vérifier, enregistrer et imprimer.',
+   liste:{ id:'PL8sQnj6qF1LsgEk3L88qGl_IYUVptMMi-', t:'Cours complet Microsoft WORD', c:'Thom Reo' },
+   ch:[
+   { t:'Introduction : découvrir Word', o:'Ouvrir Word, créer un document, connaître l\'écran.',
+     e:['Ouvrir Word, document vierge.','Le ruban et ses onglets, la règle, le zoom.','Le curseur, saisir un premier texte.'],
+     x:'Créer un document et taper un court paragraphe de présentation.',
+     v:[V('NX_3FLo_U7g','Formation Microsoft WORD : bien démarrer avec Word (bases et conseils)','Thom Reo'),V('Kl0ewtK7wns','Formation Word #1: Ouvrir un document Word','exponentielle technologie')] },
+   { t:'Mettre en forme les caractères', o:'Gras, italique, souligné, police, taille et couleur.',
+     e:['Sélectionner le texte d\'abord.','Groupe Police : gras (Ctrl+G), italique (Ctrl+I), souligné (Ctrl+U).','Choisir la police, la taille et la couleur.'],
+     x:'Mettre le titre en gras taille 16 et un mot important en couleur.',
+     v:[V('se2q3QXzn_8','Word #2 – Mettre en forme un texte (gras, italique, police, couleur…)','TekkiLab - Maîtrise Digitale')] },
+   { t:'Les paragraphes : alignement, interligne, retrait', o:'Présenter un texte aéré et bien aligné.',
+     e:['Aligner à gauche, centrer, à droite, justifier.','Interligne et espacement avant/après.','Retrait de première ligne.'],
+     x:'Centrer le titre, justifier le texte, interligne 1,5.',
+     v:[V('0b-Zs2HXSUQ','Formation Word #4: Alignement du texte','exponentielle technologie'),V('i4M0qb3vjxk','Formation Word français : Interligne, retrait, puces, numéro','Souhail Channel')] },
+   { t:'Listes à puces et numérotées', o:'Organiser des idées en listes.',
+     e:['Puces pour une énumération, numéros pour des étapes.','Changer le style de puce, augmenter le retrait.'],
+     x:'Écrire la liste des fournitures scolaires puis les étapes d\'une recette.',
+     v:[V('Qc-Do3FM-_Q','Puces et numérotations - Microsoft WORD','Laurent BEAUVOIS')] },
+   { t:'Images et tableaux', o:'Insérer une image et un tableau dans un document.',
+     e:['Insertion → Images ; redimensionner ; habillage du texte.','Insertion → Tableau ; ajouter lignes et colonnes ; fusionner.'],
+     x:'Insérer une photo et un tableau « Nom / Classe / Note » de 5 lignes.',
+     v:[V('7z_aOm5-H1s','Word #4 – Insérer une image et un tableau dans Word','TekkiLab - Maîtrise Digitale'),V('ZOaB1B_ORHM','WORD : créer un tableau, modifier & fusionner','MARE Informatique')] },
+   { t:'La mise en page', o:'Marges, orientation et format du papier.',
+     e:['Onglet Mise en page : marges, orientation portrait/paysage.','Format A4 ; sauts de page.'],
+     x:'Mettre le document en paysage puis revenir en portrait, marges normales.',
+     v:[V('1H8qLm2w_H0','Formation Word Débutant #3 : La mise en page (marges, orientation, format)','SDA CodeFlow')] },
+   { t:'En-têtes, pieds de page et numéros de page', o:'Ajouter les informations répétées sur chaque page.',
+     e:['Insertion → En-tête / Pied de page.','Numéro de page automatique.'],
+     x:'Mettre le nom du centre en en-tête et le numéro de page en bas.',
+     v:[V('ce8Thod_tbg','Word : insérer des en-têtes, pieds de page et numéro de page','Tech - Informatics')] },
+   { t:'Corriger et vérifier', o:'Relire, corriger l\'orthographe, rechercher et remplacer.',
+     e:['Soulignés rouges et bleus : clic droit pour corriger.','Révision → Grammaire et orthographe.','Rechercher (Ctrl+F) et remplacer (Ctrl+H).'],
+     x:'Corriger un texte de 10 lignes qui contient des fautes.',
+     v:[V('kHNcAoBBpV0','Word #7 – Corrections et vérification (recherche, commentaires…)','TekkiLab - Maîtrise Digitale')] },
+   { t:'Enregistrer, exporter en PDF et imprimer', o:'Ne jamais perdre son travail et le partager.',
+     e:['Enregistrer (Ctrl+S), Enregistrer sous, choisir le dossier.','Exporter en PDF.','Aperçu avant impression, imprimer.'],
+     x:'Enregistrer le document dans « Mes cours », puis l\'exporter en PDF.',
+     v:[V('oKjXVjPs06M','Word #8 – Enregistrer, exporter en PDF et imprimer un document','TekkiLab - Maîtrise Digitale')] },
+   { t:'Astuces, raccourcis et projet final', o:'Travailler vite et réaliser un document complet.',
+     e:['Raccourcis utiles : Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+Z, Ctrl+S.','Projet : une lettre ou une affiche complète (titre, texte, image, tableau, mise en page).'],
+     x:'Évaluation : réaliser une lettre de demande d\'emploi mise en page et enregistrée en PDF.',
+     v:[V('uL-Z1KYMjmg','Word #9 – Astuces et raccourcis clavier pour aller plus vite','TekkiLab - Maîtrise Digitale'),V('e8Kii-fbSDQ','Microsoft Word : la formation complète pour débutants','TekkiLab')] }
+   ] },
+ { k:'excel', t:'📊 Excel', d:'Le tableur du début à la fin : cellules, saisie, mise en forme, formules, fonctions, tri, graphiques et impression.',
+   liste:{ id:'PLE1KHCZCGfy9_UHyeBN-t2uHQ0tYnJgWg', t:'Formation Excel Express (Joël GARBE)', c:'Formation Excel & VBA par Joël GARBE' },
+   ch:[
+   { t:'Introduction : classeur, feuille, cellule', o:'Comprendre l\'écran d\'Excel et se déplacer.',
+     e:['Classeur, feuilles, colonnes (A, B…), lignes (1, 2…).','Une cellule = colonne + ligne : A1, B3.','Se déplacer avec les flèches et la souris.'],
+     x:'Écrire son nom en A1, son âge en B1, sa ville en C1.',
+     v:[V('_u02TisoSGA','Débuter sur Excel : les bases indispensables (Tuto 1)','Formation Excel & VBA par Joël GARBE'),V('7XvFoOo_wU8','Prise en main d\'Excel - Formation complète Partie 1','L\'Ingénieur Y')] },
+   { t:'Saisir, recopier et organiser', o:'Saisir des données proprement et les recopier.',
+     e:['Valider avec Entrée ; corriger avec F2.','Poignée de recopie : séries de nombres, jours, mois.','Ajuster la largeur des colonnes, insérer/supprimer des lignes.'],
+     x:'Créer la liste de 10 élèves avec numéro, nom et classe.',
+     v:[V('WDMbHEkbWq4','Débuter sur Excel : premières manipulations (Tuto 2)','Formation Excel & VBA par Joël GARBE')] },
+   { t:'Mettre en forme un tableau', o:'Présenter un tableau lisible : bordures, couleurs, formats.',
+     e:['Bordures, remplissage, gras pour les titres.','Format nombre, monétaire, date.','Fusionner et centrer un titre.'],
+     x:'Mettre en forme la liste des élèves avec bordures et un titre centré.',
+     v:[V('yYpj2cU9Do0','Tutoriel Excel 2016 #4 Créer un tableau','La Culture à Lucé')] },
+   { t:'Première formule', o:'Faire calculer Excel : =, +, -, *, /.',
+     e:['Toute formule commence par =.','Utiliser les adresses des cellules : =B2*C2.','Recopier la formule vers le bas.'],
+     x:'Facture simple : quantité × prix unitaire = montant.',
+     v:[V('wjW_GxWNHdI','Ma première formule Excel','Formation Excel & VBA par Joël GARBE')] },
+   { t:'Fonctions SOMME, MOYENNE, MIN, MAX', o:'Utiliser les fonctions de base.',
+     e:['=SOMME(B2:B11), =MOYENNE(…), =MIN(…), =MAX(…).','Le bouton Somme automatique.'],
+     x:'Calculer le total, la moyenne, la plus petite et la plus grande note.',
+     v:[V('NFxQSbQAye4','Excel : premières fonctions (SOMME, MIN, MAX, MOYENNE)','MyTech')] },
+   { t:'Références relatives et absolues ($)', o:'Recopier une formule sans erreur.',
+     e:['Référence relative : change quand on recopie.','Référence absolue $B$1 : reste fixe (touche F4).'],
+     x:'Calculer le prix TTC de 10 articles avec un taux de TVA dans une seule cellule.',
+     v:[V('EdLhlUQoDOM','Utiliser le dollar ($) dans vos formules Excel','Fab Le Formateur')] },
+   { t:'La fonction SI', o:'Faire décider Excel selon une condition.',
+     e:['=SI(test ; valeur si vrai ; valeur si faux).','Exemple : =SI(C2>=10;"Admis";"Ajourné").'],
+     x:'Afficher « Admis » ou « Ajourné » selon la moyenne de chaque élève.',
+     v:[V('f8Fflqjb9sM','Fonction SI dans Excel - 2 exemples pour comprendre en 5 minutes','Excel Exercice')] },
+   { t:'Trier et filtrer', o:'Retrouver et classer rapidement des informations.',
+     e:['Trier de A à Z, du plus grand au plus petit.','Filtre automatique : n\'afficher qu\'une classe.'],
+     x:'Trier les élèves par moyenne puis filtrer une seule classe.',
+     v:[V('iMw7e8GWdU4','Trier et filtrer vos données efficacement dans Excel','Piggy Bank Accountant en Français')] },
+   { t:'Les graphiques', o:'Transformer un tableau en graphique.',
+     e:['Sélectionner les données, Insertion → Graphique.','Histogramme, secteurs, courbe ; titre et légende.'],
+     x:'Faire l\'histogramme des moyennes des élèves.',
+     v:[V('kT52uaFVGvg','Tutoriel 4 Excel - Faire un graphique et sa mise en forme','Karine Routhier')] },
+   { t:'Mise en page, impression et projet final', o:'Imprimer proprement et réaliser un tableau complet.',
+     e:['Orientation, marges, ajuster à une page.','Aperçu avant impression.','Projet : bulletin de notes complet avec formules, SI, graphique.'],
+     x:'Évaluation : réaliser et imprimer le bulletin de notes de la classe.',
+     v:[V('C6j5q-Ku7jc','Débuter sur Excel : derniers fondamentaux (Tuto 3)','Formation Excel & VBA par Joël GARBE'),V('xnXO6GN21Jo','Excel : les bases - formation Excel pour débutant','Bertrand Tech')] }
+   ] }
 ];
-var ETAT={ module:'tap' };
+G.DEMOS_MODULES=MODULES;
+var ETAT={ module:'tap', ch:0 };
 function idYt(u){ var m=String(u||'').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m?m[1]:''; }
 function propres(k){ return _.coll('demosCours').filter(function(x){ return x && x.module===k && idYt(x.url); }).sort(function(a,b){ return String(a.titre||'').localeCompare(String(b.titre||''),'fr'); }); }
+function suivi(k){ return ((AX.EXT.d||{}).demosSuivi||{})[k]||{}; }
+function mod(k){ return MODULES.filter(function(m){ return m.k===k; })[0]||MODULES[0]; }
+function lecteur(src, titre){ return '<div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#0f172a"><iframe src="'+src+'" title="'+esc(titre||'')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>'; }
 function carte(v, perso){
   var id=v.y||idYt(v.url);
   return '<div class="ax-card" style="padding:10px"><div style="font-weight:900;margin-bottom:6px">'+esc(v.t||v.titre||'Vidéo')+'</div>'
-    +'<div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#0f172a"><iframe src="https://www.youtube-nocookie.com/embed/'+esc(id)+'?rel=0" title="'+esc(v.t||v.titre||'')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>'
+    +lecteur('https://www.youtube-nocookie.com/embed/'+esc(id)+'?rel=0', v.t||v.titre)
     +'<div class="ax-row" style="justify-content:space-between;margin-top:6px"><span class="ax-note">'+(v.c?'📺 '+esc(v.c):(perso?'🏫 Ajoutée par le centre':''))+'</span><span>'
     +'<button class="ax-btn sm b" onclick="AX.G.demoProjeter(\''+esc(id)+'\')">🎦 Projeter</button> <a class="ax-btn sm w" href="https://www.youtube.com/watch?v='+esc(id)+'" target="_blank" rel="noopener">↗️ YouTube</a>'
     +(perso&&_.peutSupp()?' <button class="ax-btn sm r" title="Retirer" onclick="AX.G.demoRetirer(\''+esc(v.id)+'\')">🗑</button>':'')+'</span></div></div>';
@@ -25981,36 +26161,181 @@ function rendre(){
   var z=el('axDemosContenu'); if(!z) return;
   if(!AX.EXT.pret){ z.innerHTML='<div class="ax-empty">Chargement…</div>'; return; }
   if(AX.erreurLecture && AX.erreurLecture(z)) return;
-  var M=MODULES.filter(function(m){ return m.k===ETAT.module; })[0]||MODULES[0], L=VIDEOS[M.k]||[], P=propres(M.k);
-  var h='<div class="ax-card" style="margin-bottom:12px;background:#f8faff;border-color:#c7d2fe"><div class="ax-note">🎬 Démonstrations d\'initiation en vraies vidéos, à projeter en classe pour présenter le module aux élèves avant la pratique. Touchez « 🎦 Projeter » pour l\'afficher en plein écran (vidéoprojecteur ou téléviseur). Une connexion Internet est nécessaire.</div></div>'
-    +'<div class="ax-tabs">'+MODULES.map(function(m){ return '<button class="ax-tab'+(m.k===M.k?' on':'')+'" onclick="AX.G.demoModule(\''+m.k+'\')">'+esc(m.t)+'</button>'; }).join('')+'</div>'
-    +'<div class="ax-card" style="margin:10px 0"><div style="font-weight:900;font-size:16px">'+esc(M.t)+'</div><div class="ax-note" style="margin:4px 0 8px">'+esc(M.d)+'</div>'
-    +'<div class="ax-sec" style="margin:4px 0">🎯 Ce que la démo fait découvrir</div><ul style="margin:4px 0 0 18px">'+M.points.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>'
-    +'<div class="ax-grid3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">'+L.map(function(v){ return carte(v); }).join('')+P.map(function(v){ return carte(v, true); }).join('')+'</div>'
-    +(_.peutModif()?'<div class="ax-row" style="margin-top:12px"><button class="ax-btn g" onclick="AX.G.demoAjouter(\''+M.k+'\')">➕ Ajouter une vidéo du centre (lien YouTube)</button></div>':'');
+  var M=mod(ETAT.module), S=suivi(M.k), n=M.ch.length, vus=M.ch.filter(function(c, i){ return S['c'+i]; }).length;
+  if(ETAT.ch<0||ETAT.ch>=n) ETAT.ch=0;
+  var C=M.ch[ETAT.ch], P=propres(M.k);
+  var h='<div class="ax-card" style="margin-bottom:12px;background:#f8faff;border-color:#c7d2fe"><div class="ax-note">🎬 Chaque module est un <b>programme de formation complet</b> : les chapitres se suivent de l\'introduction jusqu\'à l\'évaluation finale. Chaque chapitre a son objectif, les étapes à montrer, un exercice à faire en classe et de vraies vidéos à projeter. Cochez « Chapitre vu » pour suivre l\'avancement de la classe.</div></div>'
+    +'<div class="ax-tabs">'+MODULES.map(function(m){ var s=suivi(m.k), v=m.ch.filter(function(c,i){ return s['c'+i]; }).length; return '<button class="ax-tab'+(m.k===M.k?' on':'')+'" onclick="AX.G.demoModule(\''+m.k+'\')">'+esc(m.t)+' <span class="ax-note">'+v+'/'+m.ch.length+'</span></button>'; }).join('')+'</div>'
+    +'<div class="ax-card" style="margin:10px 0"><div class="ax-row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:240px"><div style="font-weight:900;font-size:16px">'+esc(M.t)+' — programme en '+n+' chapitres</div><div class="ax-note" style="margin:4px 0">'+esc(M.d)+'</div>'
+    +'<div style="height:8px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+Math.round(100*vus/n)+'%;background:#16a34a"></div></div><div class="ax-note">'+vus+' / '+n+' chapitres vus avec la classe</div></div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ax-btn b" onclick="AX.G.demoListe(\''+M.k+'\')">▶️ Toute la formation en continu</button><button class="ax-btn w" onclick="AX.G.demoImprimer(\''+M.k+'\')">🖨️ Programme du module</button></div></div></div>'
+    +'<div style="display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:12px" class="gx-demo-grille">'
+    +'<div class="ax-card" style="padding:8px;align-self:start">'+M.ch.map(function(c, i){ var on=i===ETAT.ch, v=S['c'+i];
+        return '<button onclick="AX.G.demoChapitre('+i+')" style="display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:0;border-radius:10px;padding:8px;margin:2px 0;cursor:pointer;font-family:inherit;background:'+(on?'#dbeafe':'transparent')+'"><span style="min-width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;background:'+(v?'#16a34a':'#e2e8f0')+';color:'+(v?'#fff':'#334155')+'">'+(v?'✓':(i+1))+'</span><span style="font-size:13px;font-weight:'+(on?'900':'600')+'">'+esc(c.t)+'</span></button>'; }).join('')+'</div>'
+    +'<div><div class="ax-card"><div class="ax-note">Chapitre '+(ETAT.ch+1)+' / '+n+'</div><div style="font-weight:900;font-size:17px;margin:2px 0 6px">'+esc(C.t)+'</div>'
+    +'<div><b>🎯 Objectif :</b> '+esc(C.o)+'</div><div class="ax-sec" style="margin:8px 0 4px">🪜 Étapes à montrer</div><ol style="margin:0 0 0 20px">'+C.e.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol>'
+    +'<div style="margin-top:8px;background:#fefce8;border:1px solid #fde68a;border-radius:10px;padding:8px"><b>✍️ Exercice en classe :</b> '+esc(C.x)+'</div>'
+    +'<label class="ax-chk" style="margin-top:10px"><input type="checkbox"'+(S['c'+ETAT.ch]?' checked':'')+(_.peutModif()?'':' disabled')+' onchange="AX.G.demoVu(\''+M.k+'\','+ETAT.ch+',this.checked)"><span>✅ Chapitre vu avec la classe'+(S['c'+ETAT.ch]&&S['c'+ETAT.ch].le?' (le '+esc(_.frDe(_.isoDe(new Date(S['c'+ETAT.ch].le))))+')':'')+'</span></label></div>'
+    +'<div class="ax-grid3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin-top:10px">'+C.v.map(function(v){ return carte(v); }).join('')+'</div>'
+    +'<div class="ax-row" style="justify-content:space-between;margin-top:10px">'+(ETAT.ch>0?'<button class="ax-btn w" onclick="AX.G.demoChapitre('+(ETAT.ch-1)+')">← '+esc(M.ch[ETAT.ch-1].t)+'</button>':'<span></span>')
+    +(ETAT.ch<n-1?'<button class="ax-btn b" onclick="AX.G.demoChapitre('+(ETAT.ch+1)+')">'+esc(M.ch[ETAT.ch+1].t)+' →</button>':'<span class="ax-pill ok">🏁 Fin du programme</span>')+'</div></div></div>'
+    +(P.length?'<div class="ax-sec" style="margin-top:14px">🏫 Vidéos ajoutées par le centre</div><div class="ax-grid3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">'+P.map(function(v){ return carte(v, true); }).join('')+'</div>':'')
+    +(_.peutModif()?'<div class="ax-row" style="margin-top:12px"><button class="ax-btn g" onclick="AX.G.demoAjouter(\''+M.k+'\')">➕ Ajouter une vidéo du centre (lien YouTube)</button></div>':'')
+    +'<style>@media(max-width:760px){.gx-demo-grille{grid-template-columns:1fr!important}}</style>';
   AX.rendreZone(z, h);
 }
 G.rendreDemos=rendre;
-G.demoModule=function(k){ ETAT.module=k; rendre(); };
-G.demoProjeter=function(id){
+G.demoModule=function(k){ ETAT.module=k; ETAT.ch=0; var S=suivi(k), M=mod(k); for(var i=0;i<M.ch.length;i++){ if(!S['c'+i]){ ETAT.ch=i; break; } } rendre(); };
+G.demoChapitre=function(i){ ETAT.ch=i; rendre(); try{ el('axDemosContenu').scrollIntoView({ behavior:'smooth', block:'start' }); }catch(e){} };
+G.demoVu=function(k, i, v){
+  if(!_.peutModif()){ _.toast('Action réservée au Fondateur (ou aux personnes autorisées à modifier).','warn'); rendre(); return; }
+  _.ecrire('demosSuivi/'+k+'/c'+i, v?{ le:Date.now(), par:_.nomCourant() }:null).then(function(){ _.toast(v?'Chapitre marqué comme vu ✓':'Chapitre remis à voir'); rendre(); }, function(){ rendre(); });
+};
+function plein(src){
   var ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column';
   ov.innerHTML='<div style="display:flex;justify-content:flex-end;padding:6px"><button style="background:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:900;cursor:pointer">✕ Fermer</button></div>'
-    +'<iframe src="https://www.youtube-nocookie.com/embed/'+esc(id)+'?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen style="flex:1;width:100%;border:0"></iframe>';
+    +'<iframe src="'+src+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen style="flex:1;width:100%;border:0"></iframe>';
   ov.querySelector('button').onclick=function(){ try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} ov.remove(); };
   document.body.appendChild(ov);
   try{ if(ov.requestFullscreen) ov.requestFullscreen().catch(function(){}); }catch(e){}
+}
+G.demoProjeter=function(id){ plein('https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0'); };
+G.demoListe=function(k){ var M=mod(k); plein('https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(M.liste.id)+'&autoplay=1&rel=0'); };
+G.demoImprimer=function(k){
+  var M=mod(k), c=_.centre()||{};
+  AX.ouvrirImpression('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Programme — '+esc(M.t)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{font-size:20px;margin:0}h2{font-size:15px;margin:16px 0 4px}.n{color:#475569;font-size:12px}li{margin:2px 0}.ex{background:#fefce8;border:1px solid #fde68a;padding:6px;border-radius:6px}.v{font-size:12px;color:#334155}@media print{h2{break-after:avoid}}</style></head><body>'
+    +'<div class="n">'+esc(c.centreNom||c.nom||'')+'</div><h1>Programme de formation — '+esc(M.t)+'</h1><div class="n">'+esc(M.d)+' · '+M.ch.length+' chapitres</div>'
+    +M.ch.map(function(C, i){ return '<h2>Chapitre '+(i+1)+' — '+esc(C.t)+'</h2><div><b>Objectif :</b> '+esc(C.o)+'</div><ol>'+C.e.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol><div class="ex"><b>Exercice :</b> '+esc(C.x)+'</div><div class="v">Vidéos : '+C.v.map(function(v){ return esc(v.t)+' ('+esc(v.c)+')'; }).join(' · ')+'</div>'; }).join('')
+    +'<p class="n">Formation complète en continu : « '+esc(M.liste.t)+' » ('+esc(M.liste.c)+') — youtube.com/playlist?list='+esc(M.liste.id)+'</p>'+AX.SCRIPT_IMPRESSION+'</body></html>');
 };
 G.demoAjouter=function(k){
   if(!_.peutModif()){ _.toast('Action réservée au Fondateur (ou aux personnes autorisées à modifier).','warn'); return; }
-  AX.modale({ titre:'➕ Vidéo du centre — '+esc((MODULES.filter(function(m){ return m.k===k; })[0]||{}).t||''), corps:'<label class="ax-lbl">Titre</label><input class="ax-inp" id="dm_t" style="width:100%"><label class="ax-lbl" style="margin-top:8px">Lien YouTube</label><input class="ax-inp" id="dm_u" style="width:100%" placeholder="https://www.youtube.com/watch?v=…">',
+  AX.modale({ titre:'➕ Vidéo du centre — '+esc(mod(k).t), corps:'<label class="ax-lbl">Titre</label><input class="ax-inp" id="dm_t" style="width:100%"><label class="ax-lbl">Lien YouTube</label><input class="ax-inp" id="dm_u" style="width:100%" placeholder="https://www.youtube.com/watch?v=…">',
     boutons:[{ txt:'Annuler', cls:'w' },{ txt:'Ajouter', cls:'g', action:function(api){
       var t=String(api.q('#dm_t').value||'').trim(), u=String(api.q('#dm_u').value||'').trim();
       if(!idYt(u)){ alert('Lien YouTube non reconnu.'); return; }
-      var id=_.nouvelId('dm'); _.ecrire('demosCours/'+id, { module:k, titre:t||'Vidéo du centre', url:u, ts:Date.now(), par:_.nomCourant() }).then(function(){ api.fermer(); _.toast('Vidéo ajoutée ✓'); rendre(); }, function(){ _.toast('Enregistrement impossible.','err'); });
+      var id=_.nouvelId('dm'); _.ecrire('demosCours/'+id, { module:k, titre:t||'Vidéo du centre', url:u, ts:Date.now(), par:_.nomCourant() }).then(function(){ api.fermer(); _.toast('Vidéo ajoutée ✓'); rendre(); }, function(){});
     } }] });
 };
 G.demoRetirer=function(id){ if(!_.peutSupp()) return; if(!confirm('Retirer cette vidéo de la démo ?')) return; _.effacer('demosCours/'+id).then(function(){ _.toast('Retirée ✓'); rendre(); }, function(){}); };
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (22) — AGP-71 : VERSION ET MISE À JOUR FIABLE DE L'APPLICATION
+   Cause corrigée : sur une connexion lente, l'appareil gardait l'ancienne page (le service worker
+   servait sa copie et abandonnait le téléchargement de la nouvelle). Le service worker termine
+   maintenant le téléchargement et prévient la page : un bandeau propose de recharger.
+   Le numéro de version est affiché dans Paramètres. Aucune donnée n'est concernée. */
+var AGP_VERSION_PAGE = 'AGP-71 (03/12/2026)';
+window.AGP_VERSION_PAGE = AGP_VERSION_PAGE;
+var AX=window.AX; var G=AX&&AX.G;
+function bandeau(txt, action){
+  if(document.getElementById('agp71-maj')) return;
+  var t=document.createElement('div'); t.id='agp71-maj';
+  t.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#15803d;color:#fff;padding:11px 16px;border-radius:12px;font:600 13px sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:92vw;text-align:center';
+  t.textContent=txt; t.onclick=action; document.body.appendChild(t);
+}
+try{
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.addEventListener('message', function(ev){
+      var d=ev.data||{};
+      if(d.type==='AGP_PAGE_NOUVELLE' && d.version && d.version!==AGP_VERSION_PAGE)
+        bandeau('Nouvelle version téléchargée ('+d.version+') — toucher pour l\'afficher', function(){ location.reload(); });
+    });
+  }
+}catch(e){}
+if(G) G.verifierMiseAJour=function(){
+  var fin=function(m){ try{ G._.toast(m); }catch(e){ alert(m); } };
+  if(!('serviceWorker' in navigator)){ location.reload(); return; }
+  navigator.serviceWorker.getRegistration().then(function(reg){
+    if(!reg){ location.reload(); return; }
+    return reg.update().then(function(){
+      var w=reg.waiting||reg.installing;
+      if(w){ fin('Mise à jour trouvée : installation…'); var go=function(){ try{ w.postMessage({ type:'SKIP_WAITING' }); }catch(e){} setTimeout(function(){ location.reload(); }, 1500); };
+        if(w.state==='installed') go(); else w.addEventListener('statechange', function(){ if(w.state==='installed') go(); }); return; }
+      /* pas de nouveau service worker : on recharge la page depuis le réseau */
+      return fetch('./index.html', { cache:'reload' }).then(function(r){ return r.text(); }).then(function(t){
+        var m=t.match(/AGP_VERSION_PAGE\s*=\s*'([^']*)'/);
+        if(m && m[1]!==AGP_VERSION_PAGE){ return caches.keys().then(function(K){ return Promise.all(K.filter(function(k){ return /^agp/i.test(k); }).map(function(k){ return caches.open(k).then(function(c){ return c.put('./index.html', new Response(t, { headers:{ 'Content-Type':'text/html; charset=utf-8' } })); }); })); }).then(function(){ location.reload(); }); }
+        fin('✅ L\'application est à jour ('+AGP_VERSION_PAGE+').');
+      });
+    });
+  }).catch(function(){ fin('Vérification impossible : connexion Internet nécessaire.'); });
+};
+})();
+
+(function(){
+'use strict';
+/* AGP-X9 (23) — AGP-71 : PROGRAMME DE FORMATION (6 MOIS) ET LANGUE D'EXPLICATION — côté gestion
+   Nouvel onglet « 📅 Programme de formation » dans Anglais, Arabe, IA, Maintenance et Auto-école :
+   - le programme de 24 semaines × 3 séances de 90 minutes (même contenu que sur le site des élèves),
+     imprimable pour les formateurs ;
+   - l'avancement de chaque élève (séances faites sur le site) ;
+   - le choix de la langue d'explication des cours sur le site : français (par défaut), anglais ou arabe.
+   Données : nouvelle collection elConfig/<programme> (langue) ; lecture seule de elProgres.
+   Aucune donnée existante n'est modifiée. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._||!AX.G.PROGRAMMES) return;
+var G=AX.G, _=G._, esc=_.esc, el=_.el, nb=_.nb;
+var PARCOURS = {"anglais":{"titre":"Programme de formation d'anglais — 6 mois","intro":"24 semaines, 3 séances de 90 minutes par semaine : un cours guidé, une séance de pratique et une séance d'application. Suivez les séances dans l'ordre, du début à la fin.","type":"langue","mois":[{"t":"Mois 1 — Alphabet, prononciation et premiers mots","sem":[{"t":"Introduction, salutations et alphabet","o":["Saluer, se présenter et dire au revoir","Réciter l'alphabet et épeler son nom"],"lt":["Hello! — Saluer et se présenter","Numbers and the alphabet — Nombres et alphabet"],"ev":false},{"t":"Les pronoms personnels et le verbe « to be »","o":["Utiliser I, you, he, she, it, we, they","Conjuguer « to be » à l'affirmatif, au négatif et en question"],"lt":["Hello! — Saluer et se présenter"],"ev":false},{"t":"Les nombres, les couleurs et les objets de la classe","o":["Compter de 0 à 100, dire son âge et son numéro","Nommer les couleurs et les objets de la classe"],"lt":["Numbers and the alphabet — Nombres et alphabet","Colours and clothes — Couleurs et vêtements"],"ev":false},{"t":"La famille et les adjectifs possessifs","o":["Présenter les membres de sa famille","Utiliser my, your, his, her, our, their"],"lt":["My family — La famille"],"ev":false}]},{"t":"Mois 2 — La grammaire fondamentale","sem":[{"t":"Le présent simple à l'affirmatif","o":["Parler de ses habitudes","Ajouter -s à la 3ᵉ personne du singulier"],"lt":["Daily routine — La journée"],"ev":false},{"t":"Négation et questions au présent simple","o":["Utiliser do / does et don't / doesn't","Poser des questions et y répondre"],"lt":["Daily routine — La journée","Food and shopping — Au marché"],"ev":false},{"t":"« Have / has » et décrire une personne","o":["Dire ce qu'on possède avec have got","Décrire l'apparence et les vêtements"],"lt":["My family — La famille","Colours and clothes — Couleurs et vêtements"],"ev":false},{"t":"La maison, la famille et « there is / there are »","o":["Décrire sa maison pièce par pièce","Utiliser there is / there are et les prépositions de lieu"],"lt":["My house — La maison"],"ev":false}]},{"t":"Mois 3 — La communication de tous les jours","sem":[{"t":"La journée et l'heure","o":["Raconter sa journée","Demander et dire l'heure"],"lt":["Daily routine — La journée"],"ev":false},{"t":"Le présent continu","o":["Dire ce qu'on est en train de faire","Comparer présent simple et présent continu"],"lt":["Right now — Le présent continu"],"ev":false},{"t":"La nourriture, les boissons et les préférences","o":["Nommer les aliments et les boissons","Exprimer ses goûts : I like, I don't like, I prefer"],"lt":["Food and shopping — Au marché"],"ev":false},{"t":"Les achats, les prix et les quantités","o":["Demander un prix et acheter au marché","Utiliser some / any, much / many"],"lt":["Food and shopping — Au marché"],"ev":false}]},{"t":"Mois 4 — Construire des phrases","sem":[{"t":"Le passé simple des verbes réguliers","o":["Raconter ce qu'on a fait","Former le passé avec -ed"],"lt":["Last weekend — Le passé simple"],"ev":false},{"t":"Le passé : verbes irréguliers et « to be »","o":["Apprendre les verbes irréguliers les plus fréquents","Utiliser was / were"],"lt":["Last weekend — Le passé simple"],"ev":false},{"t":"Le futur : « will » et « going to »","o":["Parler de ses projets","Faire une prédiction"],"lt":["Plans and predictions — Le futur"],"ev":false},{"t":"Les transports, les directions et les lieux","o":["Demander et indiquer un chemin","Parler des transports : by bus, on foot…"],"lt":["In town — En ville","Getting around — Les transports"],"ev":false}]},{"t":"Mois 5 — S'exprimer","sem":[{"t":"Les adjectifs et les comparaisons","o":["Comparer deux choses","Utiliser le comparatif et le superlatif"],"lt":["Comparing — Comparer"],"ev":false},{"t":"« Can / can't » : les capacités","o":["Dire ce qu'on sait faire","Demander une permission"],"lt":["Rules and abilities — Règles et capacités"],"ev":false},{"t":"« Must / should » : conseils et obligations","o":["Exprimer une obligation et un conseil","Parler de sa santé chez le médecin"],"lt":["Rules and abilities — Règles et capacités","Health — La santé"],"ev":false},{"t":"Textes courts : écouter et écrire","o":["Comprendre un texte court sur les métiers","Écrire un court paragraphe sur soi"],"lt":["Jobs — Les métiers"],"ev":false}]},{"t":"Mois 6 — Consolidation et évaluation","sem":[{"t":"Révision de la grammaire et du vocabulaire","o":["Revoir les temps : présent, passé, futur","Refaire les exercices les moins réussis"],"lt":["Daily routine — La journée","Last weekend — Le passé simple","Plans and predictions — Le futur"],"ev":false},{"t":"Conversation et jeux de rôle","o":["Jouer des dialogues de la vie courante","Parler sans lire ses notes"],"lt":["Health — La santé","Getting around — Les transports","On the phone — Au téléphone"],"ev":false},{"t":"Lecture, écoute et rédaction d'un paragraphe","o":["Lire et comprendre une histoire courte","Raconter une histoire au passé par écrit"],"lt":["Jobs — Les métiers","Telling a story — Raconter"],"ev":false},{"t":"Évaluation finale et portfolio","o":["Passer le test final du programme","Présenter son portfolio : écrits, enregistrements, notes"],"lt":["Hello! — Saluer et se présenter","Jobs — Les métiers"],"ev":true}]}]},"arabe":{"titre":"Programme de formation d'arabe — 6 mois (méthode de Médine)","intro":"On apprend d'abord à lire et à écrire, puis on étudie le Tome 1 de Médine leçon par leçon, comme Nasmi l'explique : une notion à la fois, beaucoup d'exemples, de la répétition et des révisions. 24 semaines, 3 séances de 90 minutes par semaine.","type":"langue","mois":[{"t":"Mois 1 — Lire et écrire : l'alphabet","sem":[{"t":"Introduction à l'arabe et sens de l'écriture","o":["Lire de droite à gauche","Reconnaître les premières lettres et leurs sons"],"lt":["L'alphabet (1) — Les lettres et leurs sons"],"ev":false},{"t":"Les lettres et leurs formes (1)","o":["Écrire les lettres isolées","Repérer les lettres qui ne s'attachent pas à gauche"],"lt":["L'alphabet (1) — Les lettres et leurs sons","L'alphabet (2) — Les formes des lettres"],"ev":false},{"t":"Les formes des lettres (2) : début, milieu, fin","o":["Lier les lettres dans un mot","Lire des mots simples"],"lt":["L'alphabet (2) — Les formes des lettres"],"ev":false},{"t":"L'alphabet complet et les voyelles brèves","o":["Lire avec fatha, kasra et damma","Réciter tout l'alphabet"],"lt":["Les voyelles, le soukoun et la chadda"],"ev":false}]},{"t":"Mois 2 — Lecture courante et premiers échanges","sem":[{"t":"Les syllabes et les voyelles longues","o":["Lire â, î, oû","Lire des mots de deux et trois syllabes"],"lt":["Voyelles longues et lecture de mots"],"ev":false},{"t":"Soukoun, chadda et tanwin","o":["Lire une lettre sans voyelle et une lettre doublée","Lire le tanwin : -an, -in, -oun"],"lt":["Les voyelles, le soukoun et la chadda","Voyelles longues et lecture de mots"],"ev":false},{"t":"L'article الـ et la lecture de phrases","o":["Distinguer lettres solaires et lunaires","Lire et recopier des phrases courtes"],"lt":["L'article الـ — lettres solaires et lunaires"],"ev":false},{"t":"Salutations, présentation et entrée dans le Tome 1 de Médine","o":["Saluer et se présenter en arabe","Comprendre la méthode de Médine (introduction de Nasmi)"],"lt":["Saluer et se présenter"],"ev":false}]},{"t":"Mois 3 — Tome 1 de Médine : leçons 1 à 5","sem":[{"t":"Leçon 1 : هَذَا — « ceci », « qu'est-ce que c'est ? »","o":["Montrer un objet : هَذَا كِتَابٌ","Poser la question مَا هَذَا ؟ et أَ… ؟ et répondre نَعَمْ / لَا"],"lt":["Leçon 1 — هَذَا : « ceci est… »"],"ev":false},{"t":"Leçons 2 et 3 : ذَلِكَ, مَنْ et l'article الـ","o":["Distinguer « ceci » (proche) et « cela » (loin)","Former une phrase nominale : الْبَيْتُ كَبِيرٌ"],"lt":["Leçon 2 — ذَلِكَ et مَنْ : « cela » et « qui ? »","Leçon 3 — L'article الـ et la phrase nominale"],"ev":false},{"t":"Leçon 4 : les prépositions et les pronoms","o":["Utiliser فِي، عَلَى، مِنْ، إِلَى et le cas indirect (majrour)","Demander أَيْنَ ؟ et utiliser هُوَ، هِيَ، أَنَا، أَنْتَ"],"lt":["Leçon 4 — Les prépositions et le cas indirect"],"ev":false},{"t":"Leçon 5 : l'annexion (iḍâfa)","o":["Construire كِتَابُ مُحَمَّدٍ","Demander لِمَنْ ؟ « à qui ? »"],"lt":["Leçon 5 — L'annexion (iḍâfa) : « le livre de Mohammed »"],"ev":false}]},{"t":"Mois 4 — Tome 1 de Médine : leçons 6 à 11","sem":[{"t":"Leçons 6 et 7 : le féminin, هَذِهِ et تِلْكَ","o":["Reconnaître le féminin (ة) et l'accorder","Utiliser هَذِهِ (proche) et تِلْكَ (loin)"],"lt":["Leçon 6 — Le féminin et هَذِهِ","Leçon 7 — تِلْكَ : le féminin éloigné"],"ev":false},{"t":"Leçons 8 et 9 : la phrase complète, l'adjectif et الَّذِي","o":["Distinguer هَذَا كِتَابٌ et هَذَا الْكِتَابُ","Accorder l'adjectif avec le nom"],"lt":["Leçon 8 — « Ce livre » ou « ceci est un livre » ?","Leçon 9 — L'adjectif qualificatif et الَّذِي"],"ev":false},{"t":"Révision des leçons 1 à 9","o":["Relire tous les dialogues des leçons 1 à 9","Réussir le contrôle de révision"],"lt":["Révision 1 — Leçons 1 à 9"],"ev":false},{"t":"Leçons 10 et 11 : les pronoms suffixes et le verbe au passé","o":["Dire « mon, ton, son » : كِتَابِي، كِتَابُكَ، كِتَابُهُ","Utiliser ذَهَبَ، خَرَجَ au passé"],"lt":["Leçon 10 — Les pronoms suffixes : « mon, ton, son »","Leçon 11 — Le verbe au passé et les pronoms après les prépositions"],"ev":false}]},{"t":"Mois 5 — Tome 1 de Médine : leçons 12 à 17","sem":[{"t":"Leçon 12 : le féminin des pronoms et الَّتِي","o":["S'adresser à une femme : أَنْتِ، كِتَابُكِ، ذَهَبْتِ","Utiliser الَّتِي"],"lt":["Leçon 12 — Parler à une femme et الَّتِي"],"ev":false},{"t":"Leçon 13 : le pluriel","o":["Former le pluriel régulier et brisé","Utiliser هَؤُلَاءِ"],"lt":["Leçon 13 — Le pluriel"],"ev":false},{"t":"Leçons 14 et 15 : أَنْتُمْ، نَحْنُ، أَنْتُنَّ","o":["Parler à un groupe d'hommes et de femmes","Conjuguer le passé au pluriel"],"lt":["Leçon 14 — أَنْتُمْ et نَحْنُ : « vous » et « nous »","Leçon 15 — أَنْتُنَّ et هُنَّ : parler à des femmes"],"ev":false},{"t":"Leçons 16 et 17 : le pluriel des non-humains","o":["Accorder au féminin singulier le pluriel des choses","Décrire des objets au pluriel"],"lt":["Leçon 16 — Le pluriel des non-humains (1)","Leçon 17 — Le pluriel des non-humains (2)"],"ev":false}]},{"t":"Mois 6 — Tome 1 de Médine : leçons 18 à 23, révision et évaluation","sem":[{"t":"Leçon 18 : كَمْ et le duel","o":["Demander « combien ? » : كَمْ كِتَابًا ؟","Former le duel : كِتَابَانِ، هَذَانِ"],"lt":["Leçon 18 — كَمْ ? et le duel"],"ev":false},{"t":"Leçons 19 et 20 : les nombres de 3 à 10","o":["Compter avec un nom masculin : ثَلَاثَةُ كُتُبٍ","Compter avec un nom féminin : ثَلَاثُ بَنَاتٍ"],"lt":["Leçon 19 — Les nombres de 3 à 10 avec un nom masculin","Leçon 20 — Les nombres de 3 à 10 avec un nom féminin"],"ev":false},{"t":"Leçons 21 et 22 : décrire son école ; les noms sans tanwin","o":["Présenter son école en arabe","Reconnaître les noms qui ne prennent pas le tanwin"],"lt":["Leçon 21 — Je décris mon école","Leçon 22 — Les noms qui ne prennent pas le tanwin"],"ev":false},{"t":"Leçon 23, révision générale et évaluation finale","o":["Lire et traduire un texte de révision","Passer l'évaluation finale du Tome 1"],"lt":["Leçon 23 — Le diptote après une préposition","Révision 2 — Tout le Tome 1"],"ev":true}]}]},"ia":{"titre":"Programme de formation en intelligence artificielle — 6 mois","intro":"24 semaines, 3 séances de 90 minutes par semaine : un cours guidé, un atelier pratique avec un assistant d'IA et une séance d'application avec évaluation. De la découverte jusqu'au projet final.","type":"technique","mois":[{"t":"Mois 1 — Découvrir l'IA","sem":[{"t":"Qu'est-ce que l'intelligence artificielle ?","o":["Définir l'IA et connaître son histoire","Démêler le vrai du faux"],"lt":["Qu'est-ce que l'intelligence artificielle ?"],"ev":false},{"t":"Le vocabulaire de l'IA","o":["Comprendre modèle, entraînement, prompt, IA générative","Utiliser ces mots dans des phrases"],"lt":["Le vocabulaire de l'IA"],"ev":false},{"t":"Écrire de bons prompts","o":["Donner un rôle, une tâche, un contexte et un format","Améliorer une réponse par étapes"],"lt":["Écrire de bons prompts"],"ev":false},{"t":"Atelier : prompts de la vie réelle","o":["Écrire des prompts pour son travail","Comparer et corriger les réponses"],"lt":["Écrire de bons prompts"],"ev":false}]},{"t":"Mois 2 — Comment fonctionne l'IA","sem":[{"t":"L'IA dans la vie quotidienne","o":["Repérer l'IA en santé, agriculture, commerce, éducation","Imaginer des usages en Guinée"],"lt":["L'IA dans la vie quotidienne"],"ev":false},{"t":"Données et apprentissage automatique","o":["Comprendre entraînement, test et prédiction","Préparer un petit jeu de données"],"lt":["Données et apprentissage automatique"],"ev":false},{"t":"Les réseaux de neurones","o":["Comprendre un neurone artificiel","Savoir ce qu'est l'apprentissage profond"],"lt":["Les réseaux de neurones"],"ev":false},{"t":"L'IA générative et les grands modèles de langage","o":["Comprendre comment répond un assistant conversationnel","Connaître ses limites"],"lt":["L'IA générative et les grands modèles de langage"],"ev":false}]},{"t":"Mois 3 — Utiliser l'IA au travail (1)","sem":[{"t":"Images, voix et traduction","o":["Découvrir la vision et la parole","Traduire avec l'IA et vérifier"],"lt":["Images, voix et traduction"],"ev":false},{"t":"Vérifier les réponses et éviter les biais","o":["Garder son esprit critique","Vérifier une information dans deux sources"],"lt":["Vérifier les réponses et éviter les biais"],"ev":false},{"t":"Rédiger, résumer et traduire","o":["Rédiger un courriel et un compte rendu","Résumer un document long"],"lt":["Rédiger, résumer et traduire"],"ev":false},{"t":"Atelier : documents professionnels","o":["Préparer une lettre et une affiche avec l'IA","Relire et corriger soi-même"],"lt":["Rédiger, résumer et traduire"],"ev":false}]},{"t":"Mois 4 — Utiliser l'IA au travail (2)","sem":[{"t":"L'IA pour le commerce et la gestion","o":["Suivre ventes, stocks et clients","Rédiger des messages pour les clients"],"lt":["L'IA pour le commerce et la gestion"],"ev":false},{"t":"Atelier : tableurs et IA","o":["Faire écrire une formule de tableur","Analyser un petit tableau de ventes"],"lt":["L'IA pour le commerce et la gestion"],"ev":false},{"t":"Enseigner et apprendre avec l'IA","o":["Utiliser l'IA comme tuteur","Préparer des exercices"],"lt":["Enseigner et apprendre avec l'IA"],"ev":false},{"t":"Révision et évaluation intermédiaire","o":["Revoir les modules 1 à 3","Réussir le test intermédiaire"],"lt":["Écrire de bons prompts","L'IA générative et les grands modèles de langage","Vérifier les réponses et éviter les biais"],"ev":true}]},{"t":"Mois 5 — IA responsable","sem":[{"t":"Éthique, vie privée et sécurité","o":["Protéger ses données et celles des autres","Connaître les règles d'usage"],"lt":["Éthique, vie privée et sécurité"],"ev":false},{"t":"Désinformation et hypertrucages","o":["Reconnaître un faux contenu","Vérifier avant de partager"],"lt":["Désinformation et hypertrucages"],"ev":false},{"t":"Automatiser sans coder","o":["Créer des modèles de messages","Construire un flux simple"],"lt":["Automatiser sans coder"],"ev":false},{"t":"Atelier : automatiser une tâche du centre","o":["Choisir une tâche répétitive","L'automatiser et mesurer le temps gagné"],"lt":["Automatiser sans coder"],"ev":false}]},{"t":"Mois 6 — Projet final et évaluation","sem":[{"t":"Projet : de l'idée au plan","o":["Choisir un problème réel","Écrire le plan du projet"],"lt":["Mon projet IA : de l'idée à la présentation"],"ev":false},{"t":"Projet : réalisation","o":["Réaliser le projet avec l'IA","Tester et améliorer"],"lt":["Mon projet IA : de l'idée à la présentation"],"ev":false},{"t":"Projet : présentation et critique","o":["Présenter le projet à la classe","Recevoir et donner des avis"],"lt":["Mon projet IA : de l'idée à la présentation"],"ev":false},{"t":"Évaluation finale et attestation","o":["Réussir le test final","Valider le projet final"],"lt":["Mon projet IA : de l'idée à la présentation","Éthique, vie privée et sécurité"],"ev":true}]}]},"maintenance":{"titre":"Programme de formation en maintenance informatique — 6 mois","intro":"24 semaines, 3 séances de 90 minutes par semaine : un cours guidé, une séance de travaux pratiques sur le matériel et une séance d'application avec évaluation. Du premier composant jusqu'au métier de technicien.","type":"technique","mois":[{"t":"Mois 1 — Le matériel","sem":[{"t":"Introduction au métier et à l'ordinateur","o":["Comprendre le rôle d'un technicien de maintenance","Reconnaître les grandes parties d'un ordinateur"],"lt":["Les composants de l'ordinateur"],"ev":false},{"t":"Les composants en détail","o":["Identifier carte mère, processeur, mémoire, stockage, alimentation","Lire une fiche technique"],"lt":["Les composants de l'ordinateur"],"ev":false},{"t":"Sécurité de l'atelier et outils","o":["Travailler sans danger : électricité et électricité statique","Utiliser et ranger les outils"],"lt":["Sécurité de l'atelier et outils"],"ev":false},{"t":"Démonter un ordinateur","o":["Suivre une méthode de démontage","Repérer la connectique"],"lt":["Monter et démonter un ordinateur"],"ev":false}]},{"t":"Mois 2 — Système et logiciels","sem":[{"t":"Monter un ordinateur complet","o":["Remonter dans le bon ordre","Vérifier le premier démarrage"],"lt":["Monter et démonter un ordinateur"],"ev":false},{"t":"Installer Windows","o":["Préparer une clé USB d'installation","Partitionner et faire les premiers réglages"],"lt":["Installer Windows"],"ev":false},{"t":"Le BIOS/UEFI et le démarrage","o":["Entrer dans le BIOS/UEFI","Régler l'ordre de démarrage"],"lt":["Le BIOS/UEFI et le démarrage"],"ev":false},{"t":"Pilotes, mises à jour et logiciels","o":["Utiliser le gestionnaire de périphériques","Installer proprement un logiciel"],"lt":["Pilotes, mises à jour et logiciels"],"ev":false}]},{"t":"Mois 3 — Diagnostic","sem":[{"t":"La méthode de diagnostic","o":["Questionner le client et observer","Tester une hypothèse à la fois"],"lt":["Diagnostiquer une panne"],"ev":false},{"t":"Sauvegarde et récupération des données","o":["Appliquer la règle 3-2-1","Restaurer des fichiers"],"lt":["Sauvegarde et récupération des données"],"ev":false},{"t":"L'ordinateur ne démarre pas","o":["Distinguer : pas de courant, bips, écran noir","Réparer un Windows bloqué"],"lt":["L'ordinateur ne démarre pas"],"ev":false},{"t":"Lenteurs et surchauffe","o":["Nettoyer et dépoussiérer","Alléger le démarrage et le stockage"],"lt":["Lenteurs et surchauffe"],"ev":false}]},{"t":"Mois 4 — Dépannage","sem":[{"t":"Virus et logiciels malveillants","o":["Reconnaître une infection","Nettoyer et prévenir"],"lt":["Virus et logiciels malveillants"],"ev":false},{"t":"Imprimantes et périphériques","o":["Installer une imprimante et un scanner","Résoudre un bourrage ou une file d'attente bloquée"],"lt":["Imprimantes et périphériques"],"ev":false},{"t":"Révision et évaluation intermédiaire","o":["Revoir matériel, système et diagnostic","Réussir un dépannage noté"],"lt":["Les composants de l'ordinateur","Diagnostiquer une panne","L'ordinateur ne démarre pas"],"ev":true},{"t":"Les bases du réseau","o":["Comprendre adresse IP, routeur, Wi-Fi et câble","Vérifier une connexion"],"lt":["Les bases du réseau"],"ev":false}]},{"t":"Mois 5 — Réseaux, sécurité et métier","sem":[{"t":"Travaux pratiques réseau","o":["Sertir et tester un câble","Configurer un Wi-Fi"],"lt":["Les bases du réseau"],"ev":false},{"t":"Partage et connexion Internet","o":["Partager des fichiers et une imprimante","Sécuriser le Wi-Fi"],"lt":["Partage et connexion Internet"],"ev":false},{"t":"Sécurité informatique","o":["Mots de passe, comptes et mises à jour","Sensibiliser les utilisateurs"],"lt":["Sécurité informatique"],"ev":false},{"t":"Le métier : accueil, fiche d'intervention, devis et facture","o":["Remplir une fiche d'intervention","Faire un devis et une facture"],"lt":["Le métier de technicien"],"ev":false}]},{"t":"Mois 6 — Ateliers, projet et évaluation finale","sem":[{"t":"Atelier de dépannage réel (1)","o":["Dépanner un ordinateur qui ne démarre pas","Rendre un ordinateur lent à nouveau rapide"],"lt":["L'ordinateur ne démarre pas","Lenteurs et surchauffe"],"ev":false},{"t":"Atelier de dépannage réel (2)","o":["Nettoyer une infection et réparer une imprimante","Remettre une connexion Internet en service"],"lt":["Virus et logiciels malveillants","Imprimantes et périphériques","Partage et connexion Internet"],"ev":false},{"t":"Projet : remise en état complète d'un ordinateur","o":["Sauvegarder, réinstaller, mettre à jour","Rédiger la fiche d'intervention du projet"],"lt":["Installer Windows","Pilotes, mises à jour et logiciels","Sauvegarde et récupération des données"],"ev":false},{"t":"Évaluation finale et attestation","o":["Réussir l'épreuve pratique finale","Réussir le test écrit de fin de programme"],"lt":["Le métier de technicien","Sécurité informatique"],"ev":true}]}]},"autoEcole":{"titre":"Programme de formation au permis de conduire — 6 mois","intro":"24 semaines, 3 séances de 90 minutes par semaine : le cours du code, l'entraînement aux questions d'examen et une séance d'application avec le moniteur (conduite ou mise en situation). Des examens blancs jalonnent le programme.","type":"conduite","mois":[{"t":"Mois 1 — La route et la signalisation","sem":[{"t":"La route et ses usagers","o":["Connaître le vocabulaire de la route","Savoir quels documents avoir"],"lt":["La route et ses usagers"],"ev":false},{"t":"Les panneaux de danger","o":["Reconnaître les triangles à bord rouge","Anticiper et ralentir"],"lt":["Les panneaux de danger"],"ev":false},{"t":"Interdictions et obligations","o":["Lire les panneaux ronds rouges et bleus","Respecter les limitations"],"lt":["Interdictions et obligations"],"ev":false},{"t":"Indications, feux et marquages au sol","o":["Comprendre les feux tricolores et les gestes de l'agent","Lire les lignes au sol"],"lt":["Indications, feux et marquages"],"ev":false}]},{"t":"Mois 2 — Circuler (1)","sem":[{"t":"Révision de la signalisation et série de questions","o":["Revoir tous les panneaux","Réussir une série de 20 questions"],"lt":["Les panneaux de danger","Interdictions et obligations","Indications, feux et marquages"],"ev":false},{"t":"Les règles de priorité","o":["Appliquer la priorité à droite","Stop, cédez le passage et giratoire"],"lt":["Les règles de priorité"],"ev":false},{"t":"Priorités : cas pratiques","o":["Résoudre des intersections réelles","Expliquer qui passe en premier"],"lt":["Les règles de priorité"],"ev":false},{"t":"Position, croisement et dépassement","o":["Rouler à droite et croiser en sécurité","Dépasser seulement quand c'est permis"],"lt":["Position, croisement et dépassement"],"ev":false}]},{"t":"Mois 3 — Circuler (2)","sem":[{"t":"Vitesse et distances","o":["Adapter sa vitesse","Calculer distance d'arrêt et de sécurité"],"lt":["Vitesse et distances"],"ev":false},{"t":"Arrêt, stationnement et manœuvres","o":["Savoir où s'arrêter et stationner","Faire un créneau et un demi-tour"],"lt":["Arrêt, stationnement et manœuvres"],"ev":false},{"t":"Révision « circuler » et série de questions","o":["Revoir priorités, vitesse et manœuvres","Réussir une série de 30 questions"],"lt":["Les règles de priorité","Vitesse et distances","Arrêt, stationnement et manœuvres"],"ev":false},{"t":"Le conducteur : alcool, fatigue, téléphone","o":["Connaître les dangers pour le conducteur","Ceinture et casque : toujours"],"lt":["Le conducteur"],"ev":false}]},{"t":"Mois 4 — Conduite sûre et premier examen blanc","sem":[{"t":"Conditions difficiles","o":["Conduire la nuit, sous la pluie et dans la poussière","Utiliser l'éclairage"],"lt":["Conditions difficiles"],"ev":false},{"t":"Le véhicule et son entretien","o":["Vérifier pneus, freins et niveaux","Connaître les équipements obligatoires"],"lt":["Le véhicule et son entretien"],"ev":false},{"t":"Accident, premiers secours et écoconduite","o":["Protéger, alerter, secourir","Conduire de façon économique"],"lt":["Accident, premiers secours et écoconduite"],"ev":false},{"t":"Révision générale et examen blanc n° 1","o":["Passer un examen blanc complet","Corriger ses erreurs"],"lt":["La route et ses usagers","Les règles de priorité","Le conducteur"],"ev":true}]},{"t":"Mois 5 — Séries thématiques","sem":[{"t":"Séries : la signalisation","o":["Réviser tous les panneaux","Viser 90 % de bonnes réponses"],"lt":["Les panneaux de danger","Interdictions et obligations","Indications, feux et marquages"],"ev":false},{"t":"Séries : priorités et intersections","o":["Résoudre vite les intersections","Croiser et dépasser sans erreur"],"lt":["Les règles de priorité","Position, croisement et dépassement"],"ev":false},{"t":"Séries : vitesse, distances et manœuvres","o":["Maîtriser les distances","Réussir les manœuvres avec le moniteur"],"lt":["Vitesse et distances","Arrêt, stationnement et manœuvres"],"ev":false},{"t":"Séries : le conducteur et la sécurité","o":["Revoir alcool, fatigue et conditions difficiles","Revoir accident et premiers secours"],"lt":["Le conducteur","Conditions difficiles","Accident, premiers secours et écoconduite"],"ev":false}]},{"t":"Mois 6 — Examens blancs et préparation finale","sem":[{"t":"Examen blanc n° 2 et correction","o":["Passer l'examen dans les conditions réelles","Noter ses points faibles"],"lt":["La route et ses usagers","Position, croisement et dépassement","Le véhicule et son entretien"],"ev":true},{"t":"Examen blanc n° 3 et points faibles","o":["Retravailler ses points faibles","Progresser d'un examen à l'autre"],"lt":["Les panneaux de danger","Les règles de priorité","Conditions difficiles"],"ev":true},{"t":"Préparation finale : révision ciblée","o":["Refaire les leçons les moins réussies","Gérer son stress le jour de l'examen"],"lt":["Interdictions et obligations","Vitesse et distances","Accident, premiers secours et écoconduite"],"ev":false},{"t":"Examen blanc final et bilan","o":["Réussir l'examen blanc final","Être prêt pour l'examen officiel"],"lt":["La route et ses usagers","Les règles de priorité","Le conducteur"],"ev":true}]}]}};
+if(!PARCOURS) return;
+var SEANCES={ langue:['📘 Cours guidé','🗣️ Pratique','🎯 Application et évaluation'], technique:['📘 Cours guidé','🛠️ Travaux pratiques','🎯 Application et évaluation'], conduite:['📘 Cours du code','📝 Entraînement aux questions','🚗 Application avec le moniteur et évaluation'] };
+var LANGUES=[['fr','🇫🇷 Français (par défaut)'],['en','🇬🇧 Anglais'],['ar','🇸🇦 Arabe']];
+var VUE={};
+Object.keys(PARCOURS).forEach(function(p){ if(!G.PROGRAMMES[p]) return; var v=G.PROGRAMMES[p].vues; if(!v.some(function(x){ return x[0]==='parc'; })) v.splice(1, 0, ['parc','📅 Programme de formation']); });
+var origProg=G.programme, origRendre=G.rendreProgramme;
+G.programme=function(p, k, val){
+  if(k==='vue'){ VUE[p]=val; if(val==='parc'){ G.rendreProgramme(p); return; } }
+  return origProg.apply(this, arguments);
+};
+G.rendreProgramme=function(p){ if(VUE[p]!=='parc') return origRendre.apply(this, arguments); rendre(p); };
+
+function langue(p){ var c=((AX.EXT.d||{}).elConfig||{})[p]||{}; return /^(fr|en|ar)$/.test(c.langue||'')?c.langue:'fr'; }
+G.elLangueHtml=function(p){
+  var L=langue(p), c=((AX.EXT.d||{}).elConfig||{})[p]||{}, m=_.peutModif();
+  return '<div class="ax-card" style="margin-bottom:12px;border-color:#a7f3d0;background:#f0fdf4"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="font-size:26px">🌐</div>'
+    +'<div style="flex:1;min-width:220px"><b>Langue d\'explication des cours sur le site des élèves</b><div class="ax-note">Français par défaut. En anglais ou en arabe, l\'interface, la voix et les explications du cours changent de langue ; la langue étudiée ne change pas'+(p==='anglais'?' (cours d\'anglais expliqué en anglais : les traductions des exemples sont masquées)':p==='arabe'?' (cours d\'arabe expliqué en arabe : les traductions des exemples sont masquées)':'')+'.'+(c.le?' Modifiée le '+esc(_.frDe(_.isoDe(new Date(c.le))))+(c.par?' par '+esc(c.par):'')+'.':'')+'</div></div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap">'+LANGUES.map(function(x){ return '<button class="ax-btn '+(x[0]===L?'g':'w')+'"'+(m?'':' disabled')+' onclick="AX.G.elLangue(\''+p+'\',\''+x[0]+'\')">'+(x[0]===L?'✓ ':'')+x[1]+'</button>'; }).join('')+'</div></div></div>';
+};
+G.elLangue=function(p, L){
+  if(!_.peutModif()){ _.toast('Action réservée au Fondateur (ou aux personnes autorisées à modifier).','warn'); return; }
+  if(L===langue(p)) return;
+  _.ecrire('elConfig/'+p, { langue:L, le:Date.now(), par:_.nomCourant() }).then(function(){ _.toast('Langue d\'explication : '+({fr:'français',en:'anglais',ar:'arabe'})[L]+' ✓ — les élèves la verront à leur prochaine ouverture du site.'); G.rendreProgramme(p); }, function(){});
+};
+function eleves(p){
+  var D=G.PROGRAMMES[p], col=(D.pref||'')+(p==='autoEcole'?'Candidats':'Apprenants');
+  return _.coll(col).filter(function(r){ return r && ['Abandon','Terminé','Permis obtenu'].indexOf(r.statut)<0; }).sort(function(a,b){ return String(a.nom||'').localeCompare(String(b.nom||''),'fr'); });
+}
+function faites(p, pid){ var o=((((AX.EXT.d||{}).elProgres||{})[p]||{})[pid]||{}).parcours||{}; return Object.keys(o).length; }
+function rendre(p){
+  var D=G.PROGRAMMES[p], z=el(D.zone); if(!z) return;
+  if(!AX.EXT.pret){ z.innerHTML='<div class="ax-empty">Chargement…</div>'; return; }
+  if(AX.erreurLecture(z)) return;
+  var PC=PARCOURS[p], S=SEANCES[PC.type]||SEANCES.langue, n=0;
+  var h='<div class="ax-tabs">'+D.vues.map(function(x){ return '<button class="ax-tab'+(x[0]==='parc'?' on':'')+'" onclick="AX.G.programme(\''+p+'\',\'vue\',\''+x[0]+'\')">'+x[1]+'</button>'; }).join('')+'</div>';
+  h+=G.elLangueHtml(p);
+  h+='<div class="ax-card" style="margin-bottom:12px"><div class="ax-row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><div style="font-weight:900;font-size:16px">📅 '+esc(PC.titre)+'</div><div class="ax-note">'+esc(PC.intro)+'</div></div>'
+    +'<button class="ax-btn b" onclick="AX.G.parcoursImprimer(\''+p+'\')">🖨️ Imprimer le programme</button></div></div>';
+  var L=eleves(p);
+  if(L.length){
+    h+='<div class="ax-sec">🎓 Avancement des élèves sur le programme (séances faites sur le site, sur 72)</div><div class="ax-scroll"><table class="ax-table"><thead><tr><th>Élève</th><th>Séances faites</th><th>Semaine en cours</th></tr></thead><tbody>'
+      +L.map(function(r){ var f=faites(p, r.id), sem=Math.min(24, Math.floor(f/3)+1); return '<tr><td><b>'+esc(r.nom||'')+'</b></td><td><div style="min-width:130px"><div style="height:7px;background:#e2e8f0;border-radius:9px;overflow:hidden"><div style="height:100%;width:'+Math.round(100*f/72)+'%;background:#16a34a"></div></div><span class="ax-note">'+f+' / 72</span></div></td><td>'+(f>=72?'<span class="ax-pill ok">✔ terminé</span>':'Semaine '+sem)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+  }
+  PC.mois.forEach(function(m){
+    h+='<div class="ax-sec" style="margin-top:14px">🗓️ '+esc(m.t)+'</div><div class="ax-scroll"><table class="ax-table"><thead><tr><th style="width:70px">Semaine</th><th>Thème et objectifs</th><th>Leçons du site</th><th>Séances (3 × 90 min)</th></tr></thead><tbody>'
+      +m.sem.map(function(s){ n++; return '<tr><td><b>'+n+'</b>'+(s.ev?'<div class="ax-pill part">🏁 évaluation</div>':'')+'</td><td><b>'+esc(s.t)+'</b><div class="ax-note">'+s.o.map(esc).join(' · ')+'</div></td><td class="ax-note">'+s.lt.map(esc).join('<br>')+'</td><td class="ax-note">'+S.map(function(x, i){ return (i+1)+'. '+esc(x); }).join('<br>')+'</td></tr>'; }).join('')
+      +'</tbody></table></div>';
+  });
+  AX.rendreZone(z, h);
+}
+G.parcoursImprimer=function(p){
+  var PC=PARCOURS[p], S=SEANCES[PC.type]||SEANCES.langue, c=_.centre()||{}, n=0;
+  AX.ouvrirImpression('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(PC.titre)+'</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#0f172a}h1{font-size:19px;margin:0}h2{font-size:14px;margin:14px 0 4px;background:#eef2ff;padding:4px 8px}table{width:100%;border-collapse:collapse;font-size:11.5px}td,th{border:1px solid #cbd5e1;padding:4px;vertical-align:top}.n{color:#475569;font-size:12px}@media print{tr{break-inside:avoid}}</style></head><body>'
+    +'<div class="n">'+esc(c.centreNom||c.nom||'')+'</div><h1>'+esc(PC.titre)+'</h1><p class="n">'+esc(PC.intro)+'</p>'
+    +PC.mois.map(function(m){ return '<h2>'+esc(m.t)+'</h2><table><tr><th>Sem.</th><th>Thème et objectifs</th><th>Leçons</th><th>Séances</th></tr>'+m.sem.map(function(s){ n++; return '<tr><td>'+n+'</td><td><b>'+esc(s.t)+'</b><br>'+s.o.map(function(o){ return '• '+esc(o); }).join('<br>')+'</td><td>'+s.lt.map(esc).join('<br>')+'</td><td>'+S.map(function(x, i){ return (i+1)+'. '+esc(x)+' (90 min)'; }).join('<br>')+'</td></tr>'; }).join('')+'</table>'; }).join('')
+    +AX.SCRIPT_IMPRESSION+'</body></html>');
+};
 })();
 
 </script>
