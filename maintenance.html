@@ -256,11 +256,25 @@ img.mini{width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-alig
 
 /* AGP-70 : formes d'une lettre arabe */
 .formes .fgrid{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;direction:ltr}.formes .fgrid div{border:1px solid #e2e8f0;border-radius:12px;padding:6px 12px;text-align:center;min-width:64px;background:#fff}.formes .fgrid b{display:block;font-size:32px;line-height:1.5}.formes .fgrid span{font-size:11px;color:#64748b;font-weight:700}
+/* AGP-72 : les 5 vidéos de la leçon, cours sans Internet */
+.v5l{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-bottom:12px}
+.v5b{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--bord);background:#fff;border-radius:12px;padding:8px 10px;font-family:inherit;color:var(--txt)}
+.v5b.on{border-color:var(--p2);background:#eef2ff;box-shadow:0 0 0 2px rgba(22,58,138,.18)}
+.v5n{min-width:28px;height:28px;border-radius:50%;background:var(--p2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px}
+.v5b.on .v5n{background:var(--a)}
+.v5t{flex:1;display:flex;flex-direction:column;font-size:13px;line-height:1.3}.v5t small{color:var(--mut);font-size:11.5px}
+.v5v{color:var(--ok);font-weight:900}
+html.el-rtl .v5b{text-align:right}
+.dlcard{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px;border-color:#93c5fd;background:#f8fbff}
+.hlban{position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#1e293b;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 8px 24px rgba(2,6,23,.35)}
+@media(max-width:560px){.v5l{grid-template-columns:1fr 1fr}.v5t small{display:none}}
+/* AGP-72 : sur téléphone, l'écran de la vidéo s'allonge pour que tout le texte reste lisible */
+@media(max-width:600px){.stage{aspect-ratio:auto;min-height:min(60vh,520px);max-height:none}.stage .sl{padding:16px 14px 100px;justify-content:safe center;overflow-y:auto}.stage .st{font-size:22px;margin:4px 0 8px}.stage .sx{font-size:15.5px}.stage .vis svg{max-height:22vh}}
 
 </style>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, get, set, update, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, get, set, update, onValue, remove, goOnline, goOffline } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 const firebaseConfig = {
   apiKey:            "AIzaSyD0yuNllja9RTaVV1O0ZKXW-DilPowGnss",
   authDomain:        "agp-app-2f068.firebaseapp.com",
@@ -272,7 +286,7 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
-window._elFb = { db: db, ref: ref, get: get, set: set, update: update, onValue: onValue, remove: remove };
+window._elFb = { db: db, ref: ref, get: get, set: set, update: update, onValue: onValue, remove: remove, goOnline: goOnline, goOffline: goOffline };
 </script>
 </head>
 <body>
@@ -763,6 +777,10 @@ window.EL_CONFIG_PROG = function(o){
       return lire(R(EV + '/' + id)).then(function(av){
         if(av && av.ecrit !== undefined) ev.ecrit = av.ecrit;            /* la note d'écrit déjà donnée par le professeur est conservée */
         return ecrire(R(EV + '/' + id), ev);
+      }, function(){
+        /* AGP-72 : sans Internet : même résultat par fusion — la note d'écrit reste en place */
+        var m = Object.assign({}, ev); o.notes.forEach(function(n){ if(!(n[0] in m)) m[n[0]] = null; });
+        return maj(R(EV + '/' + id), m);
       });
     },
     noteTest: function(n, pct, ok){
@@ -777,7 +795,7 @@ window.EL_CONFIG_PROG = function(o){
       return lire(R(EV + '/' + id)).then(function(av){
         var ev = Object.assign({ id: id, personne: pid, date: isoJour(), type: 'Contrôle continu', origine: 'site', lecon: lid, obs: 'Site — ' + lid }, av || {}, { ecrit: note, majLe: Date.now() });
         return ecrire(R(EV + '/' + id), ev);
-      });
+      }, function(){ return maj(R(EV + '/' + id), { id: id, personne: pid, origine: 'site', lecon: lid, ecrit: note, majLe: Date.now() }); });
     },
     apresPassage: function(pid, i, perso){
       var w = [], nivAtteint = o.NIVEAUX[i - 1], nouveau = o.NIVEAUX[Math.min(i, o.NIVEAUX.length - 1)];
@@ -3842,11 +3860,108 @@ function nouvelId(p){ return (p || 'x') + Date.now().toString(36) + Math.random(
 EL.u = { esc: esc, $: $, norm: norm, toast: toast, modale: modale, frDate: frDate, melanger: melanger, nb: nb };
 
 /* ---------------- base de données ---------------- */
+/* AGP-72 : l'espace élèves fonctionne aussi SANS INTERNET.
+   - lecture : la dernière copie lue est gardée sur l'appareil ; elle sert quand le réseau ne répond pas ;
+   - écriture : sans réseau, l'écriture (même chemin, même valeur qu'avant) est gardée dans une file sur
+     l'appareil puis envoyée à la base, dans l'ordre, dès que la connexion revient.
+   Les chemins et les données écrites ne changent pas : aucune modification de la structure de la base. */
 function F(){ return window._elFb; }
-function lire(ch){ var f = F(); return f.get(f.ref(f.db, ch)).then(function(s){ return s.val(); }); }
-function ecrire(ch, v){ var f = F(); return f.set(f.ref(f.db, ch), v); }
-function maj(ch, o){ var f = F(); return f.update(f.ref(f.db, ch), o); }
-function suivre(ch, cb){ var f = F(); var off = f.onValue(f.ref(f.db, ch), function(s){ cb(s.val()); }, function(){}); EL.offs.push(off); return off; }
+var HL = 'elhl|', FILE = 'elhl_file_' + (CFG.prog || 'el');
+EL.connecte = false; EL.horsLigne = typeof navigator !== 'undefined' && navigator.onLine === false;
+function jsonLire(k){ try{ var s = localStorage.getItem(k); return s === null ? undefined : JSON.parse(s); }catch(e){ return undefined; } }
+function jsonPoser(k, v, sansLimite){ try{ var s = JSON.stringify(v === undefined ? null : v); if(!sansLimite && s.length > 400000) return false; localStorage.setItem(k, s); return true; }catch(e){ return false; } }
+function segs(ch){ return String(ch).split('/').filter(Boolean); }
+function clone(v){ return v === null || v === undefined ? (v === undefined ? null : v) : JSON.parse(JSON.stringify(v)); }
+function poserA(val, rel, v){
+  if(!rel.length) return clone(v);
+  var o = (val && typeof val === 'object') ? clone(val) : {}, s = poserA(o[rel[0]], rel.slice(1), v);
+  if(s === null || s === undefined) delete o[rel[0]]; else o[rel[0]] = s;
+  return Object.keys(o).length ? o : null;
+}
+function prendreA(v, rel){ for(var i = 0; i < rel.length; i++){ if(!v || typeof v !== 'object') return null; v = v[rel[i]]; } return v === undefined ? null : v; }
+/* valeur lue au chemin « base » après l'écriture (ch, v) */
+function appliquerEcr(base, val, ch, v){
+  var b = segs(base), c = segs(ch), n = Math.min(b.length, c.length);
+  for(var i = 0; i < n; i++) if(b[i] !== c[i]) return val;
+  if(c.length >= b.length) return poserA(val, c.slice(b.length), v);
+  return clone(prendreA(v, b.slice(c.length)));
+}
+function ecrituresDe(e){ return e.op === 'update' ? Object.keys(e.v || {}).map(function(k){ return { ch: e.ch + '/' + k, v: e.v[k] }; }) : [{ ch: e.ch, v: e.v }]; }
+function file(){ return jsonLire(FILE) || []; }
+function avecFile(ch, val){ file().forEach(function(e){ ecrituresDe(e).forEach(function(w){ val = appliquerEcr(ch, val, w.ch, w.v); }); }); return val; }
+function majCopies(e){
+  var W = ecrituresDe(e), K = [];
+  try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(k && k.indexOf(HL) === 0) K.push(k); } }catch(x){}
+  K.forEach(function(k){ var ch = k.slice(HL.length), v0 = jsonLire(k), v = v0; W.forEach(function(w){ v = appliquerEcr(ch, v, w.ch, w.v); }); if(v !== v0) jsonPoser(k, v); });
+}
+function delai(p, ms){ return new Promise(function(ok, ko){ var t = setTimeout(function(){ ko(new Error('delai')); }, ms); p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); ko(e); }); }); }
+function estDelai(e){ return !!(e && e.message === 'delai'); }
+function horsReseau(){ return (typeof navigator !== 'undefined' && navigator.onLine === false) || EL.horsLigne; }
+function lire(ch){
+  var f = F(), k = HL + ch, c = jsonLire(k), aCopie = c !== undefined;
+  if(aCopie && horsReseau()) return Promise.resolve(avecFile(ch, c));
+  if(!aCopie && typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.reject(new Error('hors-ligne'));
+  return delai(f.get(f.ref(f.db, ch)).then(function(s){ return s.val(); }), aCopie ? 6000 : (EL.horsLigne ? 8000 : 20000))
+    .then(function(v){ jsonPoser(k, v); return avecFile(ch, v); }, function(e){ if(aCopie) return avecFile(ch, c); throw e; });
+}
+function envoi(f, e){ return e.op === 'set' ? f.set(f.ref(f.db, e.ch), e.v) : f.update(f.ref(f.db, e.ch), e.v); }
+function mettreEnFile(e){ var q = file(); q.push(e); return jsonPoser(FILE, q, true); }
+function envoyer(e){
+  majCopies(e);
+  var f = F();
+  if(!file().length && !horsReseau()){
+    return delai(envoi(f, e), 9000).then(function(){}, function(err){
+      if(estDelai(err)){ if(!mettreEnFile(e)) throw err; majBandeau(); return; }
+      throw err;
+    });
+  }
+  if(!mettreEnFile(e)) return Promise.reject(new Error('stockage'));
+  majBandeau(); viderFile();
+  return Promise.resolve();
+}
+var vidage = null;
+function viderFile(){
+  if(vidage) return vidage;
+  var f = F(); if(!f || !file().length) return Promise.resolve();
+  vidage = new Promise(function(fin){
+    (function suivant(){
+      var q = file(); if(!q.length || (typeof navigator !== 'undefined' && navigator.onLine === false)){ fin(); return; }
+      delai(envoi(f, q[0]), 15000).then(function(){ var q2 = file(); q2.shift(); jsonPoser(FILE, q2, true); suivant(); },
+        function(err){ if(estDelai(err)){ fin(); return; } var q2 = file(); q2.shift(); jsonPoser(FILE, q2, true); suivant(); });   /* écriture refusée par la base : retirée pour ne pas bloquer la file */
+    })();
+  }).then(function(){ vidage = null; majBandeau(); });
+  return vidage;
+}
+function ecrire(ch, v){ return envoyer({ op: 'set', ch: ch, v: v === undefined ? null : v }); }
+function maj(ch, o){ return envoyer({ op: 'update', ch: ch, v: o || {} }); }
+function suivre(ch, cb){
+  var f = F(), k = HL + ch, c = jsonLire(k), recu = false;
+  var off = f.onValue(f.ref(f.db, ch), function(s){ recu = true; var v = s.val(); jsonPoser(k, v); cb(avecFile(ch, v)); }, function(){});
+  if(c !== undefined) setTimeout(function(){ if(!recu) cb(avecFile(ch, c)); }, horsReseau() ? 0 : 2500);
+  EL.offs.push(off); return off;
+}
+/* état de la connexion : bandeau discret + envoi de la file au retour du réseau */
+function majBandeau(){
+  if(typeof document === 'undefined' || !document.body) return;
+  var n = file().length, b = document.getElementById('el_hl_ban'), hl = horsReseau();
+  if(!hl && !n){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('div'); b.id = 'el_hl_ban'; b.className = 'hlban'; document.body.appendChild(b); }
+  b.textContent = hl ? '📴 Hors connexion — vous pouvez continuer vos cours.' + (n ? ' ' + n + ' résultat(s) seront envoyés au centre dès le retour d\'Internet.' : '')
+    : '🔄 Envoi de ' + n + ' résultat(s) gardé(s) sur l\'appareil…';
+}
+EL.majBandeau = majBandeau;
+function surveillerConnexion(){
+  var f = F(); if(!f || EL._surv) return; EL._surv = 1;
+  var t0 = Date.now();
+  try{ f.onValue(f.ref(f.db, '.info/connected'), function(s){ EL.connecte = !!s.val(); if(EL.connecte){ EL.horsLigne = false; viderFile(); } else if(Date.now() - t0 > 4000) EL.horsLigne = true; majBandeau(); }); }catch(e){}
+  setTimeout(function(){ if(!EL.connecte){ EL.horsLigne = true; majBandeau(); } }, 6000);
+  /* retour du réseau : la connexion à la base est relancée tout de suite (sans attendre son délai d'attente) */
+  function relancer(){ if(EL.connecte || (typeof navigator !== 'undefined' && navigator.onLine === false)) return; try{ if(f.goOffline && f.goOnline){ f.goOffline(f.db); f.goOnline(f.db); } }catch(e){} }
+  window.addEventListener('online', function(){ EL.horsLigne = false; relancer(); viderFile(); majBandeau(); });
+  setInterval(function(){ if(!EL.connecte && file().length) relancer(); }, 20000);
+  window.addEventListener('offline', function(){ EL.horsLigne = true; majBandeau(); });
+}
+EL.viderFile = viderFile; EL.fileAttente = function(){ return file().length; };
 function R(ch){ return EL.s.racine + '/' + ch; }                        /* chemin dans l'emplacement des modules */
 function racines(uid){ return ['agp_prest/' + uid + '/ext', 'agp_platform/modules_prestations/' + uid, 'agp_ext/' + uid]; }
 EL.db = { lire: lire, ecrire: ecrire, maj: maj, suivre: suivre, R: R };
@@ -3858,6 +3973,8 @@ if(window.speechSynthesis){ chargerVoix(); try{ speechSynthesis.onvoiceschanged 
 function voixPour(lang){
   var L = VOIX.liste || [], l = String(lang).toLowerCase();
   var pref = L.filter(function(v){ return String(v.lang).replace('_', '-').toLowerCase() === l; });
+  /* sans Internet, les voix « en ligne » (Google…) ne parlent pas : voix installées sur l'appareil d'abord */
+  if(typeof navigator !== 'undefined' && navigator.onLine === false){ var loc = pref.filter(function(v){ return v.localService; })[0]; if(loc) return loc; }
   var g = pref.filter(function(v){ return /google|natural|neural|premium|enhanced/i.test(v.name); })[0];
   return g || pref[0] || L.filter(function(v){ return String(v.lang).toLowerCase().indexOf(l.slice(0, 2)) === 0; })[0] || null;
 }
@@ -3927,22 +4044,34 @@ function passages(texte, lang){
   return out.filter(function(x){ return /[A-Za-zÀ-ÿ؀-ۿ0-9]/.test(x.t); });
 }
 var jeton = 0;
+/* phrases réellement prononcées : passages (langue de chaque morceau) puis phrases.
+   Le même découpage sert à fabriquer les voix enregistrées : les clés correspondent exactement. */
+function decouper(texte, lang){
+  lang = lang || CFG.langueTTS || 'en-GB';
+  var parts = []; passages(texte, lang).forEach(function(sg){ morceaux(sg.t).forEach(function(m){ if(m.trim() && /[A-Za-zÀ-ÿ؀-ۿ0-9]/.test(m)) parts.push({ t: m.trim(), lang: sg.lang }); }); });
+  return parts;
+}
 function parler(texte, lang, vitesse){
   lang = lang || CFG.langueTTS || 'en-GB';
   return new Promise(function(fin){
-    var segs = passages(texte, lang);
-    if(!segs.length){ fin(); return; }
+    var parts = decouper(texte, lang);
+    if(!parts.length){ fin(); return; }
     var mon = ++jeton;
-    var tout = segs.map(function(x){ return x.t; }).join(' ');
-    if(!window.speechSynthesis || !window.SpeechSynthesisUtterance){ setTimeout(fin, duree(tout)); return; }
-    var parts = []; segs.forEach(function(sg){ morceaux(sg.t).forEach(function(m){ if(m.trim()) parts.push({ t: m.trim(), lang: sg.lang }); }); });
+    var tout = parts.map(function(x){ return x.t; }).join(' ');
+    /* AGP-72 : voix enregistrée (fichier de la leçon, joué même sans Internet), sinon voix de l'appareil */
+    var clip = EL.clips && parts.some(function(p){ return EL.clips.a(p.lang, p.t); });
+    var tts = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+    if(!clip && !tts){ setTimeout(fin, duree(tout)); return; }
     var i = 0, fini = false;
     function termine(){ if(!fini){ fini = true; fin(); } }
     var garde = setTimeout(termine, duree(tout) * 1.6 + 6000);
     function suivant(){
       if(mon !== jeton){ clearTimeout(garde); termine(); return; }
       if(i >= parts.length){ clearTimeout(garde); termine(); return; }
-      var p = parts[i++], u = new SpeechSynthesisUtterance(p.t);
+      var p = parts[i++];
+      if(EL.clips && EL.clips.a(p.lang, p.t)){ clearTimeout(garde); garde = setTimeout(termine, 60000); EL.clips.jouer(p.lang, p.t, vitesse || EL.vitesse).then(suivant); return; }
+      if(!tts){ setTimeout(suivant, duree(p.t)); return; }
+      var u = new SpeechSynthesisUtterance(p.t);
       u.lang = p.lang; var v = voixPour(p.lang); if(v) u.voice = v;
       u.rate = vitesse || EL.vitesse; u.onend = suivant; u.onerror = suivant;
       try{ speechSynthesis.speak(u); }catch(e){ suivant(); }
@@ -3950,8 +4079,81 @@ function parler(texte, lang, vitesse){
     suivant();
   });
 }
-EL.passages = passages; EL.nettoyerOral = nettoyerOral;
-function silence(){ jeton++; try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} }
+EL.passages = passages; EL.nettoyerOral = nettoyerOral; EL.decouper = decouper;
+function silence(){ jeton++; try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} if(EL.clips) EL.clips.stop(); }
+
+/* ---------------- AGP-72 : voix enregistrées des leçons ----------------
+   Une vraie voix (français, anglais, arabe) est enregistrée pour chaque phrase des 5 vidéos et des
+   étapes de chaque leçon : voix/<programme>/<langue>/<leçon>.mp3 + .json (index des phrases).
+   Le fichier est gardé sur l'appareil (cache « elmedias ») : la leçon parle même sans Internet.
+   Le volume est réglé à l'enregistrement (normalisé, fort et clair) et renforcé à la lecture.
+   Phrase absente d'un fichier → voix de l'appareil comme avant. */
+var MEDIAS = 'elmedias-v1';
+function h8(s){ s = String(s); var h = 0x811c9dc5; for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+function cleClip(lang, t){ return h8(String(lang || '').toLowerCase() + '|' + String(t || '').trim()); }
+var AUD = { ctx: null, gain: null, idx: {}, packs: {}, ordre: [], src: null, encours: {} };
+function ctxAudio(){
+  if(AUD.ctx) return AUD.ctx;
+  var C = window.AudioContext || window.webkitAudioContext; if(!C) return null;
+  try{ AUD.ctx = new C({ sampleRate: 22050 }); }catch(e){ try{ AUD.ctx = new C(); }catch(e2){ return null; } }
+  AUD.gain = AUD.ctx.createGain(); AUD.gain.gain.value = 1.35;
+  var comp = AUD.ctx.createDynamicsCompressor ? AUD.ctx.createDynamicsCompressor() : null;
+  if(comp){ comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15; AUD.gain.connect(comp); comp.connect(AUD.ctx.destination); }
+  else AUD.gain.connect(AUD.ctx.destination);
+  return AUD.ctx;
+}
+if(typeof document !== 'undefined') ['pointerdown', 'touchend', 'keydown', 'click'].forEach(function(ev){ document.addEventListener(ev, function(){ var c = ctxAudio(); if(c && c.state === 'suspended'){ try{ c.resume(); }catch(e){} } }, true); });
+function nomPack(id){ return String(id).replace(/[^A-Za-z0-9_-]/g, '_'); }
+function urlPack(id, L){ return 'voix/' + CFG.prog + '/' + (L || (window.EL_I18N && EL_I18N.langue) || 'fr') + '/' + nomPack(id); }
+function decoder(c, ab){ return new Promise(function(ok, ko){ try{ var p = c.decodeAudioData(ab, ok, ko); if(p && p.then) p.then(ok, ko); }catch(e){ ko(e); } }); }
+EL.clips = {
+  urlPack: urlPack,
+  a: function(lang, t){ var r = AUD.idx[cleClip(lang, t)]; return !!(r && AUD.packs[r[0]] && AUD.packs[r[0]].buf); },
+  /* charge le fichier de voix d'une leçon (depuis l'appareil s'il y est déjà, sinon Internet) */
+  charger: function(id){
+    var u = urlPack(id);
+    if(AUD.packs[u] && AUD.packs[u].buf) return Promise.resolve(true);
+    if(AUD.encours[u]) return AUD.encours[u];
+    var c = ctxAudio(); if(!c || !window.fetch) return Promise.resolve(false);
+    return AUD.encours[u] = Promise.all([fetch(u + '.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }), fetch(u + '.mp3').then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); })])
+      .then(function(r){ return decoder(c, r[1]).then(function(buf){
+        AUD.packs[u] = { buf: buf }; AUD.ordre.push(u);
+        Object.keys(r[0].c || {}).forEach(function(k){ var x = r[0].c[k]; AUD.idx[k] = [u, x[0], x[1]]; });
+        /* mémoire du téléphone : 3 fichiers décodés au plus (le fichier commun reste) */
+        while(AUD.ordre.length > 3){ var v = AUD.ordre.shift(); if(/\/commun$/.test(v)){ AUD.ordre.push(v); if(AUD.ordre.length <= 3) break; continue; } delete AUD.packs[v]; }
+        delete AUD.encours[u]; return true; }); })
+      .catch(function(){ delete AUD.encours[u]; return false; });
+  },
+  jouer: function(lang, t, vit){
+    return new Promise(function(fin){
+      var r = AUD.idx[cleClip(lang, t)], c = ctxAudio(), pk = r && AUD.packs[r[0]];
+      if(!r || !c || !pk || !pk.buf){ fin(); return; }
+      try{ if(c.state === 'suspended') c.resume(); }catch(e){}
+      var s = c.createBufferSource(), rate = (vit || 1) < 0.9 ? 0.85 : 1, fini = false, g;
+      s.buffer = pk.buf; s.playbackRate.value = rate; s.connect(AUD.gain);
+      function f(){ if(fini) return; fini = true; clearTimeout(g); if(AUD.src === s) AUD.src = null; fin(); }
+      s.onended = f; AUD.src = s;
+      try{ s.start(0, r[1] / 1000, r[2] / 1000); }catch(e){ f(); return; }
+      g = setTimeout(function(){ try{ s.stop(); }catch(e){} f(); }, r[2] / rate + 2500);
+    });
+  },
+  stop: function(){ var s = AUD.src; AUD.src = null; if(s){ try{ s.stop(); }catch(e){} } },
+  /* fichier déjà gardé sur l'appareil ? */
+  surAppareil: function(id, L){ if(!window.caches) return Promise.resolve(false); var u = new URL(urlPack(id, L) + '.mp3', location.href).href; return caches.open(MEDIAS).then(function(c){ return c.match(u); }).then(function(r){ return !!r; }, function(){ return false; }); },
+  /* téléchargement pour hors connexion (liste d'identifiants de leçons) */
+  telecharger: function(ids, L, prog){
+    if(!window.caches) return Promise.reject(new Error('cache'));
+    var fait = 0, ok = 0, n = ids.length;
+    return caches.open(MEDIAS).then(function(c){
+      return ids.reduce(function(p, id){ return p.then(function(){
+        var u = urlPack(id, L), A = [new URL(u + '.json', location.href).href, new URL(u + '.mp3', location.href).href];
+        return Promise.all(A.map(function(x){ return c.match(x).then(function(r){ if(r) return true; return fetch(x, { cache: 'no-cache' }).then(function(rep){ if(!rep.ok) return false; return c.put(x, rep).then(function(){ return true; }); }); }); }))
+          .then(function(r){ if(r[0] && r[1]) ok++; }, function(){}).then(function(){ fait++; if(prog) prog(fait, n, ok); });
+      }); }, Promise.resolve()).then(function(){ return { fait: fait, ok: ok }; });
+    });
+  }
+};
+EL.voixChargee = function(){ return Object.keys(AUD.idx).length; };
 function micro(lang){
   return new Promise(function(ok, ko){
     var Rc = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3988,14 +4190,17 @@ function reussite(){ try{ localStorage.removeItem(ESSAIS); }catch(x){} }
 EL.demarrer = function(){
   document.title = (CFG.titre || 'Cours') + ' — Espace élèves';
   if(!P.c){ ecran('<div class="login"><div class="box"><div class="h1">Lien incomplet</div><p class="mut">Ce lien ne contient pas le code de votre centre. Demandez à votre centre le lien de l\'espace élèves (il figure sur votre carte d\'accès).</p></div></div>'); return; }
+  /* AGP-72 : la page, le moteur de la base et les voix des leçons sont gardés sur l'appareil (hors connexion) */
+  try{ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').catch(function(){}); }catch(e){}
   attendreFb(function(){
+    surveillerConnexion();
     lire('agp_prest/' + P.c + '/info').then(function(info){
       EL.centre = info || {};
       if(!info){ ecran('<div class="login"><div class="box"><div class="h1">Centre introuvable</div><p class="mut">Vérifiez le lien reçu de votre centre.</p></div></div>'); return; }
       if(info.blocked){ ecran('<div class="login"><div class="box"><div class="h1">Accès suspendu</div><p class="mut">L\'accès de ce centre est momentanément suspendu. Contactez votre centre.</p></div></div>'); return; }
       var s = lireSession();
       if(s){ EL.s = s; ouvrir(); } else EL.vueConnexion(P.role === 'prof' ? 'prof' : 'eleve');
-    }, function(){ ecran('<div class="login"><div class="box"><div class="h1">Connexion impossible</div><p class="mut">Vérifiez votre connexion Internet puis rechargez la page.</p><button class="btn" onclick="location.reload()">Recharger</button></div></div>'); });
+    }, function(){ ecran('<div class="login"><div class="box"><div class="h1">Connexion impossible</div><p class="mut">Pas de connexion Internet. Ouvrez votre espace une première fois avec Internet sur cet appareil : ensuite, il s\'ouvrira même sans réseau. Vérifiez votre connexion puis rechargez la page.</p><button class="btn" onclick="location.reload()">Recharger</button></div></div>'); });
   });
 };
 function attendreFb(cb){ if(window._elFb) return cb(); var t0 = Date.now(); var i = setInterval(function(){ if(window._elFb){ clearInterval(i); cb(); } else if(Date.now() - t0 > 20000){ clearInterval(i); ecran('<div class="login"><div class="box"><div class="h1">Connexion impossible</div><p class="mut">Le service ne répond pas. Vérifiez Internet puis rechargez.</p></div></div>'); } }, 150); }
@@ -4024,9 +4229,11 @@ EL.connecter = function(ident, mdp, role){
   if(!ident || !mdp){ msgConnexion('Saisissez votre identifiant et votre mot de passe.'); return; }
   var col = role === 'prof' ? 'elProfs' : 'elComptes', L = racines(P.c);
   msgConnexion('Vérification…', true); $('lg_btn').disabled = true;
-  Promise.all(L.map(function(r){ return lire(r + '/' + col + '/' + ident).then(function(v){ return v ? { r: r, v: v } : null; }, function(){ return null; }); })).then(function(res){
+  Promise.all(L.map(function(r){ return lire(r + '/' + col + '/' + ident).then(function(v){ return v ? { r: r, v: v } : null; }, function(){ return { err: 1 }; }); })).then(function(res){
     $('lg_btn').disabled = false;
-    var t = res.filter(Boolean)[0];
+    var t = res.filter(function(x){ return x && !x.err; })[0];
+    /* AGP-72 : sans Internet, seul un compte déjà ouvert sur cet appareil peut se connecter */
+    if(!t && res.some(function(x){ return x && x.err; })){ msgConnexion('Pas de connexion Internet. La première connexion sur ce téléphone a besoin d\'Internet une seule fois ; ensuite votre espace s\'ouvrira même sans réseau.'); return; }
     if(!t || t.v.prog !== CFG.prog || t.v.actif === false || t.v.hash !== empreinte(ident, mdp)){
       echec(); msgConnexion('Identifiant ou mot de passe incorrect : accès refusé.'); return;
     }
@@ -4278,6 +4485,7 @@ EL.repeter = function(btn, cible){
 
 /* étape vidéo : vraies vidéos du cours (YouTube), leçon animée commentée, vidéos du professeur */
 function etVideo(z, l, t){
+  if(EL.etVideo5) return EL.etVideo5(z, l, t, videosDe(l.id));
   var vids = videosDe(l.id), yt = l.videos || [];
   var h = '';
   if(yt.length) h += '<div class="h2">🎥 Vidéo' + (yt.length > 1 ? 's' : '') + ' du cours</div><div class="grid ' + (yt.length > 1 ? 'g2' : '') + '">' + yt.map(function(v){ return carteVideo('https://www.youtube.com/watch?v=' + v.y, v.t, v.c, v.d); }).join('') + '</div>';
@@ -4316,8 +4524,31 @@ function diaposCompletes(l){
   if(cles.length) D.push({ k: '⭐ Phrases clés', t: 'Retenez ces phrases', x: ['Écoutez deux fois, puis répétez.'], ex: cles, rep: 2, pause: 1 });
   return D;
 }
-EL.lecteurVideo = lecteurVideo; EL.carteVideo = carteVideo;
+EL.lecteurVideo = lecteurVideo; EL.carteVideo = carteVideo; EL.diaposCompletes = diaposCompletes; EL.imageDe = imageDe; EL.videosDe = videosDe;
 
+function trN(x){ var I = window.EL_I18N; return I && I.langue && I.langue !== 'fr' && I.trUI ? I.trUI(x) : x; }
+EL.trN = trN;
+/* paroles d'une diapositive, dans l'ordre : { t: texte, l: langue de la voix, s: élément à éclairer, att: pause } */
+function sequence(d){
+  var seq = [], NAR = CFG.langueNarration || 'fr-FR';
+  /* AGP-72 : les phrases d'explication fixes (« Écoutez et répétez… ») sont dites dans la langue d'explication du centre */
+  var tr = trN;
+  if(d.bulle){
+    var bl = d.bulle.cote ? (CFG.langueTTS2 || CFG.langueTTS) : CFG.langueTTS;
+    seq.push({ t: d.bulle.texte, l: bl, s: '[data-b]' });
+    if(d.bulle.dirTrad && d.bulle.trad) seq.push({ t: d.bulle.trad, l: NAR, s: '[data-b]' });
+    if(d.pause) seq.push({ t: d.bulle.texte, l: bl, s: '[data-b]', att: true });
+  } else {
+    if(d.t && !d.muet) seq.push({ t: d.tl ? d.t : tr(d.t), l: d.tl || NAR });
+    (d.x || []).forEach(function(x, j){ var xl = d.xl && d.xl[j]; seq.push({ t: xl ? x : tr(x), l: xl || NAR, s: '[data-j="' + j + '"]', att: d.q && j === d.x.length - 1 ? 'q' : false }); });
+    (d.grille || []).forEach(function(g, j){ seq.push({ t: g.en, l: g.lang || CFG.langueTTS, s: '[data-g="' + j + '"]', att: !!d.pause && !(g.dirFr && g.fr) }); if(g.dirFr && g.fr) seq.push({ t: g.fr, l: NAR, s: '[data-g="' + j + '"]', att: !!d.pause }); });
+    /* d.trad : exemple, traduction, puis l'exemple encore (pause pour répéter) */
+    if(d.trad) (d.ex || []).forEach(function(x, j){ var la = x.lang || CFG.langueTTS; seq.push({ t: x.en, l: la, s: '[data-e="' + j + '"]' }); if(x.fr) seq.push({ t: x.fr, l: NAR, s: '[data-e="' + j + '"]' }); if(d.pause) seq.push({ t: x.en, l: la, s: '[data-e="' + j + '"]', att: true }); });
+    else for(var r = 0; r < (d.rep || 1); r++) (d.ex || []).forEach(function(x, j){ seq.push({ t: x.en, l: x.lang || CFG.langueTTS, s: '[data-e="' + j + '"]', att: !!d.pause && r === (d.rep || 1) - 1 }); });
+  }
+  return seq.filter(function(x){ return x.t && String(x.t).trim(); });
+}
+EL.sequenceDiapo = sequence;
 /* ---------- lecteur « vidéo » : diapositives animées + voix ---------- */
 EL.lecteur = function(box, diapos, o){
   o = o || {};
@@ -4341,40 +4572,33 @@ EL.lecteur = function(box, diapos, o){
   function sousTitre(t){ $('ld_sub').innerHTML = t ? '<span>' + esc(t) + '</span>' : ''; }
   function jouer(){
     var mon = ++tok; lecture = true; $('ld_play').textContent = '⏸ Pause'; afficher();
-    var d = diapos[i] || {}, seq = [], NAR = CFG.langueNarration || 'fr-FR';
+    var d = diapos[i] || {}, seq = sequence(d);
     ['[data-v]', '[data-i]'].forEach(function(q){ var vis = document.querySelector('#ld_sl ' + q); if(vis) vis.classList.add('vu'); });
-    if(d.bulle){
-      var bl = d.bulle.cote ? (CFG.langueTTS2 || CFG.langueTTS) : CFG.langueTTS;
-      seq.push({ t: d.bulle.texte, l: bl, s: '[data-b]' });
-      if(d.pause) seq.push({ t: d.bulle.texte, l: bl, s: '[data-b]', att: true });
-    } else {
-    if(d.t) seq.push({ t: d.t, l: NAR });
-    (d.x || []).forEach(function(x, j){ seq.push({ t: x, l: NAR, s: '[data-j="' + j + '"]' }); });
-    (d.grille || []).forEach(function(g, j){ seq.push({ t: g.en, l: CFG.langueTTS, s: '[data-g="' + j + '"]', att: !!d.pause }); });
-    for(var r = 0; r < (d.rep || 1); r++) (d.ex || []).forEach(function(x, j){ seq.push({ t: x.en, l: x.lang || CFG.langueTTS, s: '[data-e="' + j + '"]', att: !!d.pause && r === (d.rep || 1) - 1 }); });
-    }
     (function pas(k){
       if(mon !== tok) return;
       if(k >= seq.length){ setTimeout(function(){ if(mon !== tok) return; if(i < diapos.length - 1){ i++; jouer(); } else { lecture = false; $('ld_play').textContent = '↺ Revoir'; sousTitre(''); if(o.fin) o.fin(); } }, 700); return; }
       var x = seq[k]; if(x.s){ Array.prototype.forEach.call(document.querySelectorAll('#ld_sl .lit'), function(q){ q.classList.remove('lit'); }); var e = document.querySelector('#ld_sl ' + x.s); if(e){ e.classList.add('vu'); e.classList.add('lit'); } }
       sousTitre(x.t);
-      V.parler(x.t, x.l).then(function(){
+      /* AGP-72 : voix enregistrée de la leçon (sans Internet) si elle existe, sinon voix de l'appareil */
+      (EL.dire || V.parler)(x.t, x.l).then(function(){
         if(mon !== tok) return;
         if(!x.att){ setTimeout(function(){ pas(k + 1); }, 250); return; }
-        /* pause « à vous de répéter » : durée de la phrase + 1,5 s */
-        var ms = Math.max(1800, String(x.t).split(/\s+/).length * 520) + 1500, z2 = $('ld_rep'), t0 = Date.now();
-        sousTitre('🎤 À vous : répétez à voix haute');
-        var it = setInterval(function(){ if(mon !== tok){ clearInterval(it); return; } var r = Math.max(0, ms - (Date.now() - t0)); if(z2) z2.innerHTML = '<span>🎤 À vous</span><i style="width:' + Math.round(100 * r / ms) + '%"></i>'; if(r <= 0){ clearInterval(it); if(z2) z2.innerHTML = ''; pas(k + 1); } }, 100);
+        /* pause « à vous de répéter » (ou « réfléchissez » avant la réponse d'un quiz) */
+        var ms = x.att === 'q' ? 4500 : Math.max(1800, String(x.t).split(/\s+/).length * 520) + 1500, z2 = $('ld_rep'), t0 = Date.now();
+        var lib = x.att === 'q' ? '⏳ Réfléchissez…' : '🎤 À vous : répétez à voix haute', lib2 = x.att === 'q' ? '⏳' : '🎤 À vous';
+        sousTitre(lib);
+        var it = setInterval(function(){ if(mon !== tok){ clearInterval(it); return; } var r = Math.max(0, ms - (Date.now() - t0)); if(z2) z2.innerHTML = '<span>' + lib2 + '</span><i style="width:' + Math.round(100 * r / ms) + '%"></i>'; if(r <= 0){ clearInterval(it); if(z2) z2.innerHTML = ''; pas(k + 1); } }, 100);
       });
     })(0);
   }
-  function pause(){ tok++; lecture = false; V.silence(); $('ld_play').textContent = '▶ Lire'; Array.prototype.forEach.call(document.querySelectorAll('#ld_sl .ln'), function(x){ x.classList.add('vu'); }); }
+  function pause(){ tok++; lecture = false; V.silence(); if(EL.silenceAudio) EL.silenceAudio(); $('ld_play').textContent = '▶ Lire'; Array.prototype.forEach.call(document.querySelectorAll('#ld_sl .ln'), function(x){ x.classList.add('vu'); }); }
   $('ld_play').onclick = function(){ if(lecture) pause(); else { if($('ld_play').textContent.indexOf('Revoir') >= 0) i = 0; jouer(); } };
   $('ld_prev').onclick = function(){ var l2 = lecture; pause(); if(i > 0) i--; afficher(); if(l2) jouer(); };
   $('ld_next').onclick = function(){ var l2 = lecture; pause(); if(i < diapos.length - 1) i++; afficher(); if(l2) jouer(); };
   var vit = [0.8, 0.95, 1.1], vi = 1;
   $('ld_spd').onclick = function(){ vi = (vi + 1) % vit.length; EL.vitesse = vit[vi]; $('ld_spd').textContent = ['0,8×', '1×', '1,2×'][vi]; };
   afficher();
+  if(o.auto) setTimeout(function(){ if(!lecture && $('ld_play')) jouer(); }, 400);
 };
 
 /* vocabulaire */
@@ -4450,6 +4674,7 @@ function lignesRepetition(l){
   (l.points || []).slice(0, 4).forEach(function(p){ L.push(['P', p.t + ' ' + (p.x || ''), '']); L.push(['E', 'Je retiens : ' + p.t, '']); });
   return L;
 }
+EL.lignesRepetition = lignesRepetition;
 function etRepetition(z, l){
   var L = lignesRepetition(l), P = CFG.motProf || 'Professeur';
   z.innerHTML = '<div class="card"><div class="h2" style="margin-top:0">🔁 Répétition guidée</div><div class="mut">Le ' + esc(P.toLowerCase()) + ' enseigne, l\'élève reprend ce qu\'il vient d\'apprendre, puis <b>c\'est à vous</b> de répéter pendant la pause. Répéter plusieurs fois, à voix haute, fixe durablement les phrases.</div>'
@@ -4468,7 +4693,7 @@ function etRepetition(z, l){
       $('rp_t').innerHTML = '<div class="mut">Passage ' + (t + 1) + ' / ' + tours + '</div><div class="cib" style="font-size:20px;font-weight:800">' + esc(x[1]) + '</div>' + (x[2] ? '<div class="mut">' + esc(x[2]) + '</div>' : '');
       var lang = prof ? (CFG.langueNarration || 'fr-FR') : (CFG.langueTTS2 || CFG.langueTTS);
       /* réplique du professeur : explication avec la voix française, puis la phrase à apprendre avec la voix de la langue étudiée */
-      var dire = prof && x[3] && x[3].cible ? V.parler(x[3].intro, CFG.langueNarration || 'fr-FR').then(function(){ return EL.rpStop ? null : V.parler(x[3].cible, CFG.langueTTS2 || CFG.langueTTS); }) : V.parler(x[1], lang);
+      var dire = prof && x[3] && x[3].cible ? V.parler(trN(x[3].intro), CFG.langueNarration || 'fr-FR').then(function(){ return EL.rpStop ? null : V.parler(x[3].cible, CFG.langueTTS2 || CFG.langueTTS); }) : V.parler(prof ? trN(x[1]) : x[1], lang);
       dire.then(function(){
         if(EL.rpStop) return;
         if(prof){ j++; setTimeout(s, 300); return; }
@@ -4513,6 +4738,7 @@ function phrasesOrdre(l){
   var src = (l.oral || []).concat((l.dialogue && l.dialogue.lignes || []).map(function(x){ return x[1]; }));
   return src.filter(function(x){ var n = String(x).split(/\s+/).length; return n >= 4 && n <= 10; }).slice(0, 2);
 }
+EL.phrasesOrdre = phrasesOrdre;
 function motsOrdre(q){ var m = String(q).split(/\s+/).filter(Boolean), r; var k = 0; do{ r = u.melanger(m); k++; } while(r.join(' ') === m.join(' ') && k < 8 && m.length > 1); return r; }
 function etExercices(z, l, t, e){
   var B = blocsExercices(l), prof = EL.s.role === 'prof';
@@ -5123,6 +5349,242 @@ if(vprof) EL.vueProf = function(){ var r = vprof.apply(this, arguments); try{ in
 EL.PARCOURS = { semaines: SEM, seances: TOUTES };
 })();
 
+/* =====================================================================
+   AGP-72 — LES 5 VIDÉOS DE CHAQUE LEÇON (sites des élèves)
+   Chaque leçon de chaque cours (anglais, arabe, auto-école, IA, maintenance)
+   a 5 vidéos animées et commentées, fabriquées à partir du cours lui-même :
+     1. la leçon expliquée            4. la mise en situation (dialogue, lecture)
+     2. vocabulaire / panneaux / mots  5. révision et mini-quiz
+     3. grammaire / notions / règles
+   La voix est une vraie voix enregistrée (français, anglais, arabe), gardée
+   sur l'appareil : les 5 vidéos se suivent SANS INTERNET. Les vidéos YouTube
+   (pour aller plus loin) restent en ligne. Rien n'est écrit dans la base :
+   les vidéos vues sont notées sur l'appareil.
+   ===================================================================== */
+(function(){
+var u = EL.u, esc = u.esc, $ = u.$;
+var LANGUE = CFG.prog === 'anglais' || CFG.prog === 'arabe';          /* cours de langue : on répète mots et phrases */
+function NAR(){ return CFG.langueNarration || 'fr-FR'; }
+function paquets(a, n){ var o = []; for(var i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
+function phrases(t){ return (String(t || '').match(/[^.!?؟]+[.!?؟]*["»”]?/g) || []).map(function(s){ return s.trim(); }).filter(Boolean); }
+function questions(l){ var Q = (l.qcm || []).slice(); if(l.lecture && l.lecture.questions) Q = Q.concat(l.lecture.questions); return Q.filter(function(q){ return q && q.q && q.choix && q.choix.length && q.choix[q.r] !== undefined; }); }
+function sansIcone(s){ return String(s || '').replace(/^[^A-Za-zÀ-ÿ؀-ۿ]+/, ''); }
+function exemple(e){ return typeof e === 'string' ? { en: e } : { en: e.en, fr: e.fr }; }
+
+EL.videosLecon = function(l){
+  var W = [], obj = (l.objectifs || []).filter(Boolean), pts = (l.points || []).filter(function(p){ return p && p.t; });
+  /* ---- 1. la leçon expliquée ---- */
+  var D1 = [{ k: 'Vidéo 1 · La leçon expliquée', t: l.titre, x: [l.sousTitre].filter(Boolean).concat(obj.length ? ['Dans cette leçon, vous allez apprendre à :'].concat(obj) : []) }];
+  if(l.diapos && l.diapos.length) l.diapos.forEach(function(d){ D1.push(Object.assign({}, d, { k: d.k || '🎬 ' + l.titre })); });
+  else pts.forEach(function(p){ D1.push({ k: '🎬 ' + l.titre, t: p.t, x: [p.x].filter(Boolean), v: p.v }); });
+  W.push({ id: 'lecon', ic: '🎬', titre: 'La leçon expliquée', desc: 'Les explications pas à pas', diapos: D1 });
+
+  /* ---- 2. vocabulaire en images / panneaux / mots du métier ---- */
+  var voc = (l.vocabulaire || []).filter(function(v){ return v && v.en; }), D2 = [], t2, d2, i2 = '📚';
+  if(voc.length && LANGUE){
+    t2 = 'Vocabulaire en images'; d2 = 'Écouter et répéter chaque mot';
+    D2.push({ k: 'Vidéo 2 · ' + t2, t: t2, x: ['Écoutez chaque mot et son sens, puis répétez à voix haute pendant la pause.'] });
+    paquets(voc, 4).forEach(function(g, k){ D2.push({ k: '📚 ' + t2, t: 'Écoutez et répétez chaque mot', muet: k > 0, grille: g.map(function(v){ return { img: EL.imageDe(v), en: v.en, fr: v.fr, dirFr: true }; }), pause: 1 }); });
+  } else if(voc.length){
+    t2 = 'Les mots du métier'; d2 = 'Chaque mot et son sens';
+    D2.push({ k: 'Vidéo 2 · ' + t2, t: t2, x: ['Voici les mots importants de cette leçon et leur sens.'] });
+    voc.forEach(function(v){ D2.push({ k: '📚 ' + t2, t: v.en, x: [v.fr].filter(Boolean), img: EL.imageDe(v) || '' }); });
+  } else if(l.panneaux && l.panneaux.length && EL.C.panneauInfo){
+    t2 = 'Les panneaux de la leçon'; d2 = 'Chaque panneau et ce qu\'il impose'; i2 = '🚦';
+    D2.push({ k: 'Vidéo 2 · ' + t2, t: t2, x: ['Regardez bien la forme et la couleur de chaque panneau, puis retenez ce qu\'il vous impose.'] });
+    l.panneaux.forEach(function(c){ var p = EL.C.panneauInfo(c) || {}; if(p.nom) D2.push({ k: '🚦 ' + t2, t: p.nom, x: [p.sens].filter(Boolean), v: c }); });
+  } else if(pts.length){
+    t2 = 'Les points clés'; d2 = 'L\'essentiel à connaître'; i2 = '📌';
+    D2.push({ k: 'Vidéo 2 · ' + t2, t: t2, x: ['Voici l\'essentiel de la leçon, point par point.'] });
+    pts.forEach(function(p){ D2.push({ k: '📌 ' + t2, t: p.t, x: [p.x].filter(Boolean), v: p.v }); });
+  } else {
+    t2 = 'Les objectifs'; d2 = 'Ce qu\'il faut savoir faire'; i2 = '🎯';
+    D2.push({ k: 'Vidéo 2 · ' + t2, t: l.titre, x: obj.length ? obj : [l.sousTitre || l.titre] });
+  }
+  W.push({ id: 'mots', ic: i2, titre: t2, desc: d2, diapos: D2 });
+
+  /* ---- 3. grammaire / notions clés / règles ---- */
+  var g = l.grammaire, D3 = [], t3, i3 = '📐';
+  if(g && (g.points || []).length){
+    t3 = sansIcone(CFG.etapes && CFG.etapes.grammaire) || (LANGUE ? 'Grammaire' : 'Notions clés');
+    D3.push({ k: 'Vidéo 3 · ' + t3, t: g.titre || t3, x: [g.intro].filter(Boolean) });
+    g.points.forEach(function(p){ var ex = (p.exemples || []).slice(0, 3).map(exemple).filter(function(e){ return e.en; });
+      D3.push({ k: '📐 ' + (g.titre || t3), t: '', x: [p.regle].filter(Boolean), ex: ex, trad: true, pause: LANGUE ? 1 : 0 }); });
+    if(g.attention) D3.push({ k: '⚠️ ' + (g.titre || t3), t: 'Attention !', x: [g.attention] });
+  } else if(pts.length){
+    t3 = 'Points clés à retenir'; i3 = '📌';
+    D3.push({ k: 'Vidéo 3 · ' + t3, t: t3, x: ['Retenez bien ces points : ils sont demandés dans les exercices et au test.'] });
+    pts.forEach(function(p){ D3.push({ k: '📌 ' + t3, t: p.t, x: [p.x].filter(Boolean), v: p.v }); });
+  } else {
+    t3 = 'Les règles de la leçon'; i3 = '📏';
+    D3.push({ k: 'Vidéo 3 · ' + t3, t: l.titre, x: obj.length ? obj : [l.sousTitre || l.titre] });
+    (l.diapos || []).forEach(function(d){ (d.x || []).forEach(function(x){ D3.push({ k: '📏 ' + (d.t || t3), t: '', x: [x] }); }); });
+  }
+  W.push({ id: 'regles', ic: i3, titre: t3, desc: LANGUE ? 'Règles et exemples à répéter' : 'Règles et explications', diapos: D3 });
+
+  /* ---- 4. mise en situation ---- */
+  var dl = l.dialogue, D4 = [], t4 = 'Mise en situation', d4;
+  if(dl && dl.lignes && dl.lignes.length){
+    var sp = {}, k = 0; dl.lignes.forEach(function(x){ if(!(x[0] in sp)) sp[x[0]] = k++; });
+    d4 = LANGUE ? 'Le dialogue : écouter puis répéter' : 'Le dialogue de la leçon';
+    D4.push({ k: 'Vidéo 4 · ' + t4, t: dl.titre || 'Dialogue', x: ['Écoutez la conversation en entier.'] });
+    dl.lignes.forEach(function(x){ D4.push({ k: '💬 ' + (dl.titre || 'Dialogue'), bulle: { qui: x[0], texte: x[1], trad: x[2], cote: sp[x[0]] % 2 } }); });
+    if(LANGUE){
+      D4.push({ k: '🔁 ' + (dl.titre || 'Dialogue'), t: 'Répétez chaque réplique', x: ['Chaque réplique est dite une deuxième fois : répétez-la à voix haute pendant la pause.'] });
+      dl.lignes.forEach(function(x){ D4.push({ k: '🔁 Répétez après la voix', bulle: { qui: x[0], texte: x[1], trad: x[2], cote: sp[x[0]] % 2 }, pause: 1 }); });
+    }
+  } else if(l.lecture && l.lecture.texte){
+    d4 = 'Une situation réelle, racontée';
+    D4.push({ k: 'Vidéo 4 · ' + t4, t: l.lecture.titre || t4, x: ['Écoutez bien cette situation : des questions vous seront posées ensuite.'] });
+    paquets(phrases(l.lecture.texte), 2).forEach(function(p){ D4.push({ k: '📖 ' + (l.lecture.titre || t4), t: '', x: p, xl: p.map(function(){ return CFG.langueTTS; }), v: null }); });
+  } else if(l.apprendre && l.apprendre.length){
+    d4 = 'Le formateur explique, à vous de répéter';
+    D4.push({ k: 'Vidéo 4 · ' + t4, t: l.titre, x: ['Écoutez l\'explication, puis répétez la phrase à retenir.'] });
+    l.apprendre.forEach(function(x){
+      if(x[0] === 'P') D4.push({ k: '🧑🏾‍🏫 ' + (CFG.motProf || 'Professeur'), t: '', x: [x[3] && x[3].intro ? x[3].intro : x[1]], ex: x[3] && x[3].cible ? [{ en: x[3].cible, fr: x[2], lang: CFG.langueTTS2 || CFG.langueTTS }] : [], pause: LANGUE ? 1 : 0 });
+    });
+  } else {
+    d4 = 'Appliquer la leçon';
+    D4.push({ k: 'Vidéo 4 · ' + t4, t: l.titre, x: (obj.length ? obj : [l.sousTitre || l.titre]) });
+  }
+  W.push({ id: 'situation', ic: '💬', titre: t4, desc: d4, diapos: D4 });
+
+  /* ---- 5. révision et mini-quiz ---- */
+  var D5 = [{ k: 'Vidéo 5 · Révision et mini-quiz', t: l.titre, x: ['Révisons ensemble l\'essentiel de la leçon.'].concat(obj.length ? ['Vous savez maintenant :'].concat(obj) : pts.slice(0, 5).map(function(p){ return p.t; })) }];
+  if(LANGUE){
+    var cles = []; (g && g.points || []).forEach(function(p){ (p.exemples || []).forEach(function(e){ if(cles.length < 4) cles.push(exemple(e)); }); });
+    if(!cles.length) (dl && dl.lignes || []).slice(0, 3).forEach(function(x){ cles.push({ en: x[1], fr: x[2] }); });
+    if(cles.length) D5.push({ k: '⭐ Phrases clés', t: 'Retenez ces phrases', x: ['Écoutez deux fois, puis répétez.'], ex: cles, rep: 2, pause: 1 });
+  }
+  questions(l).slice(0, 4).forEach(function(q){
+    D5.push({ k: '❓ Mini-quiz', t: q.q, x: q.choix.slice(), q: true, v: q.v });
+    D5.push({ k: '✅ Réponse', t: 'La bonne réponse', x: [q.choix[q.r]].concat(q.expl ? [q.expl] : []), v: q.v });
+  });
+  D5.push({ k: '🏁 Fin des vidéos', t: 'Bravo !', x: ['Vous avez terminé les 5 vidéos de la leçon.', 'Passez maintenant aux exercices notés pour valider la leçon.'] });
+  W.push({ id: 'revision', ic: '✅', titre: 'Révision et mini-quiz', desc: 'Retenir et se tester', diapos: D5 });
+  return W;
+};
+
+/* ---- tout ce qui peut être dit dans une leçon (vidéos et étapes) : sert à fabriquer les voix enregistrées ---- */
+EL.parolesLecon = function(l){
+  var R = [], T = CFG.langueTTS, T2 = CFG.langueTTS2 || CFG.langueTTS, N = NAR();
+  function d(t, la){ if(t && String(t).trim()) R.push({ t: String(t), l: la }); }
+  EL.videosLecon(l).forEach(function(w){ w.diapos.forEach(function(x){ EL.sequenceDiapo(x).forEach(function(s){ d(s.t, s.l); }); }); });
+  (l.vocabulaire || []).forEach(function(v){ d(v.en, T); });
+  (l.grammaire && l.grammaire.points || []).forEach(function(p){ (p.exemples || []).forEach(function(e){ d(exemple(e).en, T); }); });
+  if(l.dialogue && l.dialogue.lignes){ var sp = {}, k = 0; l.dialogue.lignes.forEach(function(x){ if(!(x[0] in sp)) sp[x[0]] = k++; d(x[1], sp[x[0]] % 2 ? T2 : T); }); }
+  (EL.lignesRepetition(l) || []).forEach(function(x){ var prof = x[0] === 'P';
+    if(prof && x[3] && x[3].cible){ d(EL.trN(x[3].intro), N); d(x[3].cible, T2); } else d(prof ? EL.trN(x[1]) : x[1], prof ? N : T2); });
+  if(l.lecture && l.lecture.texte) d(l.lecture.texte, T);
+  questions(l).forEach(function(q){ if(q.son) d(q.son, T); });
+  (l.dictee || []).forEach(function(q){ d(q, T); });
+  (EL.phrasesOrdre(l) || []).forEach(function(q){ d(q, T); });
+  (l.oral || []).forEach(function(q){ d(q, T); });
+  return R;
+};
+EL.parolesCommun = function(){
+  var R = [], T = CFG.langueTTS, ph = EL.C.phonetique;
+  function d(t, la){ if(t && String(t).trim()) R.push({ t: String(t), l: la }); }
+  if(ph){ (ph.groupes || []).forEach(function(g){ (g.sons || []).forEach(function(s){ (s.ex || []).forEach(function(w){ d(w, T); }); }); }); (ph.paires || []).forEach(function(p){ d(p[0], T); d(p[1], T); }); }
+  (EL.C.niveaux || []).forEach(function(n){ ((n.test || {}).questions || []).forEach(function(q){ if(q.son) d(q.son, T); }); });
+  return R;
+};
+/* découpage final (identique à la lecture) : [[langue, phrase], …] sans doublon */
+EL.phrasesVoix = function(L){
+  var vu = {}, out = [];
+  L.forEach(function(x){ EL.decouper(x.t, x.l).forEach(function(p){ var k = String(p.lang).toLowerCase() + '|' + p.t; if(!vu[k]){ vu[k] = 1; out.push([String(p.lang), p.t]); } }); });
+  return out;
+};
+
+/* ---------------- vidéos vues (sur l'appareil) ---------------- */
+var CLE_VU = 'el_vus_' + CFG.prog;
+function vus(){ try{ return JSON.parse(localStorage.getItem(CLE_VU) || '{}'); }catch(e){ return {}; } }
+function marquerVu(lid, k){ var o = vus(); o[lid] = o[lid] || {}; o[lid][k] = Date.now(); try{ localStorage.setItem(CLE_VU, JSON.stringify(o)); }catch(e){} }
+
+function estYoutube(url){ return /youtube\.com|youtu\.be/.test(String(url || '')); }
+function etatHorsLigne(id){
+  var z = $('v5_hl'); if(!z || !EL.clips) return;
+  EL.clips.surAppareil(id).then(function(ok){
+    z = $('v5_hl'); if(!z) return;
+    var voix = EL.clips.a && EL.voixChargee() > 0;
+    z.innerHTML = ok ? '<span class="pill ok">✅ Gardée sur l\'appareil : disponible sans Internet</span>'
+      : voix ? '<span class="pill am">🔊 Voix enregistrée</span>'
+      : '<span class="pill gr">🔊 Voix de l\'appareil</span>';
+  });
+}
+
+EL.etVideo5 = function(z, l, t, vids){
+  var W = EL.videosLecon(l), yt = l.videos || [], vu = vus()[l.id] || {}, cur = 0;
+  for(var i = 0; i < W.length; i++){ if(!vu[W[i].id]){ cur = i; break; } }
+  var h = '<div class="card v5"><div class="row" style="justify-content:space-between;align-items:center"><div class="h2" style="margin:0">🎬 Les 5 vidéos de la leçon</div><div id="v5_hl"></div></div>'
+    + '<div class="mut" style="margin:4px 0 8px">Les 5 vidéos se suivent : regardez-les dans l\'ordre, puis faites les exercices. Elles fonctionnent aussi sans Internet une fois gardées sur l\'appareil.</div>'
+    + '<div class="v5l">' + W.map(function(w, i){ return '<button class="v5b" id="v5b_' + i + '" onclick="EL.v5Choisir(' + i + ', true)"><span class="v5n">' + (i + 1) + '</span><span class="v5t"><b>' + w.ic + ' ' + esc(w.titre) + '</b><small>' + esc(w.desc) + '</small></span><span class="v5v" id="v5v_' + i + '">' + (vu[w.id] ? '✔' : '') + '</span></button>'; }).join('') + '</div>'
+    + '<div id="el_stage"><div class="stage" style="display:flex;align-items:center;justify-content:center"><div class="mut" style="color:#cbd5e1">⏳ Préparation de la voix…</div></div></div></div>';
+  /* vidéos du professeur (fichiers gardés sur l'appareil, ou liens YouTube) puis vidéos YouTube du cours */
+  if(vids.length) h += '<div class="h2" style="margin-top:16px">📺 Vidéos de votre ' + esc((CFG.motProf || 'professeur').toLowerCase()) + '</div><div class="grid g2">' + vids.map(function(v){ return EL.carteVideo(v.url, v.titre || 'Vidéo', '', ''); }).join('') + '</div>';
+  if(yt.length) h += '<div class="h2" style="margin-top:16px">🌐 Pour aller plus loin — vidéos en ligne</div><div class="mut" style="margin-bottom:8px">Ces vidéos YouTube demandent une connexion Internet.</div><div class="grid ' + (yt.length > 1 ? 'g2' : '') + '">'
+    + yt.map(function(v){ return EL.carteVideo('https://www.youtube.com/watch?v=' + v.y, v.t, v.c, v.d); }).join('') + '</div>';
+  z.innerHTML = h;
+  function choisir(i, auto){
+    if(!$('el_stage')) return;
+    cur = i;
+    W.forEach(function(w, k){ var b = $('v5b_' + k); if(b) b.classList.toggle('on', k === i); });
+    EL.lecteur($('el_stage'), W[i].diapos, { kick: 'Vidéo ' + (i + 1) + ' / 5 · ' + W[i].titre, auto: auto, fin: function(){
+      marquerVu(l.id, W[i].id); var m = $('v5v_' + i); if(m) m.textContent = '✔';
+      if(i < W.length - 1){ u.toast('▶ Vidéo suivante : ' + W[i + 1].titre); setTimeout(function(){ if(cur === i && $('el_stage')) choisir(i + 1, true); }, 2600); }
+      else u.toast('🏆 Les 5 vidéos sont terminées : passez aux exercices !', 4500);
+    } });
+  }
+  EL.v5Choisir = choisir;
+  var pret = false, go = function(){ if(pret) return; pret = true; choisir(cur, false); etatHorsLigne(l.id); };
+  if(EL.clips) EL.clips.charger(l.id).then(go, go); else go();
+  setTimeout(go, 5000);
+};
+
+/* ---------------- chargement des voix enregistrées ---------------- */
+if(EL.clips){
+  var vl = EL.vueLecon; EL.vueLecon = function(lid){ EL.clips.charger(lid); EL.clips.charger('commun'); return vl.apply(this, arguments); };
+  var vt = EL.vueTest; if(vt) EL.vueTest = function(){ EL.clips.charger('commun'); return vt.apply(this, arguments); };
+  var vp = EL.vuePhonetique; if(vp) EL.vuePhonetique = function(){ EL.clips.charger('commun'); return vp.apply(this, arguments); };
+}
+
+/* ---------------- tableau de bord : garder les cours sur l'appareil ---------------- */
+function idsNiveau(i){ var n = EL.p.niv(i); return n ? (n.lecons || []).map(function(l){ return l.id; }) : []; }
+function idsTout(){ var a = []; (EL.C.niveaux || []).forEach(function(n){ (n.lecons || []).forEach(function(l){ a.push(l.id); }); }); return a; }
+function compter(ids){ if(!EL.clips) return Promise.resolve(0); return Promise.all(ids.map(function(id){ return EL.clips.surAppareil(id); })).then(function(r){ return r.filter(Boolean).length; }); }
+/* vidéos du centre (fichiers MP4…) : gardées aussi sur l'appareil */
+function garderVideosCentre(ids){
+  if(!window.caches) return Promise.resolve();
+  var U = []; ids.forEach(function(id){ EL.videosDe(id).forEach(function(v){ if(v.url && !estYoutube(v.url)) U.push(v.url); }); });
+  if(!U.length) return Promise.resolve();
+  return caches.open('elmedias-v1').then(function(c){ return Promise.all(U.map(function(x){ return c.match(x).then(function(r){ if(r) return; return fetch(x, { mode: 'no-cors' }).then(function(rep){ return c.put(x, rep); }).catch(function(){}); }); })); }).catch(function(){});
+}
+function carteHorsLigne(){
+  var zz = document.querySelector('.wrap'); if(!zz || !EL.clips || !window.caches || $('el_dl')) return;
+  var i = (EL.prog || {}).niveau || 0, A = idsNiveau(i), T = idsTout();
+  var c = document.createElement('div'); c.className = 'card dlcard'; c.id = 'el_dl';
+  c.innerHTML = '<div style="font-size:34px">📥</div><div style="flex:1;min-width:220px"><div class="tt" style="font-weight:900">Cours sans Internet</div><div class="mut" id="el_dl_txt">Vérification…</div><div class="bar" style="margin-top:8px;display:none" id="el_dl_bar"><i id="el_dl_pb" style="width:0%"></i></div></div>'
+    + '<div class="row"><button class="btn sm" id="el_dl_n">⬇️ Garder mon niveau</button><button class="btn sm sec" id="el_dl_t">⬇️ Tout le programme</button></div>';
+  var ref = zz.querySelector('.hero'); if(ref && ref.nextSibling) zz.insertBefore(c, ref.nextSibling); else zz.appendChild(c);
+  function maj(){ Promise.all([compter(A), compter(T)]).then(function(r){ var x = $('el_dl_txt'); if(x) x.innerHTML = 'Niveau en cours : <b>' + r[0] + ' / ' + A.length + '</b> leçons gardées sur l\'appareil · programme : <b>' + r[1] + ' / ' + T.length + '</b>. Les leçons gardées (5 vidéos avec la voix, exercices) s\'ouvrent même sans réseau.'; }); }
+  function lancer(ids){
+    if(navigator.onLine === false){ u.toast('Pas de connexion Internet : réessayez quand le réseau revient.'); return; }
+    $('el_dl_n').disabled = $('el_dl_t').disabled = true; $('el_dl_bar').style.display = 'block';
+    EL.clips.telecharger(['commun'], null).catch(function(){}).then(function(){ return EL.clips.telecharger(ids, null, function(f, n){ var p = $('el_dl_pb'); if(p) p.style.width = Math.round(100 * f / n) + '%'; var x = $('el_dl_txt'); if(x) x.textContent = 'Téléchargement : ' + f + ' / ' + n + ' leçons…'; })
+      ; })
+      .then(function(r){ return garderVideosCentre(ids).then(function(){ return r; }); })
+      .then(function(r){ u.toast(r.ok ? '✅ ' + r.ok + ' leçon(s) gardée(s) sur l\'appareil : disponibles sans Internet.' : 'Les voix des leçons ne sont pas encore disponibles sur le serveur du centre.', 5000); }, function(){ u.toast('Téléchargement interrompu : réessayez avec Internet.'); })
+      .then(function(){ var b1 = $('el_dl_n'), b2 = $('el_dl_t'); if(b1) b1.disabled = false; if(b2) b2.disabled = false; var b = $('el_dl_bar'); if(b) b.style.display = 'none'; maj(); });
+  }
+  $('el_dl_n').onclick = function(){ lancer(A); };
+  $('el_dl_t').onclick = function(){ lancer(T); };
+  if(!A.length) $('el_dl_n').style.display = 'none';
+  maj();
+}
+var va = EL.vueAccueil;
+EL.vueAccueil = function(){ var r = va.apply(this, arguments); try{ carteHorsLigne(); }catch(e){} return r; };
+})();
+
 /* AGP-71 — INTERFACE DES SITES DES ÉLÈVES EN ANGLAIS ET EN ARABE
    [français, anglais, arabe] — utilisé quand le centre choisit une autre langue
    d'explication que le français (voir el_i18n.js). */
@@ -5578,7 +6040,82 @@ window.EL_UI = [
 ["Le instructor", "The instructor", "المدرب"],
 ["Le الأستاذ", "The teacher", "الأستاذ"],
 ["Le المكوِّن", "The trainer", "المكوِّن"],
-["Le المدرب", "The instructor", "المدرب"]
+["Le المدرب", "The instructor", "المدرب"],
+/* AGP-72 : 5 vidéos par leçon, voix enregistrées, cours sans Internet */
+['La leçon expliquée', 'The lesson explained', 'شرح الدرس'],
+['Vocabulaire en images', 'Vocabulary in pictures', 'المفردات بالصور'],
+['Les mots du métier', 'Key words of the trade', 'مصطلحات المهنة'],
+['Les panneaux de la leçon', 'The signs of the lesson', 'إشارات الدرس'],
+['Les points clés', 'The key points', 'النقاط الأساسية'],
+['Les objectifs', 'The objectives', 'الأهداف'],
+['Points clés à retenir', 'Key points to remember', 'نقاط أساسية للحفظ'],
+['Les règles de la leçon', 'The rules of the lesson', 'قواعد الدرس'],
+['Mise en situation', 'Real-life situation', 'موقف تطبيقي'],
+['Révision et mini-quiz', 'Review and mini-quiz', 'مراجعة واختبار قصير'],
+['Mini-quiz', 'Mini-quiz', 'اختبار قصير'],
+['Réponse', 'Answer', 'الجواب'],
+['Fin des vidéos', 'End of the videos', 'نهاية الفيديوهات'],
+['Répétez après la voix', 'Repeat after the voice', 'كرِّر بعد الصوت'],
+['Phrases clés', 'Key sentences', 'جمل أساسية'],
+['Notions clés', 'Key notions', 'مفاهيم أساسية'],
+['Attention !', 'Be careful!', 'انتبه!'],
+['Dans cette leçon, vous allez apprendre à :', 'In this lesson, you will learn to:', 'في هذا الدرس ستتعلّم أن:'],
+['Écoutez chaque mot et son sens, puis répétez à voix haute pendant la pause.', 'Listen to each word and its meaning, then repeat it aloud during the pause.', 'استمع إلى كل كلمة ومعناها، ثم كرِّرها بصوت عالٍ أثناء التوقف.'],
+['Voici les mots importants de cette leçon et leur sens.', 'Here are the important words of this lesson and their meaning.', 'هذه هي الكلمات المهمة في هذا الدرس ومعانيها.'],
+["Regardez bien la forme et la couleur de chaque panneau, puis retenez ce qu'il vous impose.", 'Look carefully at the shape and colour of each sign, then remember what it requires of you.', 'انظر جيدًا إلى شكل كل إشارة ولونها، ثم احفظ ما تفرضه عليك.'],
+["Voici l'essentiel de la leçon, point par point.", 'Here is the essential content of the lesson, point by point.', 'إليك أهم ما في الدرس، نقطة بنقطة.'],
+['Retenez bien ces points : ils sont demandés dans les exercices et au test.', 'Remember these points well: they are asked in the exercises and in the test.', 'احفظ هذه النقاط جيدًا: فهي مطلوبة في التمارين وفي الاختبار.'],
+['Écoutez bien cette situation : des questions vous seront posées ensuite.', 'Listen carefully to this situation: you will be asked questions afterwards.', 'استمع جيدًا إلى هذا الموقف: ستُطرح عليك أسئلة بعد ذلك.'],
+["Écoutez l'explication, puis répétez la phrase à retenir.", 'Listen to the explanation, then repeat the sentence to remember.', 'استمع إلى الشرح، ثم كرِّر الجملة التي يجب حفظها.'],
+["Révisons ensemble l'essentiel de la leçon.", "Let's review the essentials of the lesson together.", 'لنراجع معًا أهم ما في الدرس.'],
+['Vous savez maintenant :', 'You now know how to:', 'أنت الآن تعرف:'],
+['La bonne réponse', 'The correct answer', 'الجواب الصحيح'],
+['Vous avez terminé les 5 vidéos de la leçon.', 'You have finished the 5 videos of the lesson.', 'لقد أنهيت فيديوهات الدرس الخمسة.'],
+['Passez maintenant aux exercices notés pour valider la leçon.', 'Now go to the graded exercises to validate the lesson.', 'انتقل الآن إلى التمارين المنقَّطة لتصديق الدرس.'],
+['Les explications pas à pas', 'Step-by-step explanations', 'الشرح خطوة بخطوة'],
+['Écouter et répéter chaque mot', 'Listen to and repeat each word', 'الاستماع إلى كل كلمة وتكرارها'],
+['Chaque mot et son sens', 'Each word and its meaning', 'كل كلمة ومعناها'],
+["Chaque panneau et ce qu'il impose", 'Each sign and what it requires', 'كل إشارة وما تفرضه'],
+["L'essentiel à connaître", 'What you must know', 'ما يجب معرفته'],
+["Ce qu'il faut savoir faire", 'What you must be able to do', 'ما يجب أن تُتقنه'],
+['Règles et exemples à répéter', 'Rules and examples to repeat', 'قواعد وأمثلة للتكرار'],
+['Règles et explications', 'Rules and explanations', 'قواعد وشروح'],
+['Le dialogue : écouter puis répéter', 'The dialogue: listen, then repeat', 'الحوار: استمع ثم كرِّر'],
+['Le dialogue de la leçon', 'The dialogue of the lesson', 'حوار الدرس'],
+['Une situation réelle, racontée', 'A real situation, told aloud', 'موقف حقيقي مَرويّ'],
+['Le formateur explique, à vous de répéter', 'The trainer explains, you repeat', 'المدرّب يشرح، وأنت تكرّر'],
+['Appliquer la leçon', 'Applying the lesson', 'تطبيق الدرس'],
+['Retenir et se tester', 'Remember and test yourself', 'الحفظ واختبار النفس'],
+['🎬 Les 5 vidéos de la leçon', '🎬 The 5 videos of the lesson', '🎬 فيديوهات الدرس الخمسة'],
+["Les 5 vidéos se suivent : regardez-les dans l'ordre, puis faites les exercices. Elles fonctionnent aussi sans Internet une fois gardées sur l'appareil.", 'The 5 videos follow each other: watch them in order, then do the exercises. They also work without Internet once kept on the device.', 'الفيديوهات الخمسة متتابعة: شاهدها بالترتيب ثم أنجز التمارين. وهي تعمل أيضًا دون إنترنت بعد حفظها على الجهاز.'],
+['⏳ Préparation de la voix…', '⏳ Preparing the voice…', '⏳ تجهيز الصوت…'],
+['Vidéos de votre', 'Videos from your', 'فيديوهات'],
+['🌐 Pour aller plus loin — vidéos en ligne', '🌐 To go further — online videos', '🌐 للتعمّق أكثر — فيديوهات على الإنترنت'],
+['Ces vidéos YouTube demandent une connexion Internet.', 'These YouTube videos need an Internet connection.', 'تحتاج فيديوهات يوتيوب هذه إلى اتصال بالإنترنت.'],
+['▶ Vidéo suivante :', '▶ Next video:', '▶ الفيديو التالي:'],
+['🏆 Les 5 vidéos sont terminées : passez aux exercices !', '🏆 The 5 videos are finished: go to the exercises!', '🏆 انتهت الفيديوهات الخمسة: انتقل إلى التمارين!'],
+["✅ Gardée sur l'appareil : disponible sans Internet", '✅ Kept on the device: available without Internet', '✅ محفوظ على الجهاز: متاح دون إنترنت'],
+['🔊 Voix enregistrée', '🔊 Recorded voice', '🔊 صوت مسجَّل'],
+["🔊 Voix de l'appareil", '🔊 Device voice', '🔊 صوت الجهاز'],
+['Cours sans Internet', 'Courses without Internet', 'الدروس دون إنترنت'],
+['Vérification…', 'Checking…', 'جارٍ التحقق…'],
+['⬇️ Garder mon niveau', '⬇️ Keep my level', '⬇️ احفظ مستواي'],
+['⬇️ Tout le programme', '⬇️ The whole programme', '⬇️ البرنامج كاملًا'],
+['Niveau en cours :', 'Current level:', 'المستوى الحالي:'],
+["leçons gardées sur l'appareil · programme :", 'lessons kept on the device · programme:', 'دروس محفوظة على الجهاز · البرنامج:'],
+["Les leçons gardées (5 vidéos avec la voix, exercices) s'ouvrent même sans réseau.", 'Kept lessons (5 videos with voice, exercises) open even without a network.', 'الدروس المحفوظة (5 فيديوهات بالصوت وتمارين) تُفتح حتى دون شبكة.'],
+['Téléchargement :', 'Downloading:', 'جارٍ التنزيل:'],
+['leçons…', 'lessons…', 'دروس…'],
+["leçon(s) gardée(s) sur l'appareil : disponibles sans Internet.", 'lesson(s) kept on the device: available without Internet.', 'درس (دروس) محفوظة على الجهاز: متاحة دون إنترنت.'],
+['Les voix des leçons ne sont pas encore disponibles sur le serveur du centre.', "The lesson voices are not yet available on the centre's server.", 'أصوات الدروس غير متاحة بعد على خادم المركز.'],
+['Téléchargement interrompu : réessayez avec Internet.', 'Download interrupted: try again with Internet.', 'توقف التنزيل: أعد المحاولة مع الإنترنت.'],
+['Pas de connexion Internet : réessayez quand le réseau revient.', 'No Internet connection: try again when the network is back.', 'لا يوجد اتصال بالإنترنت: أعد المحاولة عند عودة الشبكة.'],
+['📴 Hors connexion — vous pouvez continuer vos cours.', '📴 Offline — you can continue your lessons.', '📴 دون اتصال — يمكنك مواصلة دروسك.'],
+["résultat(s) seront envoyés au centre dès le retour d'Internet.", 'result(s) will be sent to the centre as soon as the Internet is back.', 'نتيجة (نتائج) ستُرسل إلى المركز فور عودة الإنترنت.'],
+['🔄 Envoi de', '🔄 Sending', '🔄 إرسال'],
+["résultat(s) gardé(s) sur l'appareil…", 'result(s) kept on the device…', 'نتيجة (نتائج) محفوظة على الجهاز…'],
+["Pas de connexion Internet. La première connexion sur ce téléphone a besoin d'Internet une seule fois ; ensuite votre espace s'ouvrira même sans réseau.", 'No Internet connection. The first login on this phone needs the Internet only once; after that your space will open even without a network.', 'لا يوجد اتصال بالإنترنت. أول دخول على هذا الهاتف يحتاج إلى الإنترنت مرة واحدة فقط؛ بعد ذلك ستُفتح مساحتك حتى دون شبكة.'],
+["Pas de connexion Internet. Ouvrez votre espace une première fois avec Internet sur cet appareil : ensuite, il s'ouvrira même sans réseau. Vérifiez votre connexion puis rechargez la page.", 'No Internet connection. Open your space once with the Internet on this device: after that, it will open even without a network. Check your connection, then reload the page.', 'لا يوجد اتصال بالإنترنت. افتح مساحتك مرة أولى مع الإنترنت على هذا الجهاز، وبعدها ستُفتح حتى دون شبكة. تحقّق من اتصالك ثم أعد تحميل الصفحة.'],
 ];
 
 /* =====================================================================

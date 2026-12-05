@@ -23217,22 +23217,25 @@ G.rendreDashStock=rendreDashStock;
    « Onglets visibles par le personnel »). Le reglage ne peut que RESTREINDRE : les
    onglets reserves au Fondateur le restent.
    ================================================================ */
-var ONGLETS=[
-  ['formations','🎓 Inscription'],['inscrits','📋 Liste Inscrits'],['emploiTemps','🗓️ Emplois du Temps'],['services','⚡ Services rapides'],
-  ['depenses','💸 Dépenses'],['stock','📦 Stock'],['axProduits','📦 Produits consommables'],['axAchats','🛒 Achat de commandes'],['axInventaire','🧮 Inventaire'],
-  ['axDettes','💳 Dettes'],['axVersements','💵 Versements'],['axDocs','🧾 Bons & factures'],
-  ['historique','📜 Historique'],['attente','⏳ Formations en attente'],['rapport','📈 Rapports'],['dashboardMensuel','📅 Tableau Mensuel'],
-  ['rapportJournalier','📋 Rapport Journalier'],['salaires','💰 Salaires'],
-  ['axBadgesP','🪪 Badges Personnel'],['axBadgesE','🎫 Badges Élèves'],['axAttestations','📜 Attestations'],['axSatisfecit','🏅 Satisfecit'],
-  ['axContrats','🤝 Formations sur contrat'],['axDecodage','🔓 Décodage'],['axEvaluations','📝 Évaluations'],
-  ['axMensuel','📊 Entrées & sorties mensuelles'],['axAutoEcole','🚗 Auto-école'],['axAnglais','🇬🇧 Anglais'],['axArabe','🕌 Arabe'],['axIA','🤖 Intelligence artificielle'],['axMaint','🛠️ Maintenance informatique'],['axDemos','🎬 Démo de cours']
+/* AGP-72 : TOUS les onglets, rangés par groupes (les mêmes groupes que le menu).
+   3e valeur = 1 : onglet réglé autrement (réservé au Fondateur, ou toujours visible pour soi). */
+var GROUPES=[
+ ['form','🎓 Formations & élèves',[['formations','🎓 Inscription'],['inscrits','📋 Liste Inscrits'],['emploiTemps','🗓️ Emplois du Temps'],['attente','⏳ Formations en attente'],['axContrats','🤝 Formations sur contrat'],['axEvaluations','📝 Évaluations'],['axBadgesE','🎫 Badges Élèves'],['axAttestations','📜 Attestations'],['axSatisfecit','🏅 Satisfecit']]],
+ ['cours','📚 Cours en ligne & démos',[['axAutoEcole','🚗 Auto-école'],['axAnglais','🇬🇧 Anglais'],['axArabe','🕌 Arabe'],['axIA','🤖 Intelligence artificielle'],['axMaint','🛠️ Maintenance informatique'],['axDemos','🎬 Démo de cours']]],
+ ['caisse','💰 Caisse & services',[['services','⚡ Services rapides'],['depenses','💸 Dépenses'],['axDocs','🧾 Bons & factures'],['axDettes','💳 Dettes'],['axVersements','💵 Versements'],['axDecodage','🔓 Service de décodage']]],
+ ['stock','📦 Stock & achats',[['stock','📦 Stock'],['axProduits','📦 Produits consommables'],['axAchats','🛒 Achat de commandes'],['axInventaire','🧮 Inventaire']]],
+ ['rapports','📈 Rapports & tableaux',[['historique','📜 Historique'],['rapport','📈 Rapports'],['axMensuel','📊 Entrées & sorties mensuelles'],['dashboardMensuel','📅 Tableau Mensuel'],['rapportJournalier','📋 Rapport Journalier'],['actionsAnnee','📅 Actions par Année',1],['comparaisonGraphe','📊 Comparaison Années',1]]],
+ ['perso','👥 Personnel',[['gerants','👥 Gérants'],['salaires','💰 Salaires'],['axEmbauche','📑 Contrats d\'embauche',1],['axBadgesP','🪪 Badges Personnel']]],
+ ['param','⚙️ Paramètres',[['axSignatures','✍️ Signatures & Cachets',1],['parametres','⚙️ Paramètres',1]]]
 ];
+G.GROUPES_ONGLETS=GROUPES;
+var ONGLETS=[]; GROUPES.forEach(function(g){ g[2].forEach(function(o){ if(!o[2]) ONGLETS.push([o[0], o[1], g[0]]); }); });
 /* « Contrats d'embauche » n'est pas dans cette liste : chaque gerant y lit toujours SON contrat */
 var IDS={}; ONGLETS.forEach(function(o){ IDS[o[0]]=o[1]; });
 function accordeA(a, id){ return a[id]!==false; }
 G.ONGLETS=ONGLETS;
 function accordes(uk){ var a={}; try{ a=(AX.cfg('acces').onglets||{})[uk]||{}; }catch(e){} return a; }
-function autorise(id){ if(_.role()!=='GERANT' || !IDS[id] || !G.actif()) return true; if(G.estCofondateur && G.estCofondateur()) return true;
+function autorise(id){ if(_.role()!=='GERANT' || !IDS[id]) return true; if(G.estCofondateur && G.estCofondateur()) return true;
   try{ return AX.ongletAutorise(id); }catch(e){ return true; } }
 G.ongletAccorde=autorise;
 /* avant d'ouvrir un onglet : un gerant est conduit vers son premier onglet accorde */
@@ -23261,7 +23264,7 @@ G.verifierOngletActif=function(){
 function rendreCarteOnglets(){
   var sec=el('gerants'); if(!sec) return;
   var z=el('gxOngletsGerants');
-  if(!_.estFondateur() || !G.actif()){ if(z) z.innerHTML=''; return; }
+  if(!_.estFondateur()){ if(z) z.innerHTML=''; return; }
   if(!z){ z=document.createElement('div'); z.id='gxOngletsGerants'; z.style.margin='0 0 16px'; var h2=sec.querySelector('h2'); sec.insertBefore(z, h2?h2.nextSibling:sec.firstChild); }
   if(!AX.EXT.pret){ z.innerHTML=''; return; }
   var ger=_.lesUsers().filter(function(u){ return u && u.role==='GERANT'; });
@@ -23276,33 +23279,89 @@ function rendreCarteOnglets(){
   AX.rendreZone(z, h+'</div>');
 }
 G.rendreCarteOnglets=rendreCarteOnglets;
+/* cases à cocher des onglets, rangées par groupe (fenêtre de choix et formulaire de création) */
+function casesOnglets(a, pref){
+  return '<div class="ax-row" style="margin-bottom:8px;gap:6px"><button class="ax-btn sm w" type="button" data-gxo="tout">✅ Tout cocher</button><button class="ax-btn sm w" type="button" data-gxo="rien">⬜ Tout décocher</button></div>'
+    +GROUPES.map(function(g){ var L=g[2].filter(function(o){ return !o[2]; }); if(!L.length) return '';
+      return '<div class="gxo-g" style="border:1px solid #e2e8f0;border-radius:12px;padding:8px;margin:6px 0;background:#fff"><label class="ax-chk" style="font-weight:900;margin-bottom:4px"><input type="checkbox" data-gxog="'+g[0]+'"><span>'+esc(g[1])+'</span></label>'
+        +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 8px;padding-left:6px">'
+        +L.map(function(o){ return '<label class="ax-chk" style="background:#f8fafc;border:1px solid #e2e8f0;padding:6px 9px;border-radius:9px"><input type="checkbox" class="'+pref+'" data-id="'+o[0]+'" data-g="'+g[0]+'"'+(accordeA(a, o[0])?' checked':'')+'><span>'+esc(o[1])+'</span></label>'; }).join('')+'</div></div>'; }).join('');
+}
+/* branche « tout cocher », cases de groupe (cochées si tout le groupe l'est) */
+function brancherCases(racine, pref){
+  function q(x){ return Array.prototype.slice.call(racine.querySelectorAll(x)); }
+  function majGroupes(){ q('[data-gxog]').forEach(function(gc){ var c=q('.'+pref+'[data-g="'+gc.getAttribute('data-gxog')+'"]'); var n=c.filter(function(x){ return x.checked; }).length; gc.checked=n===c.length; gc.indeterminate=n>0&&n<c.length; }); }
+  q('[data-gxo]').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-gxo')==='tout'; q('.'+pref).forEach(function(c){ c.checked=v; }); majGroupes(); }; });
+  q('[data-gxog]').forEach(function(gc){ gc.onchange=function(){ q('.'+pref+'[data-g="'+gc.getAttribute('data-gxog')+'"]').forEach(function(c){ c.checked=gc.checked; }); majGroupes(); }; });
+  q('.'+pref).forEach(function(c){ c.addEventListener('change', majGroupes); });
+  majGroupes();
+}
+function lireCases(racine, pref){ var o={}; Array.prototype.forEach.call(racine.querySelectorAll('.'+pref), function(c){ o[c.getAttribute('data-id')]=!!c.checked; }); return o; }
+function enregistrerOnglets(uk, o){ var m=Object.assign({}, AX.cfg('acces').onglets||{}); m[uk]=Object.assign({}, m[uk]||{}, o); return AX.majCfg('acces', { onglets:m }).then(function(){ try{ AX.majNav(); }catch(e){} try{ G.majOngletsCss(); }catch(e){} }); }
 G.choisirOnglets=function(uk){
   if(!_.estFondateur()){ alert('Réservé au Fondateur'); return; }
   if(!AX.peutOuvrir()) return;
   var u=_.userParCle(uk); if(!u) return;
   var a=accordes(uk);
-  var M=AX.modale({ titre:'🗂️ Onglets de '+esc(u.nom), corps:
-    '<div class="ax-row" style="margin-bottom:8px"><button class="ax-btn sm w" type="button" id="gxo_t">Tout cocher</button><button class="ax-btn sm w" type="button" id="gxo_r">Tout décocher</button></div>'
-    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px">'
-    +ONGLETS.map(function(o){ return '<label class="ax-chk" style="background:#f8fafc;border:1px solid #e2e8f0;padding:7px 10px;border-radius:10px"><input type="checkbox" class="gxo_c" data-id="'+o[0]+'"'+(accordeA(a, o[0])?' checked':'')+'><span>'+esc(o[1])+'</span></label>'; }).join('')
-    +'</div>',
+  var M=AX.modale({ titre:'🗂️ Onglets que '+esc(u.nom)+' peut voir', corps:
+    '<div class="ax-note" style="margin-bottom:8px">Cochez les onglets permis. Un onglet décoché disparaît du menu de ce gérant (et de son téléphone). Les onglets réservés au Fondateur le restent.</div>'
+    +'<div id="gxo_z">'+casesOnglets(a, 'gxo_c')+'</div>',
     boutons:[{txt:'Annuler',cls:'w'},{txt:'💾 Enregistrer',cls:'g',action:function(api){
-      var m=Object.assign({}, AX.cfg('acces').onglets||{}), o=Object.assign({}, m[uk]||{});
-      M.qa('.gxo_c').forEach(function(c){ o[c.getAttribute('data-id')]=!!c.checked; });
-      m[uk]=o; api.fermer();
-      AX.majCfg('acces', { onglets:m }).then(function(){ _.toast('Onglets de '+u.nom+' enregistrés ✓'); try{ AX.majNav(); }catch(e){} }, function(){});
+      var o=lireCases(M.q('#gxo_z'), 'gxo_c'); api.fermer();
+      enregistrerOnglets(uk, o).then(function(){ _.toast('Onglets de '+u.nom+' enregistrés ✓'); try{ renderManagerList(); }catch(e){} }, function(){});
     }}] });
-  M.q('#gxo_t').onclick=function(){ M.qa('.gxo_c').forEach(function(c){ c.checked=true; }); };
-  M.q('#gxo_r').onclick=function(){ M.qa('.gxo_c').forEach(function(c){ c.checked=false; }); };
+  brancherCases(M.q('#gxo_z'), 'gxo_c');
 };
+/* formulaire « Créer un gérant » : choix des onglets dès la création */
+function blocCreation(){
+  var bc=el('blocCreerGerant'); if(!bc || !_.estFondateur()){ return; }
+  var z=el('gxoCreation');
+  if(!z){ z=document.createElement('details'); z.id='gxoCreation'; z.style.cssText='margin-top:10px;background:#f8faff;border:1px solid #c7d2fe;border-radius:12px;padding:8px 10px';
+    var btn=bc.querySelector('button[onclick="addManager()"]'), grille=btn?btn.parentNode:null;
+    if(grille && grille.parentNode===bc) bc.insertBefore(z, grille); else bc.appendChild(z); }
+  if(z.getAttribute('data-ok')) return;
+  z.setAttribute('data-ok','1');
+  z.innerHTML='<summary style="cursor:pointer;font-weight:900;color:#1e3a8a">🗂️ Onglets que ce gérant pourra voir <span class="ax-note" id="gxoCreaN"></span></summary><div style="margin-top:8px" id="gxoCreaZ">'+casesOnglets({}, 'gxoc_c')+'</div>';
+  brancherCases(el('gxoCreaZ'), 'gxoc_c');
+  function compte(){ var c=el('gxoCreaZ').querySelectorAll('.gxoc_c'), n=0; Array.prototype.forEach.call(c, function(x){ if(x.checked) n++; }); var t=el('gxoCreaN'); if(t) t.textContent='('+n+' / '+c.length+' cochés)'; }
+  el('gxoCreaZ').addEventListener('change', compte); el('gxoCreaZ').addEventListener('click', function(){ setTimeout(compte, 0); }); compte();
+}
+G.blocCreationOnglets=blocCreation;
+/* bouton « Onglets visibles » dans la fiche de chaque gérant */
+function boutonsFiches(){
+  if(!_.estFondateur() || !AX.EXT.pret) return;
+  _.lesUsers().forEach(function(u, i){
+    if(!u || u.role!=='GERANT') return;
+    var bg=el('btnGrp_'+i); if(!bg || bg.querySelector('.gxo-fiche')) return;
+    var k=_.cleUser(u), a=accordes(k), n=ONGLETS.filter(function(o){ return accordeA(a, o[0]); }).length;
+    var b=document.createElement('button'); b.type='button'; b.className='gxo-fiche px-3 py-2 rounded-xl text-xs font-bold bg-indigo-100 text-indigo-900 border border-indigo-300';
+    b.textContent='🗂️ Onglets visibles ('+n+'/'+ONGLETS.length+')'; b.onclick=function(){ G.choisirOnglets(k); };
+    bg.insertBefore(b, bg.firstChild);
+  });
+}
+/* création : après « Créer Gérant », les onglets cochés sont enregistrés pour le nouveau gérant */
+_.envelopper('addManager', function(o){ return function(){
+  var z=el('gxoCreaZ'), choix=z?lireCases(z, 'gxoc_c'):null, nom=String((el('managerName')||{}).value||'').trim(), n0=_.lesUsers().length;
+  var r=o.apply(this, arguments);
+  try{
+    if(choix && nom && _.lesUsers().length>n0){
+      var u=_.lesUsers().filter(function(x){ return x && x.role==='GERANT' && String(x.nom||'').toLowerCase()===nom.toLowerCase(); })[0];
+      var retires=Object.keys(choix).filter(function(id){ return !choix[id]; });
+      if(u && AX.EXT.pret) enregistrerOnglets(_.cleUser(u), choix).then(function(){ _.toast(retires.length ? 'Onglets du gérant enregistrés ✓ ('+retires.length+' retiré(s))' : 'Onglets du gérant : tous permis ✓'); }, function(){});
+      else if(u && retires.length) _.toast('Base des modules non prête : réglez ses onglets depuis sa fiche (🗂️ Onglets visibles).','warn');
+      Array.prototype.forEach.call(z.querySelectorAll('.gxoc_c'), function(c){ c.checked=true; }); brancherCases(z, 'gxoc_c');
+    }
+  }catch(e){}
+  return r;
+}; });
 
 /* ---------- branchements ---------- */
 _.envelopper('updateDashboard', function(o){ return function(){ var r=o.apply(this, arguments); try{ rendreDashStock(); }catch(e){} return r; }; });
-_.envelopper('renderManagerList', function(o){ return function(){ var r=o.apply(this, arguments); try{ rendreCarteOnglets(); }catch(e){} try{ if(G.apresListeGerants) G.apresListeGerants(); if(G.rendreEdt) G.rendreEdt(); }catch(e){} return r; }; });
+_.envelopper('renderManagerList', function(o){ return function(){ var r=o.apply(this, arguments); try{ rendreCarteOnglets(); }catch(e){} try{ blocCreation(); boutonsFiches(); }catch(e){} try{ if(G.apresListeGerants) G.apresListeGerants(); if(G.rendreEdt) G.rendreEdt(); }catch(e){} return r; }; });
 if(typeof AX.surChangement==='function') AX.surChangement(function(){
   try{ G.majOngletsCss(); G.verifierOngletActif(); }catch(e){}
   try{ if(AX.sectionActive('dashboard')) rendreDashStock(); }catch(e){}
-  try{ if(AX.sectionActive('gerants')) rendreCarteOnglets(); }catch(e){}
+  try{ if(AX.sectionActive('gerants')){ rendreCarteOnglets(); blocCreation(); boutonsFiches(); } }catch(e){}
 });
 setInterval(function(){ try{ G.majOngletsCss(); }catch(e){} }, 3000);
 })();
@@ -26144,6 +26203,7 @@ var MODULES=[
 ];
 G.DEMOS_MODULES=MODULES;
 var ETAT={ module:'tap', ch:0 };
+G.DEMOS_ETAT=ETAT;
 function idYt(u){ var m=String(u||'').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m?m[1]:''; }
 function propres(k){ return _.coll('demosCours').filter(function(x){ return x && x.module===k && idYt(x.url); }).sort(function(a,b){ return String(a.titre||'').localeCompare(String(b.titre||''),'fr'); }); }
 function suivi(k){ return ((AX.EXT.d||{}).demosSuivi||{})[k]||{}; }
@@ -26176,13 +26236,17 @@ function rendre(){
     +'<div><b>🎯 Objectif :</b> '+esc(C.o)+'</div><div class="ax-sec" style="margin:8px 0 4px">🪜 Étapes à montrer</div><ol style="margin:0 0 0 20px">'+C.e.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol>'
     +'<div style="margin-top:8px;background:#fefce8;border:1px solid #fde68a;border-radius:10px;padding:8px"><b>✍️ Exercice en classe :</b> '+esc(C.x)+'</div>'
     +'<label class="ax-chk" style="margin-top:10px"><input type="checkbox"'+(S['c'+ETAT.ch]?' checked':'')+(_.peutModif()?'':' disabled')+' onchange="AX.G.demoVu(\''+M.k+'\','+ETAT.ch+',this.checked)"><span>✅ Chapitre vu avec la classe'+(S['c'+ETAT.ch]&&S['c'+ETAT.ch].le?' (le '+esc(_.frDe(_.isoDe(new Date(S['c'+ETAT.ch].le))))+')':'')+'</span></label></div>'
-    +'<div class="ax-grid3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin-top:10px">'+C.v.map(function(v){ return carte(v); }).join('')+'</div>'
+    +'<div id="gxDemoVideos" style="margin-top:12px"></div>'
+    +'<div class="ax-sec" style="margin-top:14px">🌐 Pour aller plus loin — vidéos YouTube <span class="ax-note">(connexion Internet nécessaire)</span></div>'
+    +'<div class="ax-grid3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin-top:6px">'+C.v.map(function(v){ return carte(v); }).join('')+'</div>'
     +'<div class="ax-row" style="justify-content:space-between;margin-top:10px">'+(ETAT.ch>0?'<button class="ax-btn w" onclick="AX.G.demoChapitre('+(ETAT.ch-1)+')">← '+esc(M.ch[ETAT.ch-1].t)+'</button>':'<span></span>')
     +(ETAT.ch<n-1?'<button class="ax-btn b" onclick="AX.G.demoChapitre('+(ETAT.ch+1)+')">'+esc(M.ch[ETAT.ch+1].t)+' →</button>':'<span class="ax-pill ok">🏁 Fin du programme</span>')+'</div></div></div>'
     +(P.length?'<div class="ax-sec" style="margin-top:14px">🏫 Vidéos ajoutées par le centre</div><div class="ax-grid3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">'+P.map(function(v){ return carte(v, true); }).join('')+'</div>':'')
     +(_.peutModif()?'<div class="ax-row" style="margin-top:12px"><button class="ax-btn g" onclick="AX.G.demoAjouter(\''+M.k+'\')">➕ Ajouter une vidéo du centre (lien YouTube)</button></div>':'')
     +'<style>@media(max-width:760px){.gx-demo-grille{grid-template-columns:1fr!important}}</style>';
   AX.rendreZone(z, h);
+  /* AGP-72 : les 5 vidéos commentées du chapitre (voix enregistrée, sans Internet) */
+  try{ if(G.apresDemo) G.apresDemo(M.k, ETAT.ch); }catch(e){}
 }
 G.rendreDemos=rendre;
 G.demoModule=function(k){ ETAT.module=k; ETAT.ch=0; var S=suivi(k), M=mod(k); for(var i=0;i<M.ch.length;i++){ if(!S['c'+i]){ ETAT.ch=i; break; } } rendre(); };
@@ -26228,7 +26292,7 @@ G.demoRetirer=function(id){ if(!_.peutSupp()) return; if(!confirm('Retirer cette
    servait sa copie et abandonnait le téléchargement de la nouvelle). Le service worker termine
    maintenant le téléchargement et prévient la page : un bandeau propose de recharger.
    Le numéro de version est affiché dans Paramètres. Aucune donnée n'est concernée. */
-var AGP_VERSION_PAGE = 'AGP-71 (03/12/2026)';
+var AGP_VERSION_PAGE = 'AGP-72 (05/12/2026)';
 window.AGP_VERSION_PAGE = AGP_VERSION_PAGE;
 var AX=window.AX; var G=AX&&AX.G;
 function bandeau(txt, action){
@@ -26336,6 +26400,480 @@ G.parcoursImprimer=function(p){
     +PC.mois.map(function(m){ return '<h2>'+esc(m.t)+'</h2><table><tr><th>Sem.</th><th>Thème et objectifs</th><th>Leçons</th><th>Séances</th></tr>'+m.sem.map(function(s){ n++; return '<tr><td>'+n+'</td><td><b>'+esc(s.t)+'</b><br>'+s.o.map(function(o){ return '• '+esc(o); }).join('<br>')+'</td><td>'+s.lt.map(esc).join('<br>')+'</td><td>'+S.map(function(x, i){ return (i+1)+'. '+esc(x)+' (90 min)'; }).join('<br>')+'</td></tr>'; }).join('')+'</table>'; }).join('')
     +AX.SCRIPT_IMPRESSION+'</body></html>');
 };
+})();
+
+(function(){
+'use strict';
+/* AGP-72 (24) — MENU REGROUPÉ + MENU ☰ SUR TÉLÉPHONE
+   Les onglets sont rangés dans des groupes qui se plient et se déplient (un seul groupe ouvert
+   à la fois ; le groupe de l'onglet ouvert s'ouvre tout seul). Un groupe dont aucun onglet
+   n'est visible pour la personne connectée est masqué. Sur téléphone, le menu devient un
+   tiroir qu'on ouvre avec le bouton ☰.
+   Les boutons d'origine sont simplement déplacés dans leur groupe : mêmes boutons, mêmes
+   actions, mêmes règles d'affichage (rôle, onglets accordés au gérant). Aucune donnée touchée. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._, el=_.el, esc=_.esc;
+var CLE='gxm_groupe';
+function cible(b){ var m=String(b.getAttribute('onclick')||'').match(/showSection\('([^']+)'\)/); return m?m[1]:null; }
+function nav(){ return document.querySelector('#app nav'); }
+function visible(b){ try{ return getComputedStyle(b).display!=='none'; }catch(e){ return b.style.display!=='none'; } }
+var groupeDe={};
+function construire(){
+  var n=nav(); if(!n || n.getAttribute('data-gxm')) return !!n;
+  var GR=G.GROUPES_ONGLETS; if(!GR) return false;
+  n.setAttribute('data-gxm','1'); n.classList.add('gxm-nav');
+  GR.forEach(function(g){ g[2].forEach(function(o){ groupeDe[o[0]]=g[0]; }); });
+  var tete=document.createElement('div'); tete.className='gxm-tete-nav';
+  tete.innerHTML='<span>☰ Menu</span><button type="button" class="gxm-fermer" aria-label="Fermer le menu">✕</button>';
+  n.insertBefore(tete, n.firstChild);
+  tete.querySelector('.gxm-fermer').onclick=fermerTiroir;
+  var C={}, ordre={};
+  GR.concat([['autres','🗂️ Autres',[]]]).forEach(function(g){
+    var w=document.createElement('div'); w.className='gxm-g'; w.setAttribute('data-g', g[0]);
+    w.innerHTML='<button type="button" class="gxm-h"><span class="gxm-ht">'+esc(g[1])+'</span><span class="gxm-n"></span><span class="gxm-ch">▸</span></button><div class="gxm-c"></div>';
+    w.querySelector('.gxm-h').onclick=function(){ basculer(g[0]); };
+    n.appendChild(w); C[g[0]]=w.querySelector('.gxm-c');
+    g[2].forEach(function(o, i){ ordre[o[0]]=i; });
+  });
+  ranger(C, ordre);
+  /* un bouton ajouté plus tard au menu est rangé lui aussi */
+  try{ new MutationObserver(function(){ ranger(C, ordre); }).observe(n, { childList:true }); }catch(e){}
+  return true;
+}
+function ranger(C, ordre){
+  var n=nav(); if(!n) return;
+  var L=Array.prototype.slice.call(n.children).filter(function(b){ return b.tagName==='BUTTON' && b.classList.contains('menuBtn'); });
+  L.forEach(function(b){
+    var id=cible(b);
+    if(!id || id==='dashboard' || b.id==='axBtnPortail') return;          /* tableau de bord et portail restent en tête */
+    var g=groupeDe[id]||'autres', c=C[g]; if(!c) return;
+    var k=ordre[id]===undefined?999:ordre[id], av=null;
+    Array.prototype.some.call(c.children, function(x){ var kx=ordre[cible(x)]; if((kx===undefined?999:kx)>k){ av=x; return true; } return false; });
+    c.insertBefore(b, av);
+  });
+  maj();
+}
+function groupeActif(){
+  var s=document.querySelector('#app main .section.active'); if(!s) return null;
+  var b=document.querySelector('#app nav button.menuBtn[onclick="showSection(\''+s.id+'\')"]');
+  var w=b && b.closest('.gxm-g'); return w ? w.getAttribute('data-g') : null;
+}
+var ouvert=null, dernierActif=null;
+try{ ouvert=localStorage.getItem(CLE); }catch(e){}
+function basculer(k){ ouvert = ouvert===k ? '' : k; try{ localStorage.setItem(CLE, ouvert); }catch(e){} maj(true); }
+function maj(){
+  var n=nav(); if(!n || !n.getAttribute('data-gxm')) return;
+  var act=groupeActif(), s=document.querySelector('#app main .section.active'), sid=s?s.id:null;
+  /* l'onglet ouvert change : son groupe s'ouvre */
+  if(sid!==dernierActif){ dernierActif=sid; if(act) ouvert=act; }
+  Array.prototype.forEach.call(n.querySelectorAll('.gxm-g'), function(w){
+    var k=w.getAttribute('data-g'), bs=Array.prototype.slice.call(w.querySelectorAll('.gxm-c > button.menuBtn')), v=bs.filter(visible);
+    var aff=v.length?'':'none'; if(w.style.display!==aff) w.style.display=aff;
+    var nn=w.querySelector('.gxm-n'), t=v.length?String(v.length):''; if(nn.textContent!==t) nn.textContent=t;
+    var o=k===ouvert; w.classList.toggle('ouvert', o); w.classList.toggle('actif', k===act);
+    bs.forEach(function(b){ b.classList.toggle('gxm-on', cible(b)===sid); });
+  });
+  var d=n.querySelector('button.menuBtn[onclick="showSection(\'dashboard\')"]'); if(d) d.classList.toggle('gxm-on', sid==='dashboard');
+}
+G.majMenu=maj;
+/* ---- tiroir du téléphone ---- */
+function voile(){ var v=el('gxmVoile'); if(!v){ v=document.createElement('div'); v.id='gxmVoile'; v.className='gxm-voile'; v.onclick=fermerTiroir; document.body.appendChild(v); } return v; }
+function ouvrirTiroir(){ var n=nav(); if(!n) return; n.classList.add('gxm-ouvert'); voile().classList.add('on'); document.body.classList.add('gxm-bloque'); maj(); }
+function fermerTiroir(){ var n=nav(); if(n) n.classList.remove('gxm-ouvert'); var v=el('gxmVoile'); if(v) v.classList.remove('on'); document.body.classList.remove('gxm-bloque'); }
+G.ouvrirMenu=ouvrirTiroir; G.fermerMenu=fermerTiroir;
+function burger(){
+  if(el('gxmBurger')) return;
+  var b=document.createElement('button'); b.id='gxmBurger'; b.type='button'; b.className='no-print'; b.setAttribute('aria-label','Ouvrir le menu'); b.innerHTML='☰';
+  b.onclick=function(){ var n=nav(); if(n && n.classList.contains('gxm-ouvert')) fermerTiroir(); else ouvrirTiroir(); };
+  document.body.appendChild(b);
+}
+function style(){
+  if(el('gxmStyle')) return;
+  var st=document.createElement('style'); st.id='gxmStyle';
+  st.textContent=
+   '#app nav.gxm-nav{display:flex;flex-direction:column;gap:4px}'
+  +'#app nav.gxm-nav > *{margin:0!important}'
+  +'.gxm-tete-nav{display:none}'
+  +'.gxm-g{display:block}'
+  +'.gxm-h{width:100%;display:flex;align-items:center;gap:6px;padding:10px 12px;border-radius:14px;background:#e0e7ff;color:#172554;font-weight:900;font-size:13.5px;border:none;cursor:pointer;text-align:left;font-family:inherit}'
+  +'.gxm-h:hover{background:#c7d2fe}'
+  +'.gxm-g.actif > .gxm-h{background:#172554;color:#fff}'
+  +'.gxm-ht{flex:1}'
+  +'.gxm-n{font-size:11px;font-weight:800;background:rgba(255,255,255,.7);color:#1e3a8a;border-radius:999px;padding:0 7px;min-width:20px;text-align:center}'
+  +'.gxm-ch{transition:transform .2s;font-size:12px}'
+  +'.gxm-g.ouvert .gxm-ch{transform:rotate(90deg)}'
+  +'.gxm-c{display:none;padding:4px 0 2px 10px;border-left:3px solid #c7d2fe;margin:4px 0 4px 10px}'
+  +'.gxm-g.ouvert .gxm-c{display:block}'
+  +'.gxm-c .menuBtn{padding:9px 12px!important;font-size:13px;border-radius:12px;margin:3px 0!important}'
+  +'#app nav .menuBtn.gxm-on{background:#172554!important;color:#fff!important}'
+  +'#gxmBurger{display:none}'
+  +'.gxm-voile{display:none}'
+  +'@media (max-width:767px){'
+  +  '#gxmBurger{display:flex;align-items:center;justify-content:center;position:fixed;top:10px;left:10px;z-index:9993;width:46px;height:46px;border-radius:14px;border:none;background:#172554;color:#fff;font-size:24px;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}'
+  +  '#app > header{padding-left:64px!important}'
+  +  '#app nav.gxm-nav{position:fixed!important;top:0;left:0;bottom:0;width:min(86vw,330px);z-index:100001;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;padding:12px!important;background:#fff;box-shadow:8px 0 30px rgba(2,6,23,.3)}'
+  +  '#app nav.gxm-nav.gxm-ouvert{transform:none}'
+  +  '.gxm-tete-nav{display:flex;align-items:center;justify-content:space-between;font-weight:900;color:#172554;font-size:16px;padding:2px 2px 8px;border-bottom:1px solid #e2e8f0;margin-bottom:4px!important}'
+  +  '.gxm-fermer{border:none;background:#f1f5f9;border-radius:10px;width:36px;height:36px;font-size:18px;font-weight:900;cursor:pointer}'
+  +  '.gxm-voile.on{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100000}'
+  +  'body.gxm-bloque{overflow:hidden}'
+  +'}'
+  +'@media print{#gxmBurger,.gxm-voile{display:none!important}}';
+  document.head.appendChild(st);
+}
+function demarrer(){
+  style(); burger();
+  if(!construire()){ setTimeout(demarrer, 500); return; }
+  var n=nav();
+  /* choisir un onglet dans le tiroir le referme */
+  n.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('button.menuBtn'); if(b && window.matchMedia && matchMedia('(max-width:767px)').matches) setTimeout(fermerTiroir, 60); setTimeout(maj, 80); });
+  var m=document.querySelector('#app main');
+  var tm=null; function planifier(){ if(tm) return; tm=setTimeout(function(){ tm=null; maj(); }, 60); }
+  if(m) try{ new MutationObserver(planifier).observe(m, { attributes:true, subtree:true, attributeFilter:['class'] }); }catch(e){}
+  try{ new MutationObserver(planifier).observe(n, { attributes:true, subtree:true, attributeFilter:['style'] }); }catch(e){}
+  setInterval(maj, 2000);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') fermerTiroir(); });
+  maj();
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
+})();
+
+(function(){
+'use strict';
+/* AGP-72 (26) — DÉMO DE COURS : 5 VIDÉOS COMMENTÉES PAR CHAPITRE, SANS INTERNET
+   Tap touche, Windows, Word, Excel : chaque chapitre a 5 vidéos animées avec une vraie voix
+   enregistrée en français (fichiers voix/demos/fr/<module>-<chapitre>.mp3, gardés sur
+   l'appareil) et des illustrations de l'écran (clavier, bureau Windows, Word, Excel) :
+     1. présentation   2. démonstration pas à pas   3. astuces du formateur
+     4. erreurs à éviter + exercice guidé   5. révision et quiz
+   Les vidéos YouTube restent en plus (avec Internet). Aucune donnée n'est écrite. */
+var AX=window.AX; if(!AX||!AX.G||!AX.G._) return;
+var G=AX.G, _=G._, esc=_.esc, el=_.el;
+function Q(q, c, r){ return { q:q, c:c, r:r }; }
+/* astuces (a), erreurs fréquentes (f) et questions (q) de chaque chapitre */
+var PLUS={
+ tap:[
+  { a:['Réglez la hauteur de la chaise avant de commencer : les coudes forment un angle droit.','Commencez lentement : la vitesse viendra toute seule avec la régularité.'], f:['Regarder le clavier à chaque lettre : on ne progresse plus.','Taper avec deux doigts par habitude : il faut tout de suite utiliser les dix doigts.'], q:[Q('Où doivent regarder les yeux pendant la frappe ?',['Le clavier','L\'écran','Les mains'],1),Q('Qu\'est-ce qui compte d\'abord quand on débute ?',['La vitesse','La précision','La force de frappe'],1)] },
+  { a:['Fermez les yeux et cherchez les petits reliefs de F et J avec les index.','Posez les doigts légèrement, sans appuyer : les poignets ne touchent pas le clavier.'], f:['Décaler les mains d\'une touche : tout le texte devient faux.','Laisser les doigts partir loin de la rangée de repos.'], q:[Q('Sur quelle touche se pose l\'index gauche ?',['D','F','G'],1),Q('Sur un clavier AZERTY, quelles touches forment la rangée de repos de la main droite ?',['J K L M','H J K L','U I O P'],0)] },
+  { a:['Utilisez le pouce de la main qui n\'a pas tapé la dernière lettre.','Frappez l\'espace d\'un petit coup sec, sans lever la main.'], f:['Appuyer sur l\'espace avec l\'index.','Lever toute la main pour taper l\'espace.'], q:[Q('Avec quel doigt frappe-t-on la barre d\'espace ?',['L\'index','Le pouce','Le petit doigt'],1),Q('Que font les autres doigts pendant qu\'on tape l\'espace ?',['Ils restent sur la rangée de repos','Ils se lèvent','Ils appuient sur Maj'],0)] },
+  { a:['Dites chaque lettre à voix basse : la mémoire des doigts se construit plus vite.','Faites des séances courtes et régulières : quinze minutes par jour valent mieux qu\'une heure par semaine.'], f:['Continuer en gardant une mauvaise position des doigts.','Effacer sans arrêt : finissez d\'abord la ligne, corrigez ensuite.'], q:[Q('Que faire dès qu\'un doigt quitte sa touche ?',['Continuer','Corriger sa position','Regarder le clavier'],1),Q('Quelle séance est la plus efficace ?',['Une heure par semaine','Quinze minutes chaque jour','Deux heures avant l\'examen'],1)] },
+  { a:['Chaque doigt monte et descend dans sa propre colonne de touches.','Apprenez une nouvelle lettre à la fois, puis mélangez-la avec celles que vous connaissez.'], f:['Utiliser le même doigt pour deux colonnes voisines.','Rester sur la rangée du haut au lieu de revenir à la rangée de repos.'], q:[Q('Après chaque frappe, où reviennent les doigts ?',['Sur la rangée du haut','Sur la rangée de repos','Sur la barre d\'espace'],1),Q('Sur un clavier AZERTY, quelle est la première lettre en haut à gauche ?',['Q','A','W'],1)] },
+  { a:['Au début, comptez vos erreurs plutôt que votre vitesse.','Étirez les doigts et les poignets pendant les pauses.'], f:['Sauter les pauses : la fatigue fait monter les erreurs.','Revenir à deux doigts quand on est pressé.'], q:[Q('Toutes les combien faut-il faire une pause ?',['Toutes les 20 minutes','Toutes les 2 heures','Jamais'],0),Q('Lors du test de 2 minutes, combien d\'erreurs vise-t-on au maximum ?',['Moins de 5','Moins de 20','Le nombre ne compte pas'],0)] },
+  { a:['Montez le doigt juste ce qu\'il faut, puis revenez aussitôt sur la rangée de repos.','Gardez un rythme régulier, comme un métronome, même sur les lettres difficiles.'], f:['Déplacer toute la main au lieu du seul doigt.','Accélérer sur les lettres faciles et ralentir sur les autres.'], q:[Q('Pour taper une lettre de la rangée supérieure, on bouge :',['Toute la main','Seulement le doigt concerné','Les deux mains'],1),Q('Quel rythme faut-il garder ?',['Rapide puis lent','Régulier','Le plus rapide possible'],1)] },
+  { a:['Pour une majuscule, tenez Maj avec le petit doigt de l\'autre main que celle qui tape la lettre.','Le point et la virgule se tapent sans regarder, comme les lettres.'], f:['Utiliser Verr. Maj pour une seule majuscule.','Oublier l\'espace après le point.'], q:[Q('Pour taper un A majuscule avec la main gauche, la touche Maj se tient avec :',['Le petit doigt gauche','Le petit doigt droit','Le pouce'],1),Q('Quelles lettres sont sur la rangée inférieure ?',['W X C V B N','A Z E R T Y','Q S D F G H'],0)] },
+  { a:['Échauffez-vous toujours deux minutes sur la rangée de repos avant un test.','Lisez quelques mots d\'avance pendant que vos doigts tapent.'], f:['Vouloir aller trop vite et multiplier les erreurs.','S\'arrêter à chaque erreur au lieu de garder le rythme.'], q:[Q('Quel est le premier objectif de vitesse ?',['10 mots par minute','20 mots par minute','60 mots par minute'],1),Q('Que fait-on avant le texte chronométré ?',['Un échauffement sur la rangée de repos','Rien','On regarde le clavier'],0)] }
+ ],
+ windows:[
+  { a:['Attendez que l\'écran de connexion apparaisse avant de taper votre code.','Enregistrez et fermez vos programmes avant d\'éteindre.'], f:['Débrancher l\'ordinateur pour l\'éteindre : on peut perdre son travail et abîmer Windows.','Appuyer plusieurs fois de suite sur le bouton d\'alimentation.'], q:[Q('Comment éteindre correctement l\'ordinateur ?',['Débrancher le câble','Démarrer, puis Marche/Arrêt, puis Arrêter','Fermer l\'écran'],1),Q('Comment s\'appelle la bande en bas de l\'écran ?',['La barre des tâches','Le ruban','La barre de formule'],0)] },
+  { a:['Tenez la souris sans serrer, le poignet posé sur la table.','Pour un double-clic, cliquez deux fois rapidement sans bouger la souris.'], f:['Double-cliquer sur un bouton qui demande un seul clic.','Lâcher le bouton trop tôt pendant un glisser-déposer.'], q:[Q('Que fait le clic droit ?',['Il ouvre un menu','Il éteint l\'ordinateur','Il supprime le fichier'],0),Q('Comment ouvrir une icône du bureau ?',['Un clic droit','Un double-clic','Un glisser-déposer'],1)] },
+  { a:['Retour arrière efface à gauche du curseur, Suppr efface à droite.','Ctrl+Z annule la dernière action : c\'est votre meilleur ami.'], f:['Laisser Verr. Maj activé et écrire tout en majuscules.','Taper plusieurs espaces pour aligner un texte.'], q:[Q('Quel raccourci annule la dernière action ?',['Ctrl+C','Ctrl+Z','Ctrl+V'],1),Q('Quelle touche donne le troisième caractère de certaines touches, comme le @ ?',['AltGr','Maj','Entrée'],0)] },
+  { a:['Appuyez sur la touche Windows puis tapez le nom du programme : c\'est le plus rapide.','Les applications épinglées s\'ouvrent en un seul clic.'], f:['Chercher un programme en ouvrant tous les dossiers un par un.','Ignorer les notifications importantes, comme les mises à jour.'], q:[Q('Quel est le moyen le plus rapide de trouver un programme ?',['La recherche du menu Démarrer','Redémarrer l\'ordinateur','Ouvrir la corbeille'],0),Q('Où se trouvent l\'heure et les notifications ?',['En bas à droite','En haut à gauche','Au centre de l\'écran'],0)] },
+  { a:['Faites glisser une fenêtre sur le bord gauche ou droit de l\'écran pour l\'ancrer.','Alt+Tab : gardez Alt enfoncé et appuyez sur Tab pour choisir la fenêtre.'], f:['Confondre réduire et fermer : une fenêtre réduite reste ouverte dans la barre des tâches.','Ouvrir dix fois le même programme au lieu de revenir à sa fenêtre.'], q:[Q('Quel raccourci permet de passer d\'une fenêtre à l\'autre ?',['Alt+Tab','Ctrl+S','Windows + I'],0),Q('Où va une fenêtre réduite ?',['Dans la corbeille','Dans la barre des tâches','Elle est fermée'],1)] },
+  { a:['Clic droit sur une application, puis « Épingler à la barre des tâches ».','Rangez à gauche les programmes que vous utilisez le plus.'], f:['Épingler trop d\'applications : la barre devient illisible.','Désinstaller un programme en croyant seulement le détacher.'], q:[Q('Comment épingler une application à la barre des tâches ?',['Clic droit, puis Épingler à la barre des tâches','Double-clic sur l\'heure','Appuyer sur Suppr'],0),Q('Que trouve-t-on dans la zone de notification ?',['Le son, le réseau et la batterie','Les documents Word','La corbeille'],0)] },
+  { a:['Donnez des noms clairs à vos dossiers : « Mes cours », « Factures 2026 ».','Avant de vider la corbeille, vérifiez qu\'elle ne contient rien d\'utile.'], f:['Tout laisser sur le bureau sans ranger.','Couper un fichier et oublier de le coller.'], q:[Q('Quelle touche permet de renommer un fichier sélectionné ?',['F2','F5','Échap'],0),Q('Que fait Ctrl+X ?',['Copier','Couper','Coller'],1)] },
+  { a:['Windows + I ouvre directement les Paramètres.','Notez le nom du réseau Wi-Fi et son mot de passe avant de vous connecter.'], f:['Changer des réglages au hasard sans savoir les remettre.','Se connecter à un Wi-Fi inconnu et sans mot de passe.'], q:[Q('Quel raccourci ouvre les Paramètres ?',['Windows + I','Ctrl+P','Alt+F4'],0),Q('Où se connecte-t-on au Wi-Fi ?',['Réseau et Internet','Affichage','Comptes'],0)] },
+  { a:['Lancez les mises à jour en fin de journée, quand vous n\'avez plus besoin de l\'ordinateur.','Vérifiez de temps en temps l\'état de Sécurité Windows.'], f:['Éteindre l\'ordinateur pendant une mise à jour.','Désactiver l\'antivirus pour aller plus vite.'], q:[Q('Que ne faut-il jamais faire pendant une mise à jour ?',['Éteindre l\'ordinateur','Attendre','Lire un livre'],0),Q('Comment s\'appelle l\'antivirus intégré à Windows ?',['Sécurité Windows','Bloc-notes','Explorateur'],0)] },
+  { a:['Suivez toujours le même ordre : allumer, ouvrir, travailler, enregistrer, ranger, éteindre.','Utilisez la recherche pour retrouver un fichier dont vous connaissez le nom.'], f:['Oublier d\'enregistrer avant de fermer.','Ranger un fichier sans retenir dans quel dossier.'], q:[Q('Quelle est la dernière action de la séance ?',['Éteindre proprement','Débrancher','Fermer l\'écran'],0),Q('Comment retrouver vite un fichier ?',['Par la recherche','En redémarrant','En vidant la corbeille'],0)] }
+ ],
+ word:[
+  { a:['Le ruban change selon l\'onglet choisi : Accueil pour le texte, Insertion pour les images et les tableaux.','Le zoom, en bas à droite, agrandit l\'affichage sans changer la taille du texte.'], f:['Appuyer sur Entrée à chaque fin de ligne : Word passe à la ligne tout seul.','Taper tout le texte en majuscules.'], q:[Q('Comment s\'appelle la bande d\'outils en haut de Word ?',['Le ruban','La barre des tâches','La règle'],0),Q('Quand faut-il appuyer sur Entrée ?',['À chaque fin de ligne','À la fin d\'un paragraphe','Jamais'],1)] },
+  { a:['Double-cliquez sur un mot pour le sélectionner, triple-cliquez pour tout le paragraphe.','Utilisez au plus deux polices dans un même document.'], f:['Changer la police avant d\'avoir sélectionné le texte.','Mettre trop de couleurs : le document devient difficile à lire.'], q:[Q('Que faut-il faire avant de mettre un mot en gras ?',['Le sélectionner','Enregistrer','Fermer Word'],0),Q('Dans Word en français, quel raccourci met en gras ?',['Ctrl+G','Ctrl+B','Ctrl+P'],0)] },
+  { a:['Le texte justifié donne des bords droits des deux côtés, comme dans un livre.','Utilisez l\'espacement après les paragraphes au lieu de lignes vides.'], f:['Centrer avec la barre d\'espace au lieu du bouton Centrer.','Mettre des lignes vides partout pour aérer.'], q:[Q('Quel alignement donne des bords droits des deux côtés ?',['Justifié','Centré','À gauche'],0),Q('Quel interligne aère le texte ?',['1,5','0,5','Aucun'],0)] },
+  { a:['Appuyez deux fois sur Entrée pour sortir d\'une liste.','Tab augmente le niveau d\'un élément de la liste, Maj+Tab le diminue.'], f:['Taper les numéros à la main : ils ne se mettent plus à jour.','Mélanger puces et numéros dans la même liste.'], q:[Q('Pour des étapes à suivre dans l\'ordre, on utilise :',['Une liste numérotée','Une liste à puces','Un tableau'],0),Q('Comment sortir d\'une liste ?',['Appuyer deux fois sur Entrée','Fermer Word','Appuyer sur F2'],0)] },
+  { a:['Tirez une image par un coin pour garder ses proportions.','Placez le curseur à l\'endroit voulu avant d\'insérer un tableau.'], f:['Étirer une image par le côté : elle est déformée.','Construire un tableau avec des espaces au lieu d\'utiliser Insertion, puis Tableau.'], q:[Q('Dans quel onglet insère-t-on une image ?',['Insertion','Accueil','Révision'],0),Q('Pour agrandir une image sans la déformer, on tire :',['Un coin','Un côté','Le centre'],0)] },
+  { a:['Choisissez le paysage pour un tableau large, le portrait pour une lettre.','Un saut de page, Ctrl+Entrée, commence une nouvelle page proprement.'], f:['Appuyer sur Entrée plusieurs fois pour changer de page.','Réduire les marges à zéro : l\'imprimante coupe le texte.'], q:[Q('Quel format de papier utilise-t-on le plus souvent ?',['A4','A3','A0'],0),Q('Comment commencer proprement une nouvelle page ?',['Un saut de page','Beaucoup de lignes vides','Une nouvelle police'],0)] },
+  { a:['Double-cliquez en haut de la page pour ouvrir l\'en-tête.','Le numéro de page automatique se met à jour tout seul.'], f:['Taper le numéro de page à la main sur chaque page.','Mettre trop d\'informations dans l\'en-tête.'], q:[Q('Où met-on le numéro de page en général ?',['En pied de page','Au milieu du texte','Dans le titre'],0),Q('Dans quel onglet trouve-t-on En-tête et Pied de page ?',['Insertion','Affichage','Fichier'],0)] },
+  { a:['Un mot souligné en rouge est peut-être mal écrit : clic droit pour voir les propositions.','Remplacer tout, avec Ctrl+H, corrige d\'un coup la même faute répétée.'], f:['Accepter toutes les propositions sans les lire.','Imprimer sans jamais relire son texte.'], q:[Q('Que signifie un mot souligné en rouge ?',['Une faute d\'orthographe possible','Un mot en gras','Un lien Internet'],0),Q('Quel raccourci ouvre Rechercher et remplacer ?',['Ctrl+H','Ctrl+S','Ctrl+A'],0)] },
+  { a:['Enregistrez dès le début, puis appuyez souvent sur Ctrl+S.','Le PDF garde la mise en page : idéal pour envoyer un document.'], f:['Travailler une heure sans enregistrer.','Ne pas savoir dans quel dossier le fichier a été enregistré.'], q:[Q('Quel raccourci enregistre le document ?',['Ctrl+S','Ctrl+P','Ctrl+Z'],0),Q('Pourquoi exporter en PDF ?',['Pour garder la mise en page à l\'envoi','Pour effacer le document','Pour changer la police'],0)] },
+  { a:['Ctrl+A sélectionne tout le document en un seul geste.','Tapez d\'abord le texte, puis faites la mise en forme à la fin.'], f:['Mettre en forme mot par mot au lieu de sélectionner tout le passage.','Oublier la mise en page avant d\'imprimer.'], q:[Q('Que fait Ctrl+A ?',['Il sélectionne tout','Il annule','Il enregistre'],0),Q('Dans quel format envoie-t-on la lettre finale ?',['En PDF','En image','En texte brut'],0)] }
+ ],
+ excel:[
+  { a:['La cellule active est entourée d\'un cadre vert ; son adresse s\'affiche à gauche de la barre de formule.','Ctrl+Début ramène toujours à la cellule A1.'], f:['Confondre ligne et colonne : les colonnes sont des lettres, les lignes des numéros.','Écrire tout un texte dans une seule cellule.'], q:[Q('Que désigne l\'adresse B3 ?',['Colonne B, ligne 3','Ligne B, colonne 3','La feuille 3'],0),Q('Comment sont nommées les colonnes ?',['Par des lettres','Par des numéros','Par des couleurs'],0)] },
+  { a:['Double-cliquez sur le bord droit du titre d\'une colonne pour ajuster sa largeur automatiquement.','Écrivez « janvier » puis tirez la poignée de recopie : Excel complète les mois.'], f:['Laisser des lignes vides au milieu d\'un tableau.','Taper les nombres avec du texte, comme « 10 ans ».'], q:[Q('Quelle touche permet de modifier une cellule ?',['F2','F4','F12'],0),Q('À quoi sert la poignée de recopie ?',['À prolonger une série','À supprimer une ligne','À imprimer'],0)] },
+  { a:['Mettez les titres en gras et donnez-leur une couleur de fond claire.','Le format monétaire ajoute tout seul les séparateurs de milliers.'], f:['Fusionner des cellules au milieu des données : le tri ne marche plus.','Taper le symbole de la monnaie à la main dans chaque cellule.'], q:[Q('Que fait « Fusionner et centrer » ?',['Il réunit des cellules et centre le texte','Il supprime des cellules','Il trie les données'],0),Q('Où règle-t-on le format monétaire ?',['Dans le format nombre','Dans la police','Dans les bordures'],0)] },
+  { a:['Cliquez sur les cellules au lieu de taper leurs adresses : moins d\'erreurs.','La formule s\'affiche dans la barre de formule, le résultat dans la cellule.'], f:['Oublier le signe égal : Excel affiche le texte au lieu de calculer.','Écrire les nombres eux-mêmes au lieu des adresses des cellules.'], q:[Q('Par quel signe commence toute formule ?',['=','+','#'],0),Q('Quelle formule multiplie B2 par C2 ?',['=B2*C2','=B2xC2','B2*C2='],0)] },
+  { a:['Le bouton Somme automatique propose tout seul la plage à additionner : vérifiez-la.','Les deux-points signifient « jusqu\'à » : B2:B11 va de B2 à B11.'], f:['Mettre la cellule du total dans la plage : Excel signale une référence circulaire.','Additionner les cellules une par une avec des plus.'], q:[Q('Quelle fonction calcule une moyenne ?',['MOYENNE','SOMME','MAX'],0),Q('Que signifie B2:B11 ?',['De B2 à B11','B2 et B11 seulement','B2 divisé par B11'],0)] },
+  { a:['Appuyez sur F4 dans la formule pour ajouter les dollars.','Mettez le taux dans une seule cellule : il se change à un seul endroit.'], f:['Oublier le dollar : la formule recopiée vise des cellules vides.','Mettre des dollars partout sans raison.'], q:[Q('Quelle référence reste fixe quand on recopie la formule ?',['$B$1','B1','B$'],0),Q('Quelle touche ajoute les dollars ?',['F4','F2','F9'],0)] },
+  { a:['Mettez le texte des réponses entre guillemets, par exemple "Admis".','Testez la formule sur une note juste au seuil, par exemple 10.'], f:['Oublier les guillemets autour du texte.','Inverser la valeur si vrai et la valeur si faux.'], q:[Q('Combien de parties a la fonction SI ?',['Trois : le test, la valeur si vrai, la valeur si faux','Une seule','Deux'],0),Q('Avec =SI(C2>=10;"Admis";"Ajourné"), que donne une moyenne de 10 ?',['Admis','Ajourné','Une erreur'],0)] },
+  { a:['Cliquez dans le tableau avant de trier : Excel sélectionne tout le tableau.','Effacez le filtre à la fin pour revoir toutes les lignes.'], f:['Trier une seule colonne : les noms ne correspondent plus aux notes.','Croire que des lignes filtrées ont été supprimées.'], q:[Q('Que fait un filtre ?',['Il cache les lignes qui ne correspondent pas','Il supprime des lignes','Il change les notes'],0),Q('Pour classer les moyennes de la meilleure à la moins bonne, on trie :',['Du plus grand au plus petit','De A à Z','Du plus petit au plus grand'],0)] },
+  { a:['Sélectionnez les titres avec les données : ils deviennent la légende.','Choisissez l\'histogramme pour comparer, les secteurs pour une répartition.'], f:['Sélectionner tout le classeur avant d\'insérer le graphique.','Oublier de donner un titre au graphique.'], q:[Q('Quel graphique montre une répartition en parts ?',['Les secteurs','La courbe','Le nuage de points'],0),Q('Pour comparer les moyennes des élèves, on choisit :',['Un histogramme','Un graphique en secteurs','Aucun graphique'],0)] },
+  { a:['« Ajuster à une page » évite qu\'une colonne parte seule sur une deuxième feuille.','Regardez toujours l\'aperçu avant d\'imprimer.'], f:['Imprimer sans aperçu et gaspiller du papier.','Laisser le tableau sur deux pages pour une seule colonne.'], q:[Q('Que permet « Ajuster à une page » ?',['Faire tenir le tableau sur une feuille','Agrandir les caractères','Supprimer des colonnes'],0),Q('Que faut-il regarder avant d\'imprimer ?',['L\'aperçu avant impression','La corbeille','Le menu Démarrer'],0)] }
+ ]
+};
+G.DEMOS_PLUS=PLUS;
+
+/* ---------------- texte dit à voix haute ---------------- */
+function oral(t){
+  return String(t||'')
+    .replace(/=, \+, -, \*, \//g,'égal, plus, moins, fois et divisé')
+    .replace(/=SOMME\(([A-Z]+\d+):([A-Z]+\d+)\)/g,'égal SOMME de $1 à $2').replace(/=(MOYENNE|MIN|MAX)\(…\)/g,'égal $1')
+    .replace(/=SI\(test ; valeur si vrai ; valeur si faux\)/g,'égal SI, le test, la valeur si vrai, la valeur si faux')
+    .replace(/=SI\(C2>=10;"Admis";"Ajourné"\)/g,'égal SI, C2 supérieur ou égal à 10, alors Admis, sinon Ajourné')
+    .replace(/=([A-Z]\d+)\*([A-Z]\d+)/g,'égal $1 fois $2').replace(/=([A-Z]\d+)x([A-Z]\d+)/g,'égal $1 x $2').replace(/([A-Z]\d+)\*([A-Z]\d+)=/g,'$1 fois $2 égal')
+    .replace(/\$([A-Z])\$(\d+)/g,'dollar $1 dollar $2').replace(/([A-Z])\$(?=\W|$)/g,'$1 dollar').replace(/\(\$\)/g,'(dollar)')
+    .replace(/([A-Z]\d+):([A-Z]\d+)/g,'$1 à $2')
+    .replace(/Ctrl\s*\+\s*/g,'Contrôle plus ').replace(/Maj\s*\+\s*/g,'Majuscule plus ').replace(/Alt\s*\+\s*/g,'Alt plus ').replace(/Windows\s*\+\s*/g,'Windows plus ')
+    .replace(/\s*→\s*/g,', puis ').replace(/\s+—\s+/g,', ').replace(/«\s*|\s*»/g,'').replace(/"/g,'')
+    .replace(/\bVerr\. Maj\b/g,'Verrouillage majuscules').replace(/\bSuppr\b/g,'Supprimer').replace(/\bMaj\b/g,'Majuscule')
+    .replace(/\s+/g,' ').trim();
+}
+function morceaux(t){ return (String(t||'').match(/[^.!?;:]+[.!?;:]?/g)||[String(t||'')]).map(function(m){ return m.trim(); }).filter(function(m){ return /[A-Za-zÀ-ÿ0-9]/.test(m); }); }
+G.demoOral=oral;
+
+/* ---------------- illustrations (dessins de l'écran) ---------------- */
+var SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" style="width:100%;height:auto;display:block">';
+function tx(x, y, t, o){ o=o||{}; return '<text x="'+x+'" y="'+y+'" font-family="Arial,sans-serif" font-size="'+(o.s||14)+'" font-weight="'+(o.w||400)+'" fill="'+(o.c||'#0f172a')+'"'+(o.a?' text-anchor="'+o.a+'"':'')+'>'+esc(t)+'</text>'; }
+function halo(x, y, w, h){ return '<rect x="'+(x-5)+'" y="'+(y-5)+'" width="'+(w+10)+'" height="'+(h+10)+'" rx="10" fill="none" stroke="#f59e0b" stroke-width="4"><animate attributeName="opacity" values="1;.25;1" dur="1.4s" repeatCount="indefinite"/></rect>'; }
+/* clavier AZERTY : les touches citées sont éclairées */
+function clavier(t){
+  var on={}, x=String(t||'');
+  (x.match(/\b[A-Z]\b/g)||[]).forEach(function(c){ on[c]=1; });
+  (x.match(/\b(AZER|UIOP|AZERTY)\b/g)||[]).forEach(function(w){ w.split('').forEach(function(c){ on[c]=1; }); });
+  (x.match(/\b(qsdf|jklm|fff|jjj|ddd|kkk|sss|lll)\b/g)||[]).forEach(function(w){ w.toUpperCase().split('').forEach(function(c){ on[c]=1; }); });
+  if(/W X C V B N/.test(x)) 'WXCVBN'.split('').forEach(function(c){ on[c]=1; });
+  if(/rangée de repos/i.test(x) && !Object.keys(on).length) 'QSDFJKLM'.split('').forEach(function(c){ on[c]=1; });
+  var esp=/espace|pouce/i.test(x), maj=/\bMaj\b|majuscule/i.test(x), R=['AZERTYUIOP','QSDFGHJKLM','WXCVBN'];
+  var h=SVG+'<rect width="640" height="360" fill="#0f172a"/><rect x="40" y="60" width="560" height="262" rx="18" fill="#1e293b" stroke="#334155" stroke-width="3"/>';
+  R.forEach(function(r, i){ var x0=72+i*24; r.split('').forEach(function(c, j){ var X=x0+j*48, Y=84+i*54, o=on[c];
+    h+='<rect x="'+X+'" y="'+Y+'" width="42" height="46" rx="8" fill="'+(o?'#f59e0b':'#e2e8f0')+'" stroke="'+(o?'#fde68a':'#94a3b8')+'" stroke-width="2"/>'+tx(X+21, Y+30, c, { s:19, w:700, a:'middle' })
+      +((c==='F'||c==='J')?'<rect x="'+(X+15)+'" y="'+(Y+37)+'" width="12" height="3" rx="1.5" fill="#475569"/>':''); }); });
+  h+='<rect x="64" y="246" width="52" height="46" rx="8" fill="'+(maj?'#f59e0b':'#cbd5e1')+'"/>'+tx(90, 275, 'Maj', { s:14, w:700, a:'middle' });
+  h+='<rect x="408" y="246" width="96" height="46" rx="8" fill="'+(maj?'#f59e0b':'#cbd5e1')+'"/>'+tx(456, 275, 'Maj', { s:14, w:700, a:'middle' });
+  h+='<rect x="190" y="300" width="250" height="16" rx="6" fill="'+(esp?'#f59e0b':'#cbd5e1')+'"/>'+(esp?tx(315, 343, 'barre d\'espace : les pouces', { s:14, w:700, a:'middle', c:'#fde68a' }):'');
+  return h+tx(320, 40, 'Clavier AZERTY', { s:16, w:700, a:'middle', c:'#e2e8f0' })+'</svg>';
+}
+/* bureau Windows */
+function bureau(t){
+  var x=String(t||''), h=SVG+'<defs><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><rect width="640" height="360" fill="url(#gw)"/>';
+  [['💻','Ce PC',20],['🗑️','Corbeille',90],['📁','Mes cours',160]].forEach(function(o){ h+='<text x="44" y="'+(o[2]+38)+'" font-size="30" text-anchor="middle">'+o[0]+'</text>'+tx(44, o[2]+58, o[1], { s:11, c:'#fff', a:'middle', w:700 }); });
+  if(/icône|bureau|double-clic|glisser|corbeille/i.test(x)) h+=halo(14, 24, 60, 200);
+  var fen=/fenêtre|réduire|agrandir|fermer|Alt\+Tab|côte à côte|programme|Bloc-notes|Calculatrice/i.test(x), expl=/dossier|fichier|explorateur|renomm|copier|couper|coller|Documents|Téléchargements/i.test(x), par=/Paramètres|Wi-Fi|réseau|Affichage|son|fond d'écran|Windows \+ I|Update|mise à jour|Sécurité|antivirus/i.test(x);
+  if(fen || expl || par){
+    var titre=par?'⚙️ Paramètres':expl?'📁 Explorateur de fichiers':'📝 Bloc-notes';
+    h+='<rect x="120" y="40" width="400" height="230" rx="10" fill="#fff" stroke="#94a3b8"/><rect x="120" y="40" width="400" height="34" rx="10" fill="#e2e8f0"/>'+tx(134, 62, titre, { s:13, w:700 });
+    h+=tx(432, 63, '—', { s:15, w:700 })+tx(462, 63, '☐', { s:15, w:700 })+'<rect x="486" y="44" width="30" height="26" rx="5" fill="#ef4444"/>'+tx(501, 63, '✕', { s:14, w:700, c:'#fff', a:'middle' });
+    if(/réduire|agrandir|fermer|trois boutons/i.test(x)) h+=halo(424, 44, 94, 26);
+    if(expl) [['📄','Cours Word.docx'],['📁','Images'],['📁','Téléchargements'],['📄','Notes.txt']].forEach(function(o, i){ h+=tx(150, 106+i*36, o[0]+'  '+o[1], { s:15 }); });
+    else if(par) [['🌐','Réseau et Internet'],['🖥️','Affichage'],['🔊','Son'],['🔄','Windows Update'],['🛡️','Sécurité Windows']].forEach(function(o, i){ h+=tx(150, 104+i*32, o[0]+'  '+o[1], { s:15, w:/Wi-Fi|réseau/i.test(x)&&i===0||/Update|mise à jour/i.test(x)&&i===3||/Sécurité|antivirus/i.test(x)&&i===4||/Affichage|fond/i.test(x)&&i===1||/son/i.test(x)&&i===2?700:400 }); });
+    else h+=tx(140, 104, 'Bonjour, je m\'appelle Aminata.', { s:15 })+'<rect x="352" y="90" width="2" height="18" fill="#0f172a"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></rect>';
+  }
+  h+='<rect x="0" y="318" width="640" height="42" fill="#0f172a" opacity=".92"/><rect x="190" y="326" width="28" height="28" rx="6" fill="#38bdf8"/>'+tx(204, 346, '⊞', { s:18, c:'#fff', a:'middle', w:700 });
+  h+='<rect x="226" y="327" width="130" height="26" rx="13" fill="#334155"/>'+tx(238, 345, '🔍 Rechercher', { s:12, c:'#cbd5e1' });
+  h+=tx(372, 346, '📁', { s:18 })+tx(402, 346, '🌐', { s:18 })+tx(432, 346, '🧮', { s:18 });
+  h+=tx(528, 345, '🔊 📶 🔋', { s:12, c:'#fff' })+tx(612, 345, '10:30', { s:12, c:'#fff', a:'end', w:700 });
+  if(/Démarrer|recherche|Windows puis|touche Windows|Marche\/Arrêt|éteindre|Éteindre/i.test(x)) h+=halo(188, 324, 170, 30);
+  if(/barre des tâches|épingl/i.test(x)) h+=halo(4, 320, 632, 38);
+  if(/notification|heure|batterie|réseau|son/i.test(x) && !par) h+=halo(522, 324, 112, 30);
+  if(/souris|clic|pointer/i.test(x)) h+='<path d="M300 180 l0 34 l9 -8 l7 15 l6 -3 l-7 -15 l12 0 z" fill="#fff" stroke="#0f172a" stroke-width="2"/>';
+  if(/clavier|touche|Ctrl|AltGr|raccourci|Entrée|Retour arrière/i.test(x)) h+='<rect x="430" y="196" width="190" height="92" rx="10" fill="#1e293b" stroke="#64748b"/>'+tx(525, 222, '⌨️ Ctrl  Alt  AltGr', { s:13, c:'#fde68a', a:'middle', w:700 })+tx(525, 248, 'Entrée  ⌫  Suppr', { s:13, c:'#e2e8f0', a:'middle' })+tx(525, 272, 'Ctrl+C  Ctrl+V  Ctrl+Z', { s:12, c:'#93c5fd', a:'middle' });
+  return h+'</svg>';
+}
+/* fenêtre Word */
+function word(t){
+  var x=String(t||''), ong=/Insertion|image|tableau|En-tête|Pied de page|numéro de page/i.test(x)?'Insertion':/Mise en page|marge|orientation|paysage|portrait|A4|saut de page/i.test(x)?'Mise en page':/Révision|orthographe|Grammaire|souligné/i.test(x)?'Révision':/Enregistrer|PDF|imprim|Aperçu/i.test(x)?'Fichier':'Accueil';
+  var h=SVG+'<rect width="640" height="360" fill="#e2e8f0"/><rect x="0" y="0" width="640" height="30" fill="#2b579a"/>'+tx(320, 20, 'Document1 - Word', { s:13, c:'#fff', a:'middle', w:700 });
+  var T=['Fichier','Accueil','Insertion','Mise en page','Révision','Affichage'], X=12;
+  h+='<rect x="0" y="30" width="640" height="76" fill="#f8fafc"/>';
+  T.forEach(function(o){ var w=o.length*7.6+16; if(o===ong) h+='<rect x="'+(X-2)+'" y="32" width="'+(w+4)+'" height="22" rx="4" fill="#dbeafe"/>'; h+=tx(X+w/2, 48, o, { s:12, a:'middle', w:o===ong?700:400, c:o===ong?'#1e3a8a':'#334155' }); X+=w+6; });
+  var gx=10;
+  function groupe(nom, cont, on){ var w=cont.length*13+26; h+='<rect x="'+gx+'" y="58" width="'+w+'" height="44" rx="6" fill="#fff" stroke="#cbd5e1"/>'+tx(gx+w/2, 76, cont, { s:13, w:700, a:'middle' })+tx(gx+w/2, 96, nom, { s:10, a:'middle', c:'#64748b' }); if(on) h+=halo(gx, 58, w, 44); gx+=w+8; }
+  if(ong==='Accueil'){ groupe('Police', 'G  I  S  A▾  🎨', /gras|italique|souligné|police|taille|couleur|Ctrl\+G|Ctrl\+I|Ctrl\+U|caractères/i.test(x)); groupe('Paragraphe', '≡  ☰  ≣  ⋮•  1.', /align|centr|justif|interligne|retrait|puce|numérot|liste/i.test(x)); groupe('Styles', 'Titre 1', false); }
+  else if(ong==='Insertion'){ groupe('Illustrations', '🖼️ Images', /image/i.test(x)); groupe('Tableaux', '▦ Tableau', /tableau/i.test(x)); groupe('En-tête', '⬒ ⬓  #', /En-tête|Pied|numéro de page/i.test(x)); }
+  else if(ong==='Mise en page'){ groupe('Mise en page', '▭ Marges  ⟲ Orientation  A4', true); groupe('Sauts', '⤓ Saut de page', /saut/i.test(x)); }
+  else if(ong==='Révision'){ groupe('Vérification', '✔ Grammaire et orthographe', true); }
+  else { groupe('Fichier', '💾 Enregistrer  📄 PDF  🖨️ Imprimer', true); }
+  var pay=/paysage/i.test(x), px=pay?110:170, pw=pay?420:300, py=114, ph=pay?230:240;
+  h+='<rect x="'+px+'" y="'+py+'" width="'+pw+'" height="'+ph+'" fill="#fff" stroke="#94a3b8"/>';
+  if(/En-tête|Pied|numéro de page/i.test(x)) h+='<rect x="'+(px+14)+'" y="'+(py+6)+'" width="'+(pw-28)+'" height="18" fill="none" stroke="#2563eb" stroke-dasharray="4 3"/>'+tx(px+20, py+19, 'NEINDI MULTI-SERVICES', { s:10, c:'#2563eb', w:700 })+'<rect x="'+(px+14)+'" y="'+(py+ph-24)+'" width="'+(pw-28)+'" height="18" fill="none" stroke="#2563eb" stroke-dasharray="4 3"/>'+tx(px+pw/2, py+ph-11, 'Page 1', { s:10, c:'#2563eb', a:'middle' });
+  var cx=/centr|titre/i.test(x)?'middle':'start';
+  h+=tx(cx==='middle'?px+pw/2:px+24, py+48, 'Lettre de demande d\'emploi', { s:15, w:/gras|Ctrl\+G|titre/i.test(x)?700:400, a:cx, c:/couleur/i.test(x)?'#c2410c':'#0f172a' });
+  if(/image/i.test(x)) h+='<rect x="'+(px+24)+'" y="'+(py+62)+'" width="90" height="64" fill="#bfdbfe" stroke="#2563eb"/>'+tx(px+69, py+102, '🖼️', { s:26, a:'middle' });
+  if(/tableau/i.test(x)){ for(var r=0;r<4;r++) for(var c=0;c<3;c++) h+='<rect x="'+(px+130+c*50)+'" y="'+(py+62+r*18)+'" width="50" height="18" fill="'+(r===0?'#dbeafe':'#fff')+'" stroke="#64748b"/>'; h+=tx(px+155, py+75, 'Nom', { s:9, a:'middle', w:700 })+tx(px+205, py+75, 'Classe', { s:9, a:'middle', w:700 })+tx(px+255, py+75, 'Note', { s:9, a:'middle', w:700 }); }
+  var y0=py+(/image|tableau/i.test(x)?140:70), liste=/puce|numérot|liste/i.test(x);
+  for(var i=0;i<5;i++){ var w2=pw-60-(i===4?80:(i%2)*20); h+=(liste?tx(px+26, y0+i*20+4, /numérot/i.test(x)?(i+1)+'.':'•', { s:12, w:700 }):'')+'<rect x="'+(px+(liste?42:24))+'" y="'+(y0+i*20-6)+'" width="'+(liste?w2-18:w2)+'" height="7" rx="3" fill="#cbd5e1"/>'; }
+  if(/souligné|orthographe|faute/i.test(x)) h+='<path d="M'+(px+40)+' '+(y0+30)+' q4 4 8 0 t8 0 t8 0 t8 0 t8 0 t8 0" stroke="#ef4444" stroke-width="2" fill="none"/>';
+  return h+'</svg>';
+}
+/* feuille Excel */
+function excel(t){
+  var x=String(t||''), f=(x.match(/=[A-ZÉ]+\([^)]*\)|=[A-Z]\d+\*[A-Z]\d+|=SI\([^)]*\)/)||[''])[0];
+  if(!f && /formule|calcul/i.test(x)) f='=B2*C2';
+  if(/\$/.test(x)) f='=B2*$E$1';
+  var h=SVG+'<rect width="640" height="360" fill="#f1f5f9"/><rect x="0" y="0" width="640" height="30" fill="#217346"/>'+tx(320, 20, 'Classeur1 - Excel', { s:13, c:'#fff', a:'middle', w:700 });
+  var T=['Fichier','Accueil','Insertion','Formules','Données','Mise en page'], X=12, ong=/graphique|Insertion/i.test(x)?'Insertion':/Trier|filtr/i.test(x)?'Données':/SOMME|MOYENNE|fonction|SI\(/i.test(x)?'Formules':/imprim|Aperçu|orientation|marges|page/i.test(x)?'Mise en page':'Accueil';
+  T.forEach(function(o){ var w=o.length*7.6+16; if(o===ong) h+='<rect x="'+(X-2)+'" y="34" width="'+(w+4)+'" height="22" rx="4" fill="#dcfce7"/>'; h+=tx(X+w/2, 50, o, { s:12, a:'middle', w:o===ong?700:400, c:o===ong?'#166534':'#334155' }); X+=w+6; });
+  h+='<rect x="8" y="62" width="70" height="24" fill="#fff" stroke="#94a3b8"/>'+tx(43, 79, f?'D2':'A1', { s:12, a:'middle', w:700 })+tx(92, 80, 'fx', { s:13, w:700, c:'#64748b' })+'<rect x="112" y="62" width="520" height="24" fill="#fff" stroke="#94a3b8"/>'+tx(120, 79, f, { s:13, c:'#166534', w:700 });
+  if(f) h+=halo(112, 62, 520, 24);
+  var C=['','A','B','C','D','E'], W=[34,150,90,90,110,100], D=[['Nom','Quantité','Prix','Montant',''],['Aminata','2','5 000','10 000',''],['Ibrahima','3','2 500','7 500',''],['Mariam','1','8 000','8 000',''],['Moussa','4','1 500','6 000',''],['Total','','','31 500','']];
+  if(/moyenne|note|élève|SI|Admis|bulletin|trier|filtr|graphique/i.test(x)) D=[['Élève','Classe','Moyenne',/SI|Admis/.test(x)?'Résultat':'Rang',''],['Aminata','6e A','14,5',/SI|Admis/.test(x)?'Admis':'1',''],['Ibrahima','6e B','9,0',/SI|Admis/.test(x)?'Ajourné':'4',''],['Mariam','6e A','12,0',/SI|Admis/.test(x)?'Admis':'2',''],['Moussa','6e B','10,0',/SI|Admis/.test(x)?'Admis':'3',''],['Moyenne','','11,4','','']];
+  var y=96, x0=8;
+  C.forEach(function(c, j){ h+='<rect x="'+x0+'" y="'+y+'" width="'+W[j]+'" height="22" fill="#e2e8f0" stroke="#cbd5e1"/>'+tx(x0+W[j]/2, y+16, c, { s:12, a:'middle', w:700, c:'#475569' })+(j>0&&/filtr/i.test(x)?tx(x0+W[j]-10, y+16, '▾', { s:11, c:'#166534', w:700 }):''); x0+=W[j]; });
+  D.forEach(function(r, i){ x0=8; var yy=y+22*(i+1);
+    h+='<rect x="'+x0+'" y="'+yy+'" width="'+W[0]+'" height="22" fill="#e2e8f0" stroke="#cbd5e1"/>'+tx(x0+W[0]/2, yy+16, String(i+1), { s:11, a:'middle', c:'#475569' }); x0+=W[0];
+    r.forEach(function(v, j){ var hd=i===0, num=/^[\d ,]+$/.test(v); h+='<rect x="'+x0+'" y="'+yy+'" width="'+W[j+1]+'" height="22" fill="'+(hd?(/mise en forme|bordure|remplissage|titre/i.test(x)?'#bbf7d0':'#fff'):'#fff')+'" stroke="'+(/bordure/i.test(x)?'#0f172a':'#e2e8f0')+'"/>'+tx(num?x0+W[j+1]-6:x0+6, yy+16, v, { s:12, w:hd||i===5?700:400, a:num?'end':'start', c:v==='Ajourné'?'#b91c1c':v==='Admis'?'#15803d':'#0f172a' }); x0+=W[j+1]; }); });
+  h+='<rect x="'+(8+W[0]+W[1]+W[2]+W[3])+'" y="'+(y+22)+'" width="'+W[4]+'" height="22" fill="none" stroke="#16a34a" stroke-width="3"/>';
+  if(/recopi|poignée/i.test(x)) h+='<rect x="'+(8+W[0]+W[1]+W[2]+W[3]+W[4]-5)+'" y="'+(y+40)+'" width="8" height="8" fill="#16a34a"/>'+tx(560, 160, '⬇ recopier', { s:12, c:'#166534', w:700 });
+  if(/graphique|histogramme|secteurs/i.test(x)){ h+='<rect x="430" y="190" width="200" height="150" rx="8" fill="#fff" stroke="#94a3b8"/>'+tx(530, 208, 'Moyennes', { s:12, a:'middle', w:700 }); [14.5,9,12,10].forEach(function(v, i){ var hh=v*7; h+='<rect x="'+(456+i*42)+'" y="'+(326-hh)+'" width="28" height="'+hh+'" fill="'+['#2563eb','#f59e0b','#16a34a','#dc2626'][i]+'"/>'; }); }
+  if(/Trier|trier/.test(x)) h+=tx(470, 330, '↓ Du plus grand au plus petit', { s:12, c:'#166534', w:700 });
+  return h+'</svg>';
+}
+function illustration(k, t){ return k==='tap'?clavier(t):k==='windows'?bureau(t):k==='word'?word(t):excel(t); }
+G.demoIllustration=illustration;
+
+/* ---------------- les 5 vidéos d'un chapitre ---------------- */
+function videos(k, i){
+  var M=(G.DEMOS_MODULES||[]).filter(function(m){ return m.k===k; })[0]; if(!M) return [];
+  var C=M.ch[i], P=(PLUS[k]||[])[i]||{ a:[], f:[], q:[] }, n=C.e.length, nom=M.t.replace(/^[^A-Za-zÀ-ÿ]+/, '');
+  var V1=[{ k:'Vidéo 1 · Présentation', t:C.t, x:['Chapitre '+(i+1)+' sur '+M.ch.length+' du module '+nom+'.', 'Objectif : '+C.o], img:illustration(k, C.t+' '+C.o) },
+          { k:'Au programme', t:'Ce que nous allons voir', x:C.e.slice(), img:illustration(k, C.e.join(' ')) }];
+  var V2=[{ k:'Vidéo 2 · Démonstration', t:'Démonstration pas à pas', x:['Regardez bien l\'écran : chaque étape est montrée, puis vous la refaites.'], img:illustration(k, C.t) }]
+    .concat(C.e.map(function(e, j){ return { k:'Étape '+(j+1)+' sur '+n, t:'', x:[e], img:illustration(k, e), pause:4500 }; }));
+  var V3=[{ k:'Vidéo 3 · Astuces', t:'Les astuces du formateur', x:['Voici des conseils pour aller plus vite et sans erreur.'], img:illustration(k, C.t) }]
+    .concat(P.a.map(function(a){ return { k:'💡 Astuce', t:'', x:[a], img:illustration(k, a) }; }));
+  var V4=[{ k:'Vidéo 4 · Erreurs à éviter', t:'Les erreurs à éviter', x:['Ces erreurs sont fréquentes chez les débutants.'], img:illustration(k, C.t) }]
+    .concat(P.f.map(function(f){ return { k:'⚠️ Erreur fréquente', t:'', x:[f], img:illustration(k, f) }; }))
+    .concat([{ k:'✍️ Exercice guidé', t:'À vous de jouer', x:[C.x], img:illustration(k, C.x), pause:12000 }]);
+  var V5=[{ k:'Vidéo 5 · Révision', t:'Récapitulons', x:C.e.slice(), img:illustration(k, C.e.join(' ')) }];
+  P.q.forEach(function(q){ V5.push({ k:'❓ Question', t:q.q, x:q.c.slice(), q:1, img:illustration(k, q.q) }); V5.push({ k:'✅ Réponse', t:'La bonne réponse', x:[q.c[q.r]], img:illustration(k, q.c[q.r]) }); });
+  V5.push({ k:'🏁 Fin du chapitre', t:'Bravo !', x:['Le chapitre est terminé. Cochez « Chapitre vu avec la classe », puis passez au chapitre suivant.'], img:illustration(k, C.t) });
+  return [{ id:'pres', ic:'🎯', t:'Présentation', d:V1 }, { id:'demo', ic:'🖥️', t:'Démonstration pas à pas', d:V2 }, { id:'astuces', ic:'💡', t:'Astuces du formateur', d:V3 }, { id:'erreurs', ic:'⚠️', t:'Erreurs à éviter et exercice', d:V4 }, { id:'quiz', ic:'✅', t:'Révision et quiz', d:V5 }];
+}
+G.demoVideos=videos;
+/* paroles d'une diapositive : [texte] dans l'ordre */
+function paroles(d){ var L=[]; if(d.t) L.push({ t:d.t }); (d.x||[]).forEach(function(x, j){ L.push({ t:x, j:j, att:d.q && j===d.x.length-1 ? 4500 : (d.pause && j===d.x.length-1 ? d.pause : 0) }); }); return L; }
+/* toutes les phrases prononcées dans un chapitre (fabrication des voix enregistrées) */
+G.demoPhrases=function(k, i){ var vu={}, out=[]; videos(k, i).forEach(function(v){ v.d.forEach(function(d){ paroles(d).forEach(function(p){ morceaux(oral(p.t)).forEach(function(m){ if(!vu[m]){ vu[m]=1; out.push(['fr-FR', m]); } }); }); }); }); return out; };
+
+/* ---------------- voix enregistrée (même moteur que les sites des élèves) ---------------- */
+function h8(s){ s=String(s); var h=0x811c9dc5; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h, 0x01000193)>>>0; } return ('0000000'+h.toString(16)).slice(-8); }
+var A={ ctx:null, gain:null, idx:{}, packs:{}, src:null, enc:{} }, MEDIAS='elmedias-v1', jeton=0;
+function ctx(){ if(A.ctx) return A.ctx; var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ A.ctx=new C({ sampleRate:22050 }); }catch(e){ try{ A.ctx=new C(); }catch(e2){ return null; } }
+  A.gain=A.ctx.createGain(); A.gain.gain.value=1.3; var c=A.ctx.createDynamicsCompressor?A.ctx.createDynamicsCompressor():null;
+  if(c){ c.threshold.value=-10; c.ratio.value=4; c.attack.value=0.003; c.release.value=0.15; A.gain.connect(c); c.connect(A.ctx.destination); } else A.gain.connect(A.ctx.destination); return A.ctx; }
+['pointerdown','touchend','keydown','click'].forEach(function(ev){ document.addEventListener(ev, function(){ var c=ctx(); if(c && c.state==='suspended'){ try{ c.resume(); }catch(e){} } }, true); });
+function urlPack(k, i){ return 'voix/demos/fr/'+k+'-'+i; }
+function charger(k, i){
+  var u=urlPack(k, i); if(A.packs[u]) return Promise.resolve(true); if(A.enc[u]) return A.enc[u];
+  var c=ctx(); if(!c || !window.fetch) return Promise.resolve(false);
+  return A.enc[u]=Promise.all([fetch(u+'.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }), fetch(u+'.mp3').then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); })])
+    .then(function(r){ return new Promise(function(ok, ko){ try{ var p=c.decodeAudioData(r[1], ok, ko); if(p&&p.then) p.then(ok, ko); }catch(e){ ko(e); } }).then(function(buf){
+      Object.keys(A.packs).forEach(function(x){ delete A.packs[x]; }); A.idx={};
+      A.packs[u]=buf; Object.keys(r[0].c||{}).forEach(function(h){ A.idx[h]=[u, r[0].c[h][0], r[0].c[h][1]]; }); delete A.enc[u]; return true; }); })
+    .catch(function(){ delete A.enc[u]; return false; });
+}
+function clip(m){ var r=A.idx[h8('fr-fr|'+m)]; return r && A.packs[r[0]] ? r : null; }
+function jouerClip(r){ return new Promise(function(fin){ var c=ctx(); if(!c){ fin(); return; } try{ if(c.state==='suspended') c.resume(); }catch(e){}
+  var s=c.createBufferSource(), fini=false, g; s.buffer=A.packs[r[0]]; s.connect(A.gain);
+  function f(){ if(fini) return; fini=true; clearTimeout(g); if(A.src===s) A.src=null; fin(); }
+  s.onended=f; A.src=s; try{ s.start(0, r[1]/1000, r[2]/1000); }catch(e){ f(); return; } g=setTimeout(function(){ try{ s.stop(); }catch(e){} f(); }, r[2]+2500); }); }
+function voixFr(){ var L=[]; try{ L=speechSynthesis.getVoices()||[]; }catch(e){} var fr=L.filter(function(v){ return /^fr/i.test(v.lang); });
+  if(navigator.onLine===false){ var loc=fr.filter(function(v){ return v.localService; })[0]; if(loc) return loc; }
+  return fr.filter(function(v){ return /google|natural|neural|premium/i.test(v.name); })[0]||fr[0]||null; }
+function tts(m){ return new Promise(function(fin){ if(!window.speechSynthesis){ setTimeout(fin, Math.max(1200, m.split(' ').length*420)); return; }
+  var u=new SpeechSynthesisUtterance(m), v=voixFr(); u.lang='fr-FR'; if(v) u.voice=v; u.rate=0.98; var fini=false, g=setTimeout(f, Math.max(1500, m.split(' ').length*700)+5000);
+  function f(){ if(!fini){ fini=true; clearTimeout(g); fin(); } } u.onend=f; u.onerror=f; try{ speechSynthesis.speak(u); }catch(e){ f(); } }); }
+function dire(t){ var mon=++jeton, M=morceaux(oral(t)), i=0; return new Promise(function(fin){ (function s(){ if(mon!==jeton || i>=M.length){ fin(); return; } var m=M[i++], r=clip(m); (r?jouerClip(r):tts(m)).then(s); })(); }); }
+function silence(){ jeton++; try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} var s=A.src; A.src=null; if(s){ try{ s.stop(); }catch(e){} } }
+G.demoSilence=silence;
+
+/* ---------------- lecteur ---------------- */
+function lecteur(box, D, o){
+  var i=0, tok=0, lect=false;
+  box.innerHTML='<div class="gxd-stage"><div class="gxd-sl"><div class="gxd-txt"></div><div class="gxd-img"></div></div><div class="gxd-sub"></div>'
+    +'<div class="gxd-ctl"><button data-a="prev" title="Précédent">⏮</button><button data-a="play" class="gxd-play">▶ Lire</button><button data-a="next" title="Suivant">⏭</button><div class="gxd-pb"><i></i></div><span class="gxd-n"></span><button data-a="plein" title="Plein écran (projeter)">⛶</button></div></div>';
+  var st=box.querySelector('.gxd-stage'), T=box.querySelector('.gxd-txt'), I=box.querySelector('.gxd-img'), S=box.querySelector('.gxd-sub'), B=box.querySelector('.gxd-play'), PB=box.querySelector('.gxd-pb i'), N=box.querySelector('.gxd-n');
+  function aff(){ var d=D[i]||{};
+    T.innerHTML='<div class="gxd-k">'+esc(d.k||o.kick||'')+'</div>'+(d.t?'<div class="gxd-t">'+esc(d.t)+'</div>':'')+'<div class="gxd-x">'+(d.x||[]).map(function(x, j){ return '<div class="gxd-l'+(lect?'':' vu')+'" data-j="'+j+'">'+(d.q?'<b>'+String.fromCharCode(65+j)+'.</b> ':'')+esc(x)+'</div>'; }).join('')+'</div><div class="gxd-rep"></div>';
+    I.innerHTML=d.img||''; PB.style.width=Math.round(100*(i+1)/D.length)+'%'; N.textContent=(i+1)+' / '+D.length; S.innerHTML=''; }
+  function sous(t){ S.innerHTML=t?'<span>'+esc(t)+'</span>':''; }
+  function attente(ms, lib, mon){ return new Promise(function(fin){ var z=T.querySelector('.gxd-rep'), t0=Date.now(); sous(lib);
+    var it=setInterval(function(){ if(mon!==tok){ clearInterval(it); fin(); return; } var r=Math.max(0, ms-(Date.now()-t0)); if(z) z.innerHTML='<span>'+esc(lib)+'</span><i style="width:'+Math.round(100*r/ms)+'%"></i>'; if(r<=0){ clearInterval(it); if(z) z.innerHTML=''; fin(); } }, 100); }); }
+  function jouer(){
+    var mon=++tok; lect=true; B.textContent='⏸ Pause'; aff();
+    var L=paroles(D[i]||{});
+    (function pas(k){
+      if(mon!==tok) return;
+      if(k>=L.length){ setTimeout(function(){ if(mon!==tok) return; if(i<D.length-1){ i++; jouer(); } else { lect=false; B.textContent='↺ Revoir'; sous(''); if(o.fin) o.fin(); } }, 700); return; }
+      var p=L[k]; if(p.j!==undefined){ Array.prototype.forEach.call(T.querySelectorAll('.gxd-l'), function(x){ x.classList.remove('lit'); }); var e=T.querySelector('.gxd-l[data-j="'+p.j+'"]'); if(e){ e.classList.add('vu'); e.classList.add('lit'); } }
+      sous(p.t);
+      dire(p.t).then(function(){ if(mon!==tok) return; if(p.att){ attente(p.att, (D[i]||{}).q?'⏳ Réfléchissez…':'✍️ À vous : faites-le sur l\'ordinateur', mon).then(function(){ pas(k+1); }); } else setTimeout(function(){ pas(k+1); }, 250); });
+    })(0);
+  }
+  function pause(){ tok++; lect=false; silence(); B.textContent='▶ Lire'; Array.prototype.forEach.call(T.querySelectorAll('.gxd-l'), function(x){ x.classList.add('vu'); }); }
+  box.querySelector('.gxd-ctl').onclick=function(e){ var a=e.target.getAttribute && e.target.getAttribute('data-a'); if(!a) return;
+    if(a==='play'){ if(lect) pause(); else { if(B.textContent.indexOf('Revoir')>=0) i=0; jouer(); } }
+    else if(a==='prev'||a==='next'){ var l2=lect; pause(); i=Math.max(0, Math.min(D.length-1, i+(a==='next'?1:-1))); aff(); if(l2) jouer(); }
+    else if(a==='plein'){ try{ if(document.fullscreenElement) document.exitFullscreen(); else st.requestFullscreen(); }catch(x){} } };
+  aff();
+  if(o.auto) setTimeout(jouer, 400);
+  return { stop:pause };
+}
+
+/* ---------------- dans l'onglet « Démo de cours » ---------------- */
+var VU='gxd_vus', COUR=null;
+function vus(){ try{ return JSON.parse(localStorage.getItem(VU)||'{}'); }catch(e){ return {}; } }
+function marquer(c){ var o=vus(); o[c]=Date.now(); try{ localStorage.setItem(VU, JSON.stringify(o)); }catch(e){} }
+function surAppareil(k, i){ if(!window.caches) return Promise.resolve(false); return caches.open(MEDIAS).then(function(c){ return c.match(new URL(urlPack(k, i)+'.mp3', location.href).href); }).then(function(r){ return !!r; }, function(){ return false; }); }
+G.apresDemo=function(k, i){
+  var z=el('gxDemoVideos'); if(!z) return;
+  var cle=k+'-'+i;
+  /* même chapitre : le lecteur en cours est remis en place (la lecture continue) */
+  if(COUR && COUR.cle===cle){ z.parentNode.replaceChild(COUR.node, z); COUR.node.id='gxDemoVideos'; return; }
+  if(COUR){ try{ COUR.lect && COUR.lect.stop(); }catch(e){} }
+  silence();
+  var W=videos(k, i), v=vus(), cur=0; for(var j=0;j<W.length;j++){ if(!v[cle+'-'+W[j].id]){ cur=j; break; } }
+  var node=document.createElement('div'); node.id='gxDemoVideos'; node.style.marginTop='12px';
+  node.innerHTML='<div class="ax-card" style="border:2px solid #c7d2fe;background:#f8faff"><div class="ax-row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div class="ax-sec" style="margin:0">🎬 Les 5 vidéos commentées du chapitre</div><span class="gxd-hl ax-note"></span></div>'
+    +'<div class="ax-note" style="margin:4px 0 8px">Voix enregistrée en français, illustrations de l\'écran : à projeter devant la classe. Elles fonctionnent sans Internet une fois gardées sur l\'appareil.</div>'
+    +'<div class="gxd-liste">'+W.map(function(w, j){ return '<button type="button" class="gxd-b" data-v="'+j+'"><span class="gxd-nb">'+(j+1)+'</span><span>'+w.ic+' '+esc(w.t)+'</span><span class="gxd-ok">'+(v[cle+'-'+w.id]?'✔':'')+'</span></button>'; }).join('')+'</div>'
+    +'<div class="gxd-zone"></div>'
+    +'<div class="ax-row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button type="button" class="ax-btn sm w gxd-dl">📥 Garder toutes les vidéos des démos sur cet appareil</button><span class="ax-note gxd-dlt"></span></div></div>';
+  z.parentNode.replaceChild(node, z);
+  COUR={ cle:cle, node:node, lect:null };
+  var zone=node.querySelector('.gxd-zone');
+  function choisir(j, auto){
+    cur=j; Array.prototype.forEach.call(node.querySelectorAll('.gxd-b'), function(b){ b.classList.toggle('on', +b.getAttribute('data-v')===j); });
+    COUR.lect=lecteur(zone, W[j].d, { kick:W[j].t, auto:auto, fin:function(){ marquer(cle+'-'+W[j].id); var b=node.querySelector('.gxd-b[data-v="'+j+'"] .gxd-ok'); if(b) b.textContent='✔';
+      if(j<W.length-1){ _.toast('▶ Vidéo suivante : '+W[j+1].t); setTimeout(function(){ if(COUR && COUR.node===node && cur===j && document.body.contains(node)) choisir(j+1, true); }, 2500); } else _.toast('🏁 Les 5 vidéos du chapitre sont terminées.'); } });
+  }
+  node.querySelector('.gxd-liste').onclick=function(e){ var b=e.target.closest && e.target.closest('.gxd-b'); if(b){ if(COUR.lect) COUR.lect.stop(); choisir(+b.getAttribute('data-v'), true); } };
+  node.querySelector('.gxd-dl').onclick=function(){ G.demoTelecharger(node.querySelector('.gxd-dlt')); };
+  zone.innerHTML='<div class="gxd-stage" style="display:flex;align-items:center;justify-content:center"><span style="color:#cbd5e1">⏳ Préparation de la voix…</span></div>';
+  var fait=false; function go(){ if(fait) return; fait=true; if(COUR && COUR.node===node) choisir(cur, false);
+    surAppareil(k, i).then(function(ok){ var h=node.querySelector('.gxd-hl'); if(h) h.innerHTML=ok?'<span class="ax-pill ok">✅ Disponible sans Internet</span>':(Object.keys(A.idx).length?'<span class="ax-pill">🔊 Voix enregistrée</span>':'<span class="ax-pill gr">🔊 Voix de l\'appareil</span>'); }); }
+  charger(k, i).then(go, go); setTimeout(go, 5000);
+};
+/* toutes les voix des démos gardées sur l'appareil (projection sans Internet) */
+G.demoTelecharger=function(z){
+  if(!window.caches){ _.toast('Cet appareil ne permet pas de garder les vidéos.','warn'); return; }
+  if(navigator.onLine===false){ _.toast('Pas de connexion Internet : réessayez quand le réseau revient.','warn'); return; }
+  var L=[]; (G.DEMOS_MODULES||[]).forEach(function(m){ m.ch.forEach(function(c, i){ L.push(urlPack(m.k, i)); }); });
+  var n=0, ok=0;
+  caches.open(MEDIAS).then(function(c){
+    return L.reduce(function(p, u){ return p.then(function(){ var X=[new URL(u+'.json', location.href).href, new URL(u+'.mp3', location.href).href];
+      return Promise.all(X.map(function(x){ return c.match(x).then(function(r){ if(r) return true; return fetch(x, { cache:'no-cache' }).then(function(rep){ if(!rep.ok) return false; return c.put(x, rep).then(function(){ return true; }); }); }); }))
+        .then(function(r){ if(r[0]&&r[1]) ok++; }, function(){}).then(function(){ n++; if(z) z.textContent='Téléchargement : '+n+' / '+L.length+' chapitres…'; }); }); }, Promise.resolve());
+  }).then(function(){ if(z) z.textContent=ok+' / '+L.length+' chapitres gardés sur l\'appareil.'; _.toast(ok?'✅ Vidéos des démos gardées sur l\'appareil ('+ok+' chapitres).':'Les voix des démos ne sont pas encore sur le serveur du centre.', ok?'':'warn'); });
+};
+/* styles du lecteur */
+(function(){ if(el('gxdStyle')) return; var s=document.createElement('style'); s.id='gxdStyle';
+  s.textContent='.gxd-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-bottom:10px}'
+  +'.gxd-b{display:flex;align-items:center;gap:7px;border:1px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 10px;font-weight:800;font-size:12.5px;cursor:pointer;text-align:left;font-family:inherit}'
+  +'.gxd-b.on{border-color:#1e3a8a;background:#e0e7ff}.gxd-nb{min-width:24px;height:24px;border-radius:50%;background:#1e3a8a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}.gxd-b.on .gxd-nb{background:#dc2626}.gxd-ok{margin-left:auto;color:#16a34a}'
+  +'.gxd-stage{position:relative;aspect-ratio:16/9;width:100%;border-radius:16px;overflow:hidden;background:radial-gradient(900px 500px at 15% 10%,#1e3a8a,#020617);color:#fff}'
+  +'.gxd-stage:fullscreen{border-radius:0}'
+  +'.gxd-sl{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1.05fr;gap:3%;align-items:center;padding:3.5% 4% 60px}'
+  +'.gxd-k{font-size:clamp(10px,1.4vw,13px);font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#fca5a5}'
+  +'.gxd-t{font-size:clamp(16px,2.6vw,30px);font-weight:900;line-height:1.15;margin:4px 0 8px}'
+  +'.gxd-x{font-size:clamp(12px,1.7vw,18px)}.gxd-l{margin:6px 0;opacity:0;transform:translateY(10px);transition:all .5s}.gxd-l.vu{opacity:1;transform:none}.gxd-l.lit{color:#fde68a}'
+  +'.gxd-img svg{border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}'
+  +'.gxd-rep{margin-top:8px;position:relative;height:0}.gxd-rep span{font-weight:900;color:#fde68a}.gxd-rep i{display:block;height:5px;background:#f59e0b;border-radius:9px;margin-top:4px;transition:width .1s}'
+  +'.gxd-sub{position:absolute;left:0;right:0;bottom:44px;text-align:center;padding:0 6%}.gxd-sub span{background:rgba(0,0,0,.62);padding:3px 10px;border-radius:8px;font-size:clamp(11px,1.5vw,15px)}'
+  +'.gxd-ctl{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:7px 10px;background:linear-gradient(0deg,rgba(0,0,0,.75),transparent)}'
+  +'.gxd-ctl button{background:rgba(255,255,255,.16);border:none;color:#fff;border-radius:9px;padding:6px 10px;font-weight:900;cursor:pointer}'
+  +'.gxd-pb{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}.gxd-pb i{display:block;height:100%;background:#f87171}.gxd-n{font-size:12px;font-weight:800}'
+  +'@media(max-width:700px){.gxd-sl{grid-template-columns:1fr;align-content:start;padding:3% 4% 56px;overflow:auto}.gxd-img{max-width:70%;margin:0 auto}.gxd-stage{aspect-ratio:auto;min-height:440px}}';
+  document.head.appendChild(s); })();
 })();
 
 </script>

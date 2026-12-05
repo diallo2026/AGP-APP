@@ -9,7 +9,7 @@
    - base de donnees Firebase : jamais interceptee.
    A placer a cote d'index.html. Changer VERSION a chaque livraison.
    ============================================================================= */
-var VERSION = 'agp-v71-20261203-parcours-langues-medine';
+var VERSION = 'agp-v72-20261205-videos-voix-horsligne';
 var COQUILLE = ['./', './index.html', './manifest.json', './anglais.html', './autoecole.html', './arabe.html', './ia.html', './maintenance.html'];
 var EXTERNES = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
@@ -44,6 +44,19 @@ self.addEventListener('message', function(ev){
   if (ev.data && ev.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
+/* AGP-72 : cache des medias (voix des lecons, videos) : garde entre les versions */
+var MEDIAS = 'elmedias-v1';
+/* lecture par morceaux (en-tete Range) d'un media garde sur l'appareil */
+function morceau(req, r){
+  var rg = req.headers.get('range');
+  if (!rg || r.type === 'opaque') return r;
+  var m = /bytes=(\d*)-(\d*)/.exec(rg); if (!m) return r;
+  return r.blob().then(function(b){
+    var n = b.size, d = m[1] === '' ? Math.max(0, n - (+m[2] || 0)) : +m[1], f = m[2] === '' || m[1] === '' ? n - 1 : Math.min(+m[2], n - 1);
+    if (d >= n) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + n } });
+    return new Response(b.slice(d, f + 1), { status: 206, statusText: 'Partial Content', headers: { 'Content-Type': r.headers.get('Content-Type') || b.type || 'application/octet-stream', 'Content-Range': 'bytes ' + d + '-' + f + '/' + n, 'Content-Length': String(f - d + 1), 'Accept-Ranges': 'bytes' } });
+  });
+}
 function estBaseDeDonnees(url){
   return /firebaseio\.com|firebasedatabase\.app|identitytoolkit|securetoken/.test(url.hostname);
 }
@@ -60,14 +73,37 @@ self.addEventListener('fetch', function(ev){
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (estBaseDeDonnees(url)) return;
   var memeOrigine = url.origin === self.location.origin;
+  /* AGP-72 : voix des lecons, videos de demonstration et videos du centre gardees sur l'appareil */
+  var estMedia = (memeOrigine && /\/(voix|medias)\//.test(url.pathname)) || /\.(mp3|mp4|m4a|webm|ogg|oga|wav)$/i.test(url.pathname);
+  if (estMedia){
+    ev.respondWith(caches.open(MEDIAS).then(function(c){
+      return c.match(req.url, { ignoreSearch: true }).then(function(r){
+        if (r) return morceau(req, r);
+        return fetch(memeOrigine ? req.url : req).then(function(rep){
+          if (memeOrigine && rep && rep.ok && rep.status === 200 && !req.headers.get('range')) c.put(req.url, rep.clone()).catch(function(){});
+          return rep;
+        });
+      });
+    }));
+    return;
+  }
   /* AGP-69 : autre page HTML du dossier (sites des eleves) : reseau d'abord, copie sous son propre nom */
   if (memeOrigine && /\.html$/i.test(url.pathname) && !/\/index\.html$/i.test(url.pathname)){
     var nomPage = './' + url.pathname.split('/').pop();
-    ev.respondWith(fetch(req).then(function(rep){
-      if (rep && rep.ok){ var c = rep.clone(); caches.open(VERSION).then(function(x){ x.put(nomPage, c); }); }
-      return rep;
-    }).catch(function(){
-      return caches.match(nomPage).then(function(r){ return r || new Response('<h3 style="font-family:sans-serif">Espace élèves : connexion Internet nécessaire.</h3>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); });
+    ev.respondWith(new Promise(function(resoudre){
+      var fini = false;
+      function copie(){ return caches.match(nomPage); }
+      var minuteur = setTimeout(function(){ copie().then(function(r){ if (r && !fini){ fini = true; resoudre(r); } }); }, 6000);
+      var tache = fetch(req).then(function(rep){
+        clearTimeout(minuteur);
+        var p = (rep && rep.ok) ? caches.open(VERSION).then(function(x){ return x.put(nomPage, rep.clone()); }) : Promise.resolve();
+        if (!fini){ fini = true; resoudre(rep); }
+        return p;
+      }).catch(function(){
+        clearTimeout(minuteur);
+        return copie().then(function(r){ if (fini) return; fini = true; resoudre(r || new Response('<h3 style="font-family:sans-serif;padding:20px">Espace élèves : ouvrez-le une première fois avec Internet sur cet appareil ; ensuite il s\'ouvrira même sans réseau.</h3>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } })); });
+      });
+      ev.waitUntil(tache.catch(function(){}));
     }));
     return;
   }
